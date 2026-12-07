@@ -21,6 +21,10 @@ ignore = [
     { id = "RUSTSEC-2026-0387", reason = "via age p256 tag recipients, a code path this app never uses" },
     # basic-toml: unmaintained, read at compile time by age's i18n macros.
     { id = "RUSTSEC-2026-0374", reason = "unmaintained, build-time only, via age's i18n macros; no safe upgrade" },
+    # curve25519-dalek 4.x via age and x25519-dalek (both pin ^4, no fixed 4.x
+    # release). In 4.x the faulty AVX-512 backend is only compiled on nightly;
+    # rust-toolchain.toml pins stable, which is the advisory's own workaround.
+    { id = "RUSTSEC-2026-0620", reason = "AVX-512 backend needs nightly in 4.x; we build on stable only; age pins ^4" },
 ]
 
 [licenses]
