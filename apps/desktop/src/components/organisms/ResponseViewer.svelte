@@ -130,8 +130,7 @@
     overflow: hidden;
   }
 
-  .response__empty,
-  .response__note {
+  .response__empty {
     margin: 0;
     padding: var(--space-l);
     color: var(--color-muted);
