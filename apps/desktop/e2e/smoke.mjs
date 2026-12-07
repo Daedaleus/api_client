@@ -380,7 +380,7 @@ steps.push('URL field shown');
 await send(okUrl);
 const status = await waitFor(text('.response__status'), 'response status');
 check(status.startsWith('200'), `status shown: ${status}`);
-const body = await evaluate(`document.querySelector('.response__body')?.textContent ?? ''`);
+const body = await evaluate(`document.querySelector('.response-body__text')?.textContent ?? ''`);
 check(body.includes('"price": 1.10'), 'JSON body formatted, number kept exactly');
 check(exitCode === null, 'program still running after send');
 
@@ -508,7 +508,7 @@ check(saved.includes('type = "json"') && saved.includes('1.10'), 'JSON body save
 await evaluate(`document.querySelector('.url-bar button[type=submit]').click()`);
 const echoed = await waitFor(
   `(() => {
-    const body = document.querySelector('.response__body')?.textContent ?? '';
+    const body = document.querySelector('.response-body__text')?.textContent ?? '';
     return body.includes('"method": "POST"') ? body : null;
   })()`,
   'echo of the sent request',
@@ -539,7 +539,7 @@ steps.push(`environment chosen, URL previewed: ${previewed.trim()}`);
 await evaluate(`document.querySelector('.url-bar button[type=submit]').click()`);
 const resolved = await waitFor(
   `(() => {
-    const body = document.querySelector('.response__body')?.textContent ?? '';
+    const body = document.querySelector('.response-body__text')?.textContent ?? '';
     return body.includes('"method": "GET"') ? body : null;
   })()`,
   'echo of the request sent with the environment',
@@ -611,7 +611,7 @@ check(!masked.includes(secretValue), 'secret masked in the preview');
 await evaluate(`document.querySelector('.url-bar button[type=submit]').click()`);
 const withSecret = await waitFor(
   `(() => {
-    const body = document.querySelector('.response__body')?.textContent ?? '';
+    const body = document.querySelector('.response-body__text')?.textContent ?? '';
     return body.includes('token=') ? body : null;
   })()`,
   'echo of the request with the secret',
@@ -657,7 +657,7 @@ await evaluate(setValue('.url-bar__input', '{{baseUrl}}/echo?again=1&token={{tok
 await evaluate(`document.querySelector('.url-bar button[type=submit]').click()`);
 const afterChange = await waitFor(
   `(() => {
-    const body = document.querySelector('.response__body')?.textContent ?? '';
+    const body = document.querySelector('.response-body__text')?.textContent ?? '';
     return body.includes('again=1') ? body : null;
   })()`,
   'echo after re-encrypting',
@@ -671,7 +671,7 @@ check(exitCode === null, 'program still running after changing recipients');
 const echoWith = (part, what) =>
   waitFor(
     `(() => {
-      const body = document.querySelector('.response__body')?.textContent ?? '';
+      const body = document.querySelector('.response-body__text')?.textContent ?? '';
       return body.includes(${JSON.stringify(part)}) ? body : null;
     })()`,
     what,
@@ -1096,10 +1096,10 @@ const measure = (expectedStart, minimum) => `new Promise((resolve) => {
   // Formatted bodies are in the code viewer, which draws only the visible
   // lines (its full length is on the element); others are plain text.
   const done = () => {
-    const viewer = document.querySelector('.response__body .code-viewer');
+    const viewer = document.querySelector('.response-body__text .code-viewer');
     const shownText = viewer
       ? (viewer.querySelector('.cm-content')?.textContent ?? '')
-      : (document.querySelector('pre.response__body')?.textContent ?? '');
+      : (document.querySelector('pre.response-body__text')?.textContent ?? '');
     const length = viewer ? Number(viewer.dataset.length) : shownText.length;
     return shownText.startsWith(${JSON.stringify(expectedStart)}) && length >= ${minimum};
   };
@@ -1119,7 +1119,7 @@ for (const [size, minimum, formatted] of [
   // Lines of the code viewer join without line breaks: "[" then "  {".
   const { shownMs, maxGapMs } = await evaluate(measure(formatted ? '[  {' : '[{', minimum));
   const truncated = await evaluate(
-    `[...document.querySelectorAll('.response__note')].some((note) => note.textContent.includes('MB'))`,
+    `[...document.querySelectorAll('.response-body__note')].some((note) => note.textContent.includes('MB'))`,
   );
   check(
     shownMs < 5000 && maxGapMs < 2000 && truncated !== formatted,
