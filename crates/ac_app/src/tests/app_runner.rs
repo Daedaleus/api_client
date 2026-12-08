@@ -17,6 +17,7 @@ fn plan(environment: Option<&str>, only: Option<&str>) -> RunPlan {
     RunPlan {
         environment: environment.map(Into::into),
         only: only.map(Into::into),
+        ..RunPlan::default()
     }
 }
 
@@ -112,6 +113,7 @@ async fn only_runs_a_folder_or_request() {
 fn reports_serialize_for_machines() {
     let report = RunReport {
         results: vec![RunResult {
+            iteration: 1,
             path: vec!["Health".into()],
             method: "GET".into(),
             outcome: RunResultOutcome::Response {
@@ -120,11 +122,13 @@ fn reports_serialize_for_machines() {
             },
             tests: Vec::new(),
         }],
+        stopped: Some(RunStop::Cancelled),
     };
     assert_eq!(
         serde_json::to_value(&report).unwrap(),
-        serde_json::json!({"results": [{"path": ["Health"], "method": "GET",
-            "outcome": {"kind": "response", "status": 200, "elapsedMs": 12}, "tests": []}]})
+        serde_json::json!({"results": [{"iteration": 1, "path": ["Health"], "method": "GET",
+            "outcome": {"kind": "response", "status": 200, "elapsedMs": 12}, "tests": []}],
+            "stopped": "cancelled"})
     );
 }
 

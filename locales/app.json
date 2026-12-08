@@ -4,8 +4,12 @@
   "cli.summary": {"de": "{total} Requests: {passed} bestanden, {failed} fehlgeschlagen", "en": "{total} requests: {passed} passed, {failed} failed"},
   "cli.error": {"de": "Fehler: {message}", "en": "Error: {message}"},
   "cli.tests": {"de": "{total} Tests: {passed} bestanden, {failed} fehlgeschlagen", "en": "{total} tests: {passed} passed, {failed} failed"},
+  "cli.iteration": {"de": "Durchlauf {number}", "en": "Iteration {number}"},
+  "cli.stopped": {"de": "Nach dem ersten Fehler angehalten.", "en": "Stopped after the first failure."},
   "error.unknown_environment": {"de": "Keine Umgebung namens „{name}“.", "en": "No environment named “{name}”."},
   "error.nothing_to_run": {"de": "Kein Ordner oder Request unter „{path}“.", "en": "No folder or request at “{path}”."},
+  "error.data_file_invalid": {"de": "Die Datendatei lässt sich nicht lesen: {detail}", "en": "The data file cannot be read: {detail}"},
+  "error.data_file_format": {"de": "„{path}“ ist keine CSV- oder JSON-Datei.", "en": "“{path}” is no CSV or JSON file."},
   "import.skipped_headers": {
     "de": "„{item}“: Header von Ordner oder Collection (nur Requests haben Header)",
     "en": "“{item}”: headers of a folder or the collection (only requests have headers)"

@@ -3,6 +3,7 @@
 //!
 //! ```text
 //! api-client-cli run ./my-api --env Staging --only Auth --format junit > report.xml
+//! api-client-cli run ./my-api --env Staging --data users.csv --delay 200 --bail
 //! ```
 //!
 //! Exit code 0 when every request passed, 1 when one failed (no response, or
@@ -156,9 +157,21 @@ pub fn run(
         Ok(_) => return Outcome::Error,
         Err(error) => return fail(error, err),
     };
+    let data = match &args.data {
+        Some(file) => match app.read_data_file(file) {
+            Ok(rows) => rows,
+            Err(error) => return fail(error, err),
+        },
+        None => Vec::new(),
+    };
     let plan = RunPlan {
         environment: args.env.clone(),
         only: args.only.clone(),
+        iterations: args.iterations,
+        data,
+        delay: std::time::Duration::from_millis(args.delay),
+        stop_on_failure: args.bail,
+        allow_error_status: args.allow_error_status,
     };
     let report = match runtime.block_on(app.run(&collection.id, &plan)) {
         Ok(report) => report,

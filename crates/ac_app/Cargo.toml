@@ -26,7 +26,7 @@ serde.workspace = true
 specta = { workspace = true, optional = true }
 serde_json.workspace = true
 thiserror.workspace = true
-tokio = { workspace = true, features = ["rt", "sync"] }
+tokio = { workspace = true, features = ["rt", "sync", "time"] }
 url.workspace = true
 
 [dev-dependencies]

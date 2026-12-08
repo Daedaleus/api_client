@@ -37,6 +37,18 @@ pub struct RunArgs {
     /// A status of 400 or more does not count as failed.
     #[arg(long)]
     pub allow_error_status: bool,
+    /// A CSV or JSON file with variables, one row per iteration.
+    #[arg(long)]
+    pub data: Option<PathBuf>,
+    /// How often to run the requests; by default once per data row.
+    #[arg(short = 'n', long)]
+    pub iterations: Option<u32>,
+    /// Pause between two requests, in milliseconds.
+    #[arg(long, default_value_t = 0)]
+    pub delay: u64,
+    /// Stop after the first request that failed.
+    #[arg(long)]
+    pub bail: bool,
 }
 
 /// Report formats.

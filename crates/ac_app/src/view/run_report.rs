@@ -1,4 +1,5 @@
-//! The result of running requests one after another (command line runner).
+//! The result of running requests one after another (the runner in the app
+//! and on the command line).
 
 use serde::Serialize;
 
@@ -9,14 +10,28 @@ use crate::view::TestResultView;
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RunReport {
-    /// One entry per request.
+    /// One entry per request and iteration, in the order they ran.
     pub results: Vec<RunResult>,
+    /// Why the run ended early, if it did.
+    pub stopped: Option<RunStop>,
+}
+
+/// Why a run ended before every request ran.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum RunStop {
+    /// A request failed and the run was to stop on the first failure.
+    Failure,
+    /// The user cancelled it.
+    Cancelled,
 }
 
 /// The result of one request.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RunResult {
+    /// The iteration it ran in, from 1.
+    pub iteration: u32,
     /// Names of the folders around it and of the request itself.
     pub path: Vec<String>,
     /// Method.

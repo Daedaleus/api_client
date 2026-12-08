@@ -2,7 +2,7 @@
 
 use std::fmt::Write as _;
 
-use ac_app::view::{RunReport, RunResult, RunResultOutcome};
+use ac_app::view::{RunReport, RunResult, RunResultOutcome, RunStop};
 
 use crate::texts::{Texts, keys};
 
@@ -35,7 +35,14 @@ pub(crate) fn text(
         .map(|result| result.method.len())
         .max()
         .unwrap_or(0);
+    let iterations = has_iterations(report);
+    let mut iteration = 0;
     for result in &report.results {
+        if iterations && result.iteration != iteration {
+            iteration = result.iteration;
+            out.push_str(&texts.get(keys::ITERATION, &[("number", &iteration.to_string())]));
+            out.push('\n');
+        }
         let mark = if result.passed(error_status_fails) {
             PASSED
         } else {
@@ -60,6 +67,10 @@ pub(crate) fn text(
                 Some(message) => writeln!(out, "      {FAILED} {}  – {message}", test.name),
             };
         }
+    }
+    if report.stopped == Some(RunStop::Failure) {
+        out.push_str(&texts.get(keys::STOPPED, &[]));
+        out.push('\n');
     }
     let total = report.results.len();
     let failed = report.failed(error_status_fails);
@@ -137,6 +148,7 @@ pub(crate) fn junit(
         })
         .sum::<usize>();
     let seconds: u64 = report.results.iter().map(elapsed_ms).sum();
+    let iterations = has_iterations(report);
     let mut out = String::from("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
     let _ = writeln!(
         out,
@@ -154,11 +166,16 @@ pub(crate) fn junit(
         } else {
             folders.join(".")
         };
+        let name = if iterations {
+            format!("{} {name} [{}]", result.method, result.iteration)
+        } else {
+            format!("{} {name}", result.method)
+        };
         let _ = write!(
             out,
             "  <testcase classname=\"{}\" name=\"{}\" time=\"{}\"",
             escape(&classname),
-            escape(&format!("{} {name}", result.method)),
+            escape(&name),
             millis(elapsed_ms(result))
         );
         if result.responded(error_status_fails) {
@@ -193,6 +210,11 @@ pub(crate) fn junit(
     }
     out.push_str("</testsuite></testsuites>\n");
     out
+}
+
+/// Whether the run had more than one iteration, so results name theirs.
+fn has_iterations(report: &RunReport) -> bool {
+    report.results.iter().any(|result| result.iteration > 1)
 }
 
 fn elapsed_ms(result: &RunResult) -> u64 {

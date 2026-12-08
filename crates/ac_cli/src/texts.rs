@@ -24,15 +24,21 @@ pub(crate) mod keys {
     pub const ERROR: &str = "cli.error";
     /// Summary of the tests. Arguments: `total`, `passed`, `failed`.
     pub const TESTS: &str = "cli.tests";
+    /// Heading of an iteration. Argument: `number`.
+    pub const ITERATION: &str = "cli.iteration";
+    /// The run stopped after the first failure.
+    pub const STOPPED: &str = "cli.stopped";
 
     /// All of them with their placeholders (checked by a test).
     #[cfg(test)]
-    pub const ALL: [(&str, &[&str]); 5] = [
+    pub const ALL: [(&str, &[&str]); 7] = [
         (HEADING, &["collection"]),
         (HEADING_ENVIRONMENT, &["collection", "environment"]),
         (SUMMARY, &["total", "passed", "failed"]),
         (ERROR, &["message"]),
         (TESTS, &["total", "passed", "failed"]),
+        (ITERATION, &["number"]),
+        (STOPPED, &[]),
     ];
 }
 

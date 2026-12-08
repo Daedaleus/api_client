@@ -8,6 +8,7 @@ happened. It is meant for CI pipelines and scripts.
 api-client-cli run ./my-api --env Staging
 api-client-cli run ./my-api --env Staging --only Auth/Login
 api-client-cli run ./my-api --env Staging --format junit > report.xml
+api-client-cli run ./my-api --env Staging --data users.csv --delay 200 --bail
 ```
 
 | Option | Meaning |
@@ -16,11 +17,30 @@ api-client-cli run ./my-api --env Staging --format junit > report.xml
 | `--only <path>` | Only the folder or request at this path of names, e.g. `Auth` or `Auth/Login`. |
 | `--format text\|json\|junit` | Text for people (default), JSON for programs, JUnit XML for CI systems. Everything goes to standard output. |
 | `--allow-error-status` | A status of 400 or more does not count as failed. |
+| `--data <file>` | A data file (`.csv` or `.json`): one iteration per row, its columns as variables. |
+| `--iterations <n>`, `-n` | How often to run the requests; by default once per data row (at least once). With more iterations than rows the last row is used again. |
+| `--delay <ms>` | Pause between two requests, in milliseconds. |
+| `--bail` | Stop after the first request that failed. |
 
 Requests run in the order of the collection tree, each exactly as the app
 would send it: variables of every level, inherited auth, certificate check.
 A request that cannot be sent (an unknown variable, a missing file) is
 reported as failed and the run goes on.
+
+**Data files** give each iteration its own variables, as in Postman's and
+Bruno's runners:
+
+- CSV: the first line names the variables, every further line is one
+  iteration. Fields in double quotes may contain commas, line breaks and
+  doubled quotes (`""`).
+- JSON: an array of objects, e.g. `[{"user": "alice"}, {"user": "bob"}]`.
+  Numbers and other values are used as their JSON text.
+
+A data variable wins over the collection's, the environment's, the folders'
+and the request's own variable of the same name; variables set by scripts
+still win over it. With several iterations the text report shows a heading
+per iteration and JUnit names end in `[2]`, `[3]` …; JSON has an
+`iteration` per result.
 
 **Exit code:** `0` when every request passed, `1` when one failed (no
 response, or a status of 400 or more), `2` when the run could not start
