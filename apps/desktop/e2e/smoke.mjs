@@ -332,7 +332,11 @@ let nextId = 0;
 const waiting = new Map();
 socket.addEventListener('message', (event) => {
   const message = JSON.parse(event.data);
-  waiting.get(message.id)?.(message);
+  // Only answers to our own calls carry a numeric id; events are ignored.
+  if (typeof message.id !== 'number' || !waiting.has(message.id)) return;
+  const reply = waiting.get(message.id);
+  waiting.delete(message.id);
+  reply(message);
 });
 
 function evaluate(expression) {

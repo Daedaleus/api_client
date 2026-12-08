@@ -53,6 +53,17 @@ describe('remembered tabs', () => {
     ]);
   });
 
+  it('checks credentials for variables quickly, even with long runs of spaces', () => {
+    const auth = (token: string) =>
+      withoutCredentials(draft('x', 'X', { auth: { kind: 'bearer', token } })).auth;
+    expect(auth(' {{a}}  {{b}} ')).toEqual({ kind: 'bearer', token: ' {{a}}  {{b}} ' });
+    // Spaces that could be split between neighbouring repetitions made the
+    // check backtrack quadratically before the closing "x" failed it.
+    const started = performance.now();
+    expect(auth(`{{a}}${' '.repeat(50_000)}x`)).toEqual({ kind: 'bearer', token: '' });
+    expect(performance.now() - started).toBeLessThan(500);
+  });
+
   it('remembers saved tabs by id, drafts only when needed, and the active tab', () => {
     const clean = new RequestTab(draft('r2', 'Health'), { collectionId: 'c1', requestId: 'r2' });
     const changed = new RequestTab(draft('r1', 'Login'), { collectionId: 'c1', requestId: 'r1' });
