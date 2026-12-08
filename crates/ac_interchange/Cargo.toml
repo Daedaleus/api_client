@@ -16,5 +16,11 @@ thiserror.workspace = true
 url.workspace = true
 yaml-rust2.workspace = true
 
+[dev-dependencies]
+# Checks that exported Playwright tests are valid TypeScript.
+oxc_allocator.workspace = true
+oxc_parser.workspace = true
+oxc_span.workspace = true
+
 [lints]
 workspace = true

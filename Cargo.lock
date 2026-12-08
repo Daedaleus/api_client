@@ -96,6 +96,9 @@ name = "ac_interchange"
 version = "0.1.0"
 dependencies = [
  "ac_domain",
+ "oxc_allocator",
+ "oxc_parser",
+ "oxc_span",
  "serde_json",
  "shell-words",
  "thiserror 2.0.21",

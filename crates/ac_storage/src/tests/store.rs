@@ -193,6 +193,16 @@ fn imports_read_text_files_and_write_new_collections() {
         .unwrap_err();
     assert_eq!(error.kind, StoreErrorKind::Io);
 
+    // Files that go along with an export never replace an existing one.
+    let example = temp.path().join(".env.example");
+    assert!(store.write_new_file(&example, b"TOKEN=\n").unwrap());
+    assert!(!store.write_new_file(&example, b"other").unwrap());
+    assert_eq!(std::fs::read_to_string(&example).unwrap(), "TOKEN=\n");
+    let error = store
+        .write_new_file(&temp.path().join("missing").join(".env.example"), b"x")
+        .unwrap_err();
+    assert_eq!(error.kind, StoreErrorKind::Io);
+
     let mut collection = store
         .create_collection(&temp.path().join("source"), "Source")
         .unwrap()

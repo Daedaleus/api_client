@@ -169,6 +169,10 @@ pub enum Command {
         format: ExportFormatView,
         /// The file to write.
         file: String,
+        /// The environment whose variables go into the export (Playwright
+        /// only); none if not given.
+        #[serde(default)]
+        environment_id: Option<String>,
     },
     /// Save an unsaved collection: move it to `path` (which must not exist
     /// or be an empty folder).

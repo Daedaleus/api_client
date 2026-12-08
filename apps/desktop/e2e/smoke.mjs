@@ -53,6 +53,8 @@
 //  25. a proxy set in the app settings is saved and carries the requests,
 //  26. a folder runs twice in the collection runner and a result opens as
 //      a tab,
+//  27. the collection is exported as Playwright tests without its secret
+//      (through the real IPC command),
 // and the program is still running after each send.
 //
 // Usage: node e2e/smoke.mjs [path to the program]   (mise run e2e)
@@ -1592,5 +1594,43 @@ await waitFor(
   'run result opened as a tab',
 );
 check(true, 'run result opened with its response');
+
+// --- 27. Export as Playwright tests ---------------------------------------------
+
+// Through the real IPC command (native save dialogs cannot be driven from
+// here), with the environment chosen in the window: its secret is read from
+// the process environment, never written, and named in a .env.example.
+const playwrightDir = path.join(collections, 'playwright');
+mkdirSync(playwrightDir);
+const specFile = path.join(playwrightDir, 'shop.spec.ts');
+const exportAck = await evaluate(`(async () => {
+  const opened = await window.__TAURI_INTERNALS__.invoke('execute', {
+    command: { type: 'openCollection', path: ${JSON.stringify(collectionDir)} },
+  });
+  const collectionId = opened.collection.id;
+  const chosen = JSON.parse(localStorage.getItem('activeEnvironments') ?? '{}');
+  return window.__TAURI_INTERNALS__.invoke('execute', {
+    command: {
+      type: 'exportCollection',
+      collectionId,
+      format: 'playwright',
+      file: ${JSON.stringify(specFile)},
+      environmentId: chosen[collectionId] ?? null,
+    },
+  });
+})()`);
+const spec = readFileSync(specFile, 'utf8');
+check(
+  exportAck?.type === 'collectionExported' &&
+    spec.includes('test.describe("Shop API"') &&
+    spec.includes("from '@playwright/test'") &&
+    spec.includes('process.env.TOKEN') &&
+    !spec.includes(secretValue),
+  'Playwright tests written, the secret read from TOKEN',
+);
+check(
+  readFileSync(path.join(playwrightDir, '.env.example'), 'utf8').includes('TOKEN='),
+  '.env.example names the secret',
+);
 
 finish(null);

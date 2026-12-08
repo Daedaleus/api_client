@@ -37,6 +37,7 @@ export type {
   CompletionView,
   DiagnosticView,
   CertificateCheckView,
+  ExportFormatView as ExportFormat,
   FormFieldDraft,
   MultipartFieldDraft,
   SendContext,

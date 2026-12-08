@@ -57,6 +57,9 @@ export function collectionMenu(workspace: Workspace, collection: CollectionView)
     entry('export-postman', i18n.t('collection.export_postman'), () =>
       workspace.exportCollection(id),
     ),
+    entry('export-playwright', i18n.t('collection.export_playwright'), () =>
+      workspace.exportCollection(id, 'playwright'),
+    ),
     separator,
     entry('close', i18n.t('collection.close'), () => workspace.closeCollection(id)),
   ];

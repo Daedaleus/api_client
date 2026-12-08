@@ -168,6 +168,20 @@ impl CollectionStore for FileStore {
         crate::document::write_atomically(file, bytes).map_err(store_error)
     }
 
+    fn write_new_file(&self, file: &Path, bytes: &[u8]) -> Result<bool, StoreError> {
+        use std::io::Write as _;
+        let opened = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(file);
+        let io = |error| store_error(crate::error::StorageError::io(file, error));
+        match opened {
+            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => Ok(false),
+            Err(error) => Err(io(error)),
+            Ok(mut handle) => handle.write_all(bytes).map(|()| true).map_err(io),
+        }
+    }
+
     fn read_secrets(&self, environment_file: &Path) -> Result<Option<Vec<u8>>, StoreError> {
         secrets_file::read_secrets(environment_file).map_err(store_error)
     }
