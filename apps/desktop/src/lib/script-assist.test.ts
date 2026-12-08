@@ -9,7 +9,7 @@ import { apiAssist, complete, toDiagnostics, type ScriptAssist } from './script-
 /** A completion context with the cursor at `|`. */
 function context(text: string, explicit = false): CompletionContext {
   const pos = text.indexOf('|');
-  const state = EditorState.create({ doc: text.replace('|', '') });
+  const state = EditorState.create({ doc: text.slice(0, pos) + text.slice(pos + 1) });
   return new CompletionContext(state, pos, explicit);
 }
 

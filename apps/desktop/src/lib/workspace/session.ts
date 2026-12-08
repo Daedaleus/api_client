@@ -29,7 +29,9 @@ const CREDENTIAL_HEADERS = ['authorization', 'proxy-authorization', 'cookie'];
 
 /** `value` if it is only `{{variables}}` (and spaces), else empty. */
 function keepTemplate(value: string): string {
-  return /^(\s*\{\{[^{}]+\}\}\s*)*$/.test(value) ? value : '';
+  // Spaces only after each `}}` (and once at the start): no run of spaces can
+  // be split between two repetitions, so a failing check stays linear.
+  return /^\s*(?:\{\{[^{}]+\}\}\s*)*$/.test(value) ? value : '';
 }
 
 function withoutSecretAuth(auth: AuthDraft): AuthDraft {
