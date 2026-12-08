@@ -18,6 +18,7 @@
 
 mod arrange;
 mod assist;
+mod collection_runs;
 mod collections;
 mod cookies;
 mod defaults;
@@ -38,7 +39,7 @@ pub use runner::RunPlan;
 
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
-use std::sync::atomic::AtomicU64;
+use std::sync::atomic::{AtomicBool, AtomicU64};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use crate::ports::SharedCookieJar;
@@ -118,6 +119,8 @@ struct Inner<H, S, V, B, R, A, Y, Z> {
     /// contents are read anew for every command, so changes made outside the
     /// app are picked up.
     open: Mutex<Vec<(ItemId, PathBuf)>>,
+    /// Cancel flags of the collection runs on their way.
+    collection_runs: Mutex<HashMap<crate::command::CollectionRunId, Arc<AtomicBool>>>,
     /// Open collections that are not saved yet (in a temporary folder).
     temporary: Mutex<HashSet<ItemId>>,
     /// Why the saved settings could not be applied at start, if so.
@@ -165,6 +168,7 @@ impl<
                 tokens: TokenCache::default(),
                 cookie_jars: Mutex::default(),
                 responses: Mutex::default(),
+                collection_runs: Mutex::default(),
                 open: Mutex::new(Vec::new()),
                 temporary: Mutex::default(),
                 settings_problem: Mutex::default(),
@@ -299,6 +303,13 @@ impl<
                 request_id,
                 index,
             } => self.delete_example(&collection_id, &request_id, index),
+            Command::StartCollectionRun {
+                collection_id,
+                settings,
+            } => self.start_collection_run(&collection_id, &settings),
+            Command::CancelCollectionRun { collection_run_id } => {
+                Ok(self.cancel_collection_run(collection_run_id))
+            }
             Command::ClearHistory => self.clear_history(),
             Command::SaveSettings { settings } => self.save_settings(&settings),
             tree_command => unreachable!("handled by execute: {tree_command:?}"),

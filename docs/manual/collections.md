@@ -53,6 +53,24 @@ merge) are shown after the listed ones, sorted by name.
 - The **filter** field above the tree narrows the tree down to matching
   requests and folders.
 
+## Running a collection or folder
+
+*Run …* in the menu of a collection or folder sends all its requests one
+after another, in tree order, and shows each result as it arrives (status,
+time, tests passed).
+
+- **Environment**: the one the requests are sent with.
+- **Data file** (CSV or JSON): one iteration per row; the columns become
+  variables and win over environment, collection, folder and request
+  variables.
+- **Iterations** and **delay** between requests (milliseconds).
+- **Stop at the first failure**; **status 400 and above counts as passed**
+  for APIs where an error status is the expected answer.
+
+**Stop** cancels the run after the current request. A result opens as a
+tab with its response. The same runs work in CI with the
+[command line runner](../cli.md).
+
 ## What folders and the collection pass on
 
 *Collection variables & auth* (collection menu) and *Folder variables &

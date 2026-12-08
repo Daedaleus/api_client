@@ -11,10 +11,11 @@ use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-use ac_domain::collection::{Item, Request};
+use ac_domain::collection::{Item, ItemId, Request};
 use ac_interchange::data_file::{DataFormat, DataRow, parse_data_file};
 
 use super::App;
+use super::script_runs::Execution;
 use crate::error::AppError;
 use crate::ports::{BrowserLogin, CollectionStore, HttpSender, ScriptRunner, SecretVault};
 use crate::ports::{HistoryStore, ScriptAssist, SettingsStore};
@@ -31,6 +32,8 @@ pub struct RunPlan {
     /// Only the folder or request at this path of names (`Auth/Login`);
     /// all requests if `None`.
     pub only: Option<String>,
+    /// Only this folder or request (wins over `only`).
+    pub only_item: Option<ItemId>,
     /// How often to run the requests; `None`: once per data row, at least
     /// once. With more iterations than rows the last row is used again.
     pub iterations: Option<u32>,
@@ -57,6 +60,22 @@ impl RunPlan {
     fn row(&self, iteration: u32) -> Option<&DataRow> {
         let index = usize::try_from(iteration).unwrap_or(usize::MAX);
         self.data.get(index).or_else(|| self.data.last())
+    }
+}
+
+/// A run checked before it starts: what to send, and where.
+#[derive(Debug, Clone)]
+pub(super) struct PreparedRun {
+    collection_id: String,
+    environment_id: Option<String>,
+    /// The requests in order, each with its path of names.
+    requests: Vec<(Vec<String>, Request)>,
+}
+
+impl PreparedRun {
+    /// How many requests one iteration sends.
+    pub(super) fn len(&self) -> usize {
+        self.requests.len()
     }
 }
 
@@ -112,6 +131,19 @@ impl<
         mut on_result: impl FnMut(&RunResult) + Send,
         cancel: &AtomicBool,
     ) -> Result<RunReport, AppError> {
+        let prepared = self.prepare_run(collection_id, plan)?;
+        Ok(self
+            .run_prepared(&prepared, plan, |result, _, _| on_result(result), cancel)
+            .await)
+    }
+
+    /// Checks a run before it starts: the collection, the environment and
+    /// what to run.
+    pub(super) fn prepare_run(
+        &self,
+        collection_id: &str,
+        plan: &RunPlan,
+    ) -> Result<PreparedRun, AppError> {
         let opened = self.current(collection_id)?;
         let environment_id = match &plan.environment {
             None => None,
@@ -125,28 +157,45 @@ impl<
                     .to_string(),
             ),
         };
-        let requests = selected(&opened.collection.items, plan.only.as_deref())?;
+        let requests = selected(&opened.collection.items, plan)?
+            .into_iter()
+            .map(|(path, request)| (path, request.clone()))
+            .collect();
+        Ok(PreparedRun {
+            collection_id: collection_id.to_owned(),
+            environment_id,
+            requests,
+        })
+    }
+
+    /// Runs a checked run (see [`App::run_watched`]); `on_result` also gets
+    /// what was sent and received.
+    pub(super) async fn run_prepared(
+        &self,
+        run: &PreparedRun,
+        plan: &RunPlan,
+        mut on_result: impl FnMut(&RunResult, &Request, Execution) + Send,
+        cancel: &AtomicBool,
+    ) -> RunReport {
         let mut results = Vec::new();
         let mut stopped = None;
         'iterations: for iteration in 0..plan.iteration_count() {
-            for (path, request) in &requests {
-                if !results.is_empty() && !pause(plan.delay, cancel).await {
-                    stopped = Some(RunStop::Cancelled);
-                    break 'iterations;
-                }
-                if cancel.load(Ordering::Relaxed) {
+            for (path, request) in &run.requests {
+                if !results.is_empty() && !pause(plan.delay, cancel).await
+                    || cancel.load(Ordering::Relaxed)
+                {
                     stopped = Some(RunStop::Cancelled);
                     break 'iterations;
                 }
                 let context = SendContext {
-                    collection_id: collection_id.to_owned(),
+                    collection_id: run.collection_id.clone(),
                     request_id: Some(request.id.to_string()),
-                    environment_id: environment_id.clone(),
+                    environment_id: run.environment_id.clone(),
                 };
-                let result = self
+                let (result, execution) = self
                     .run_one(path, request, context, plan.row(iteration), iteration + 1)
                     .await;
-                on_result(&result);
+                on_result(&result, request, execution);
                 let failed = !result.passed(!plan.allow_error_status);
                 results.push(result);
                 if failed && plan.stop_on_failure {
@@ -155,7 +204,7 @@ impl<
                 }
             }
         }
-        Ok(RunReport { results, stopped })
+        RunReport { results, stopped }
     }
 
     /// Sends one request of a run, with the variables of its data row.
@@ -166,7 +215,7 @@ impl<
         context: SendContext,
         row: Option<&DataRow>,
         iteration: u32,
-    ) -> RunResult {
+    ) -> (RunResult, Execution) {
         let draft = RequestDraft::from_request(request, false);
         let mut variables = draft.variables;
         if let Some(row) = row {
@@ -188,14 +237,16 @@ impl<
         // A failing post-response script fails the request, as a failing
         // test would.
         let execution = self.run_with_scripts(&outgoing).await;
-        let outcome = match (execution.response, execution.script_error) {
-            (Err(error), _) | (Ok(_), Some(error)) => RunResultOutcome::Failed { error },
+        let outcome = match (&execution.response, &execution.script_error) {
+            (Err(error), _) | (Ok(_), Some(error)) => RunResultOutcome::Failed {
+                error: error.clone(),
+            },
             (Ok(response), None) => RunResultOutcome::Response {
                 status: response.status.as_u16(),
                 elapsed_ms: u64::try_from(response.elapsed.as_millis()).unwrap_or(u64::MAX),
             },
         };
-        RunResult {
+        let result = RunResult {
             iteration,
             path: path.to_vec(),
             method: draft.method,
@@ -205,19 +256,27 @@ impl<
                 .iter()
                 .map(TestResultView::from_result)
                 .collect(),
-        }
+        };
+        (result, execution)
     }
 }
 
 /// The requests of `items` to run, each with its path of names: all, or
-/// those in the folder or request at the path `only`.
+/// those in the folder or request `plan.only_item`, or at the path
+/// `plan.only`.
 fn selected<'a>(
     items: &'a [Item],
-    only: Option<&str>,
+    plan: &RunPlan,
 ) -> Result<Vec<(Vec<String>, &'a Request)>, AppError> {
     let mut requests = Vec::new();
+    if let Some(id) = plan.only_item {
+        let (item, mut path) = find(items, id, &mut Vec::new()).ok_or(AppError::UnknownItem)?;
+        path.pop();
+        collect(std::slice::from_ref(item), &mut path, &mut requests);
+        return Ok(requests);
+    }
     collect(items, &mut Vec::new(), &mut requests);
-    if let Some(only) = only {
+    if let Some(only) = &plan.only {
         let wanted: Vec<&str> = only.split('/').filter(|name| !name.is_empty()).collect();
         requests.retain(|(path, _)| {
             path.iter()
@@ -226,10 +285,31 @@ fn selected<'a>(
                 .eq(wanted.iter().copied())
         });
         if requests.is_empty() {
-            return Err(AppError::NothingToRun(only.to_owned()));
+            return Err(AppError::NothingToRun(only.clone()));
         }
     }
     Ok(requests)
+}
+
+/// The item `id` in `items` with its path of names (its own name last).
+fn find<'a>(
+    items: &'a [Item],
+    id: ItemId,
+    path: &mut Vec<String>,
+) -> Option<(&'a Item, Vec<String>)> {
+    for item in items {
+        path.push(item.name().to_owned());
+        if item.id() == id {
+            return Some((item, path.clone()));
+        }
+        if let Item::Folder(folder) = item
+            && let Some(found) = find(&folder.items, id, path)
+        {
+            return Some(found);
+        }
+        path.pop();
+    }
+    None
 }
 
 /// The requests of `items` in tree order, each with its path of names.

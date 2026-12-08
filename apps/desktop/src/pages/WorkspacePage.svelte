@@ -5,6 +5,7 @@
   import EnvironmentEditor from '../components/organisms/EnvironmentEditor.svelte';
   import RecipientsDialog from '../components/organisms/RecipientsDialog.svelte';
   import CookiesDialog from '../components/organisms/CookiesDialog.svelte';
+  import RunnerDialog from '../components/organisms/RunnerDialog.svelte';
   import CurlImportDialog from '../components/organisms/CurlImportDialog.svelte';
   import DefaultsDialog from '../components/organisms/DefaultsDialog.svelte';
   import QuickSearch from '../components/organisms/QuickSearch.svelte';
@@ -155,6 +156,7 @@
     <RecipientsDialog recipients={workspace.recipients} />
   {/if}
   <CookiesDialog cookies={workspace.cookies} />
+  <RunnerDialog runner={workspace.runner} />
   <DialogHost dialogs={workspace.dialogs} />
 </div>
 

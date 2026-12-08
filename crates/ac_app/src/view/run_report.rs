@@ -8,6 +8,7 @@ use crate::view::TestResultView;
 
 /// What a run did, request by request, in order.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
 pub struct RunReport {
     /// One entry per request and iteration, in the order they ran.
@@ -18,6 +19,7 @@ pub struct RunReport {
 
 /// Why a run ended before every request ran.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
 pub enum RunStop {
     /// A request failed and the run was to stop on the first failure.
@@ -28,6 +30,7 @@ pub enum RunStop {
 
 /// The result of one request.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
 pub struct RunResult {
     /// The iteration it ran in, from 1.
@@ -44,6 +47,7 @@ pub struct RunResult {
 
 /// What happened to one request.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[serde(
     tag = "kind",
     rename_all = "camelCase",
