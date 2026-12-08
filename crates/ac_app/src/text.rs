@@ -98,6 +98,15 @@ pub mod keys {
     pub const EXPORT_CERTIFICATE_CHECK: &str = "export.certificate_check";
     /// An export has no place for the cookie setting. Argument: `item`.
     pub const EXPORT_COOKIES: &str = "export.cookies";
+    /// An export reads a secret from an environment variable. Arguments:
+    /// `item`, `name`, `variable`.
+    pub const EXPORT_SECRET_FROM_ENVIRONMENT: &str = "export.secret_from_environment";
+    /// An export kept a script for another tool only as a comment.
+    /// Argument: `item`.
+    pub const EXPORT_FOREIGN_SCRIPT: &str = "export.foreign_script";
+    /// A file that goes along with an export exists and was kept.
+    /// Argument: `item` (the file).
+    pub const EXPORT_KEPT_FILE: &str = "export.kept_file";
     /// Recorded entries that are no API calls (HAR). Arguments: `item`,
     /// `kind`, `count`.
     pub const IMPORT_SKIPPED_RESOURCES: &str = "import.skipped_resources";
@@ -180,7 +189,7 @@ pub mod keys {
 
     /// All keys with the names of their placeholders, checked against the
     /// translation file by a test.
-    pub const ALL: [(&str, &[&str]); 65] = [
+    pub const ALL: [(&str, &[&str]); 68] = [
         (URL_EMPTY, &[]),
         (URL_INVALID, &["reason"]),
         (URL_SCHEME, &["scheme"]),
@@ -209,6 +218,12 @@ pub mod keys {
         (EXPORT_REDIRECTS, &["item"]),
         (EXPORT_CERTIFICATE_CHECK, &["item"]),
         (EXPORT_COOKIES, &["item"]),
+        (
+            EXPORT_SECRET_FROM_ENVIRONMENT,
+            &["item", "name", "variable"],
+        ),
+        (EXPORT_FOREIGN_SCRIPT, &["item"]),
+        (EXPORT_KEPT_FILE, &["item"]),
         (IMPORT_SKIPPED_RESOURCES, &["item", "kind", "count"]),
         (IMPORT_SKIPPED_REQUEST_KIND, &["item", "kind"]),
         (IMPORT_TEMPLATE_TAG, &["item", "tag"]),

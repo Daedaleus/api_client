@@ -426,6 +426,14 @@ impl CollectionStore for MemoryStore {
         Ok(())
     }
 
+    fn write_new_file(&self, file: &Path, bytes: &[u8]) -> Result<bool, StoreError> {
+        if lock(&self.files).contains_key(file) {
+            self.check_failure()?;
+            return Ok(false);
+        }
+        self.write_file(file, bytes).map(|()| true)
+    }
+
     fn read_secrets(&self, environment_file: &Path) -> Result<Option<Vec<u8>>, StoreError> {
         self.check_failure()?;
         Ok(lock(&self.secrets).get(environment_file).cloned())

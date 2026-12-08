@@ -45,4 +45,6 @@ impl SnippetLanguageView {
 pub enum ExportFormatView {
     /// A Postman collection (v2.1).
     Postman,
+    /// Playwright tests (`.spec.ts`).
+    Playwright,
 }

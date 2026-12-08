@@ -143,6 +143,13 @@ pub trait CollectionStore: Send + Sync + 'static {
     /// If it cannot be written.
     fn write_file(&self, file: &Path, bytes: &[u8]) -> Result<(), StoreError>;
 
+    /// Writes a file that goes along with an export, unless `file` exists
+    /// (it is never replaced); whether it was written.
+    ///
+    /// # Errors
+    /// If it cannot be written.
+    fn write_new_file(&self, file: &Path, bytes: &[u8]) -> Result<bool, StoreError>;
+
     /// The encrypted secrets of the environment in `environment_file`;
     /// `None` if it has none.
     ///
@@ -260,6 +267,9 @@ impl<T: CollectionStore> CollectionStore for Arc<T> {
     }
     fn write_file(&self, file: &Path, bytes: &[u8]) -> Result<(), StoreError> {
         T::write_file(self, file, bytes)
+    }
+    fn write_new_file(&self, file: &Path, bytes: &[u8]) -> Result<bool, StoreError> {
+        T::write_new_file(self, file, bytes)
     }
     fn read_secrets(&self, environment_file: &Path) -> Result<Option<Vec<u8>>, StoreError> {
         T::read_secrets(self, environment_file)

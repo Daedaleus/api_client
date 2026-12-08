@@ -564,6 +564,7 @@ async fn collections_export_as_postman_collections() {
             collection_id: fixture.collection.clone(),
             format: ExportFormatView::Postman,
             file: file.into(),
+            environment_id: None,
         })
     };
     let CommandAck::CollectionExported { left_out } = export("shop.postman.json").unwrap() else {
@@ -589,6 +590,7 @@ async fn collections_export_as_postman_collections() {
             collection_id: "nope".into(),
             format: ExportFormatView::Postman,
             file: "x.json".into(),
+            environment_id: None,
         })
         .unwrap_err();
     assert_eq!(error.user_text().key, keys::UNKNOWN_COLLECTION);
@@ -661,4 +663,71 @@ async fn exports_sign_aws_requests_and_leave_digest_to_the_tool() {
         panic!("expected a snippet");
     };
     assert!(code.contains("HTTPDigestAuth(\"bob\", \"pw\")"), "{code}");
+}
+
+#[tokio::test]
+async fn collections_export_as_playwright_tests_with_an_env_example() {
+    use crate::command::{Command, CommandAck};
+    use crate::view::{ExportFormatView, VariableDraft};
+
+    let fixture = Fixture::new();
+    let mut dev = fixture.tree().environments[0].clone();
+    dev.variables.push(VariableDraft {
+        name: "apiToken".into(),
+        value: "s3cr3t".into(),
+        enabled: true,
+        secret: true,
+    });
+    fixture.run(Command::SaveEnvironment {
+        collection_id: fixture.collection.clone(),
+        environment: dev,
+    });
+    let export = |environment_id: Option<&str>| {
+        fixture.app.execute(Command::ExportCollection {
+            collection_id: fixture.collection.clone(),
+            format: ExportFormatView::Playwright,
+            file: "out/shop.spec.ts".into(),
+            environment_id: environment_id.map(str::to_owned),
+        })
+    };
+    let CommandAck::CollectionExported { left_out } = export(Some(&fixture.dev)).unwrap() else {
+        panic!("expected an export");
+    };
+    let spec = String::from_utf8(fixture.store.written("out/shop.spec.ts").unwrap()).unwrap();
+    assert!(spec.contains("with the environment \"Dev\""));
+    assert!(spec.contains("\"apiToken\": process.env.API_TOKEN ?? ''"));
+    assert!(!spec.contains("s3cr3t"));
+    let example = String::from_utf8(fixture.store.written("out/.env.example").unwrap()).unwrap();
+    assert!(example.ends_with(
+        "
+API_TOKEN=
+"
+    ));
+    assert_eq!(left_out.len(), 1);
+    assert_eq!(left_out[0].key, keys::EXPORT_SECRET_FROM_ENVIRONMENT);
+    assert_eq!(left_out[0].args["variable"], "API_TOKEN");
+
+    // A second export keeps the existing .env.example and says so.
+    let CommandAck::CollectionExported { left_out } = export(Some(&fixture.dev)).unwrap() else {
+        panic!("expected an export");
+    };
+    let kept = left_out.last().unwrap();
+    assert_eq!(kept.key, keys::EXPORT_KEPT_FILE);
+    assert_eq!(kept.args["item"], ".env.example");
+
+    assert_eq!(
+        export(Some("nope")).unwrap_err().user_text().key,
+        keys::UNKNOWN_ITEM
+    );
+    let CommandAck::CollectionExported { left_out } = export(None).unwrap() else {
+        panic!("expected an export");
+    };
+    assert_eq!(left_out, []);
+
+    let foreign = skipped_text(&Skipped {
+        item: "Login".into(),
+        what: SkippedKind::ForeignScript,
+    });
+    assert_eq!(foreign.key, keys::EXPORT_FOREIGN_SCRIPT);
+    assert_eq!(foreign.args["item"], "Login");
 }

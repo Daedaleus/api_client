@@ -8,6 +8,7 @@ use ac_domain::exchange::{Header, ResolvedRequest};
 use ac_domain::protocol::{HttpMethod, StatusClass, header};
 use ac_interchange::bruno::{self, BrunoFile};
 use ac_interchange::curl::{DigestCredentials, from_curl, to_curl};
+use ac_interchange::export::playwright::to_playwright;
 use ac_interchange::export::postman::to_postman;
 use ac_interchange::snippet::to_snippet;
 use ac_interchange::{
@@ -25,6 +26,9 @@ use crate::resolve::resolve_url;
 use crate::signing::{Signer, aws, unix_now};
 use crate::text::{UserText, keys};
 use crate::view::{ExportFormatView, OutgoingRequest, RequestDraft, SnippetLanguageView};
+
+/// Names the secrets of exported Playwright tests, next to the test file.
+const ENV_EXAMPLE: &str = ".env.example";
 
 /// What an import from a URL asks for: the formats it reads, JSON first.
 const IMPORT_ACCEPT: &str = "application/json, application/yaml;q=0.9, */*;q=0.5";
@@ -122,23 +126,51 @@ impl<
 
     /// Writes the collection in `format` to `file` (the user confirmed
     /// replacing it in the save dialog); what the format has no place for
-    /// is listed. Secret values are never written.
+    /// is listed. Secret values are never written. Playwright tests take
+    /// the variables of `environment_id` and get a `.env.example` next to
+    /// them naming the secrets (an existing one is kept).
     pub(super) fn export_collection(
         &self,
         collection_id: &str,
         format: ExportFormatView,
         file: &str,
+        environment_id: Option<&str>,
     ) -> Result<CommandAck, AppError> {
         let opened = self.current(collection_id)?;
-        let exported = match format {
-            ExportFormatView::Postman => to_postman(&opened.collection),
+        let file = Path::new(file);
+        let store = &self.inner.store;
+        let left_out = match format {
+            ExportFormatView::Postman => {
+                let exported = to_postman(&opened.collection);
+                store.write_file(file, exported.text.as_bytes())?;
+                exported.left_out.iter().map(skipped_text).collect()
+            }
+            ExportFormatView::Playwright => {
+                let environment = match environment_id {
+                    None => None,
+                    Some(id) => Some(
+                        opened
+                            .environments
+                            .iter()
+                            .find(|environment| environment.id.to_string() == id)
+                            .ok_or(AppError::UnknownItem)?,
+                    ),
+                };
+                let exported = to_playwright(&opened.collection, environment);
+                store.write_file(file, exported.spec.as_bytes())?;
+                let mut left_out: Vec<UserText> =
+                    exported.left_out.iter().map(skipped_text).collect();
+                if let Some(example) = exported.env_example {
+                    let example_file = file.with_file_name(ENV_EXAMPLE);
+                    if !store.write_new_file(&example_file, example.as_bytes())? {
+                        left_out
+                            .push(UserText::new(keys::EXPORT_KEPT_FILE).with("item", ENV_EXAMPLE));
+                    }
+                }
+                left_out
+            }
         };
-        self.inner
-            .store
-            .write_file(Path::new(file), exported.text.as_bytes())?;
-        Ok(CommandAck::CollectionExported {
-            left_out: exported.left_out.iter().map(skipped_text).collect(),
-        })
+        Ok(CommandAck::CollectionExported { left_out })
     }
 
     /// The Bruno collection in `dir`.
@@ -257,6 +289,12 @@ fn skipped_text(skipped: &Skipped) -> UserText {
         SkippedKind::RelativeServer(url) => {
             UserText::new(keys::IMPORT_RELATIVE_SERVER).with("url", url.clone())
         }
+        SkippedKind::SecretFromEnvironment { name, variable } => {
+            UserText::new(keys::EXPORT_SECRET_FROM_ENVIRONMENT)
+                .with("name", name.clone())
+                .with("variable", variable.clone())
+        }
+        SkippedKind::ForeignScript => UserText::new(keys::EXPORT_FOREIGN_SCRIPT),
     };
     text.with("item", skipped.item.clone())
 }

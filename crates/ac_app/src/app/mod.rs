@@ -272,7 +272,8 @@ impl<
                 collection_id,
                 format,
                 file,
-            } => self.export_collection(&collection_id, format, &file),
+                environment_id,
+            } => self.export_collection(&collection_id, format, &file, environment_id.as_deref()),
             Command::SaveCollectionAs {
                 collection_id,
                 path,

@@ -83,6 +83,7 @@ describe('sidebar menus', () => {
       'settings',
       'cookies',
       'export-postman',
+      'export-playwright',
       'close',
     ]);
     expect(fake.openRunner).toHaveBeenCalledWith('c1', 'c1', 'Shop');
@@ -91,6 +92,7 @@ describe('sidebar menus', () => {
     expect(fake.defaults.open).toHaveBeenCalledWith('c1', 'c1');
     expect(fake.cookies.open).toHaveBeenCalledWith('c1', 'Shop');
     expect(fake.exportCollection).toHaveBeenCalledWith('c1');
+    expect(fake.exportCollection).toHaveBeenCalledWith('c1', 'playwright');
     expect(fake.closeCollection).toHaveBeenCalledWith('c1');
   });
 

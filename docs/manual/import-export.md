@@ -75,3 +75,35 @@ variables are exported without a value. What Postman has no place for –
 time limits, the collection's own redirect, certificate and cookie
 settings – is listed afterwards.
 Importing the file again gives the same collection.
+
+## Export as Playwright tests
+
+*Export as Playwright tests …* in a collection's menu writes a
+`.spec.ts` file for [Playwright](https://playwright.dev) – for teams that
+already run Playwright in CI and want their API tests there too. Each
+request becomes a test (folders become `test.describe` blocks) that sends
+it with Playwright's `request` fixture, the way this app does:
+
+- **Variables** of the collection, the **chosen environment**, folders and
+  requests, with the same precedence; `{{variables}}` and path variables
+  are filled in when the test runs.
+- **Auth**: Basic, Bearer and API key (inherited as here).
+- **Bodies**: JSON, text, form, multipart and files. Relative file paths
+  are read from the folder in `COLLECTION_DIR` (default: where Playwright
+  runs).
+- **Scripts** run with the same API (`req`, `res`, `env`, `test`,
+  `expect`); `test` and `expect` are Jest style in both. A status of 400 or
+  above fails the test, as in the runner (`ALLOW_ERROR_STATUS` at the top
+  of the file changes that).
+
+**Secrets are never written.** A secret is read from an environment
+variable of the process instead (`apiToken` → `API_TOKEN`), and a
+`.env.example` next to the file names them all (an existing one is kept).
+Set them in CI or in a `.env` you do not commit.
+
+Limits, listed after the export: OAuth 2, Digest and AWS auth are not sent;
+scripts written for Postman's or Bruno's API (`pm`, `bru`) stay in the file
+only as a comment. Variables set by scripts carry over to the later tests
+of the file while they pass – Playwright starts over after a failed test.
+Run the tests with `npx playwright test` (needs `@playwright/test`; no
+browser is needed for API tests).

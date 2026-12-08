@@ -135,11 +135,26 @@
   },
   "error.cookie_path": { "de": "Der Pfad muss mit „/“ beginnen.", "en": "The path must start with “/”." },
   "collection.export_postman": { "de": "Als Postman-Collection exportieren …", "en": "Export as Postman collection …" },
+  "collection.export_playwright": { "de": "Als Playwright-Tests exportieren …", "en": "Export as Playwright tests …" },
   "export.title_postman": { "de": "Als Postman-Collection exportieren", "en": "Export as Postman collection" },
+  "export.title_playwright": { "de": "Als Playwright-Tests exportieren", "en": "Export as Playwright tests" },
+  "export.filter_playwright": { "de": "Playwright-Test (TypeScript)", "en": "Playwright test (TypeScript)" },
   "export.done": { "de": "Export abgeschlossen", "en": "Export finished" },
   "export.left_out_intro": {
-    "de": "Die Datei ist geschrieben. Nicht enthalten:",
-    "en": "The file was written. Not included:"
+    "de": "Die Datei ist geschrieben. Bitte beachten:",
+    "en": "The file was written. Please note:"
+  },
+  "export.secret_from_environment": {
+    "de": "„{item}“: Das Secret {name} wird aus der Umgebungsvariable {variable} gelesen (siehe .env.example)",
+    "en": "“{item}”: the secret {name} is read from the environment variable {variable} (see .env.example)"
+  },
+  "export.foreign_script": {
+    "de": "„{item}“: Ein Script für die API eines anderen Tools (pm, bru) bleibt nur als Kommentar erhalten",
+    "en": "“{item}”: a script for another tool's API (pm, bru) is kept only as a comment"
+  },
+  "export.kept_file": {
+    "de": "„{item}“ gibt es schon und wurde nicht ersetzt",
+    "en": "“{item}” already exists and was not replaced"
   },
   "export.secret_value": {
     "de": "„{item}“: Der Wert des Secrets {name} wird nicht exportiert",

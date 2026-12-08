@@ -61,6 +61,17 @@ pub enum SkippedKind {
     SecretValue(String),
     /// Export: a setting the other tool has no place for.
     Setting(ItemSetting),
+    /// Export: a secret variable read from an environment variable of the
+    /// process instead, e.g. `apiToken` from `API_TOKEN`.
+    SecretFromEnvironment {
+        /// The variable.
+        name: String,
+        /// The environment variable.
+        variable: String,
+    },
+    /// Export: a script written for another tool's script API (`pm`,
+    /// `bru`, `insomnia`), kept only as a comment.
+    ForeignScript,
 }
 
 /// Settings of a request, folder or collection, as reported.

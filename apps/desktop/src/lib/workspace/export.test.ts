@@ -60,6 +60,30 @@ describe('collection export', () => {
     ]);
   });
 
+  it('exports Playwright tests with the chosen environment', async () => {
+    expect(exportOptions('Shop', 'playwright')).toEqual({
+      title: 'Export as Playwright tests',
+      filters: [{ name: 'Playwright test (TypeScript)', extensions: ['ts'] }],
+      defaultPath: 'Shop.spec.ts',
+    });
+    const { api, workspace } = await setup();
+    api.saveFile = 'shop.spec.ts';
+    api.answers.push({ type: 'collectionExported', leftOut: [] });
+    await workspace.exportCollection('c1', 'playwright');
+    expect(api.commands.at(-1)).toEqual({
+      type: 'exportCollection',
+      collectionId: 'c1',
+      format: 'playwright',
+      file: 'shop.spec.ts',
+      environmentId: null,
+    });
+
+    workspace.environments.choose('c1', 'e1');
+    api.answers.push({ type: 'collectionExported', leftOut: [] });
+    await workspace.exportCollection('c1', 'playwright');
+    expect(api.commands.at(-1)).toMatchObject({ environmentId: 'e1' });
+  });
+
   it('needs no dialog when everything fits and reports errors', async () => {
     const { api, workspace } = await setup();
     api.saveFile = 'out.json';

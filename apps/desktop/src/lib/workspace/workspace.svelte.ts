@@ -11,6 +11,7 @@ import type {
   CollectionView,
   CommandAck,
   EnvironmentDraft,
+  ExportFormat,
   SendContext,
   SnippetLanguage,
   TreeItemView,
@@ -216,21 +217,24 @@ export class Workspace {
   }
 
   /**
-   * Writes a collection as a Postman collection where the user chooses and
-   * lists what Postman has no place for (secret values are never written).
+   * Writes a collection in `format` where the user chooses and lists what
+   * the format has no place for (secret values are never written).
+   * Playwright tests take the variables of the chosen environment.
    */
-  async exportCollection(collectionId: string): Promise<void> {
+  async exportCollection(collectionId: string, format: ExportFormat = 'postman'): Promise<void> {
     const collection = this.collections.find(collectionId);
     if (!collection) return;
-    const file = await this.#api.pickSaveFile(exportOptions(collection.name));
+    const file = await this.#api.pickSaveFile(exportOptions(collection.name, format));
     if (!file) return;
     this.collections.error = null;
+    const environmentId = this.environments.of(collection)?.id ?? null;
     try {
       const ack = await this.#api.execute({
         type: 'exportCollection',
         collectionId,
-        format: 'postman',
+        format,
         file,
+        ...(format === 'playwright' ? { environmentId } : {}),
       });
       if (ack.type !== 'collectionExported') throw new Error(`unexpected answer ${ack.type}`);
       if (ack.leftOut.length > 0) {
