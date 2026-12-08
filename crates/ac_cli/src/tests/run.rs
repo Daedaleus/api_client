@@ -39,6 +39,10 @@ fn args(collection: &Path) -> RunArgs {
         only: None,
         format: Format::Text,
         allow_error_status: false,
+        data: None,
+        iterations: None,
+        delay: 0,
+        bail: false,
     }
 }
 
@@ -129,6 +133,49 @@ fn runs_that_cannot_start_are_errors() {
     let (outcome, _, err) = run_with(&unknown, temp.path());
     assert_eq!(outcome, Outcome::Error);
     assert_eq!(err, "Error: No environment named “Prod”.\n");
+
+    let mut no_data = args(&root);
+    no_data.data = Some(temp.path().join("rows.txt"));
+    let (outcome, _, err) = run_with(&no_data, temp.path());
+    assert_eq!(outcome, Outcome::Error);
+    assert!(err.contains("rows.txt"), "{err}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn data_files_iterations_and_bail() {
+    let server = server().await;
+    let temp = tempfile::tempdir().unwrap();
+    let root = collection(temp.path(), "http://127.0.0.1:9");
+    // The data file points at the server, over the environment.
+    let data = temp.path().join("rows.csv");
+    std::fs::write(&data, format!("baseUrl\n{0}\n{0}\n", server.uri())).unwrap();
+    let dir = temp.path().to_owned();
+    let (data_run, bail_run) = tokio::task::spawn_blocking(move || {
+        let data_run = RunArgs {
+            only: Some("Health".into()),
+            data: Some(data),
+            delay: 1,
+            ..args(&root)
+        };
+        let bail_run = RunArgs {
+            data: data_run.data.clone(),
+            iterations: Some(3),
+            bail: true,
+            ..args(&root)
+        };
+        (run_with(&data_run, &dir), run_with(&bail_run, &dir))
+    })
+    .await
+    .unwrap();
+    let (outcome, out, err) = data_run;
+    assert_eq!(outcome, Outcome::Passed, "{out}{err}");
+    assert!(out.contains("Iteration 2\n"), "{out}");
+    assert!(out.ends_with("2 requests: 2 passed, 0 failed\n"), "{out}");
+    // Fails comes first in the tree and fails: nothing runs after it.
+    let (outcome, out, _) = bail_run;
+    assert_eq!(outcome, Outcome::Failed);
+    assert!(out.contains("Stopped after the first failure."), "{out}");
+    assert!(out.contains("1 requests: 0 passed, 1 failed"), "{out}");
 }
 
 #[test]

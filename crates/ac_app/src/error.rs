@@ -66,6 +66,12 @@ pub enum AppError {
     /// Nothing in the collection matches what should be run.
     #[error("no folder or request at {0:?}")]
     NothingToRun(String),
+    /// A data file of a run cannot be read.
+    #[error(transparent)]
+    DataFile(#[from] ac_interchange::data_file::DataFileError),
+    /// A data file that is neither CSV nor JSON (by its extension).
+    #[error("data file {0:?} is neither .csv nor .json")]
+    DataFileFormat(String),
     /// The script checker cannot answer.
     #[error(transparent)]
     Assist(#[from] AssistError),
@@ -164,6 +170,12 @@ impl AppError {
             }
             Self::NothingToRun(path) => {
                 UserText::new(keys::NOTHING_TO_RUN).with("path", path.clone())
+            }
+            Self::DataFile(error) => {
+                UserText::new(keys::DATA_FILE_INVALID).with("detail", error.to_string())
+            }
+            Self::DataFileFormat(path) => {
+                UserText::new(keys::DATA_FILE_FORMAT).with("path", path.clone())
             }
             Self::UnknownCollection => UserText::new(keys::UNKNOWN_COLLECTION),
             Self::AlreadySaved => UserText::new(keys::ALREADY_SAVED),

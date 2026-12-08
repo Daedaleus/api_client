@@ -14,9 +14,12 @@
 //! - [`export`]: a collection in another tool's format (Postman v2.1).
 //! - [`snippet`]: a resolved request as code (cURL, JavaScript, Python, Go,
 //!   `HTTPie`).
+//! - [`data_file`]: CSV and JSON data files of a run, one row of variables
+//!   per iteration.
 
 pub mod bruno;
 pub mod curl;
+pub mod data_file;
 pub mod export;
 mod har;
 pub mod import;

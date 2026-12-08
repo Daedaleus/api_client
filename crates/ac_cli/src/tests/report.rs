@@ -15,6 +15,7 @@ fn report() -> RunReport {
     RunReport {
         results: vec![
             RunResult {
+                iteration: 1,
                 path: vec!["Auth".into(), "Login".into()],
                 method: "POST".into(),
                 outcome: RunResultOutcome::Response {
@@ -24,6 +25,7 @@ fn report() -> RunReport {
                 tests: vec![test("status is 201", None)],
             },
             RunResult {
+                iteration: 1,
                 path: vec!["Health <&>".into()],
                 method: "GET".into(),
                 outcome: RunResultOutcome::Failed {
@@ -32,6 +34,7 @@ fn report() -> RunReport {
                 tests: Vec::new(),
             },
             RunResult {
+                iteration: 1,
                 path: vec!["Broken".into()],
                 method: "GET".into(),
                 outcome: RunResultOutcome::Response {
@@ -41,6 +44,7 @@ fn report() -> RunReport {
                 tests: Vec::new(),
             },
             RunResult {
+                iteration: 1,
                 path: vec!["Items".into()],
                 method: "GET".into(),
                 outcome: RunResultOutcome::Response {
@@ -53,6 +57,7 @@ fn report() -> RunReport {
                 ],
             },
         ],
+        stopped: None,
     }
 }
 
@@ -87,6 +92,7 @@ fn text_reports_list_each_request_its_tests_and_sum_up() {
 
     let without_tests = RunReport {
         results: report().results[1..3].to_vec(),
+        stopped: None,
     };
     assert!(!text(&without_tests, "Shop", None, true, &texts).contains("tests:"));
 }
@@ -138,4 +144,38 @@ fn junit_reports_requests_and_tests_as_escaped_xml() {
     ));
     assert!(out.ends_with("</testsuite></testsuites>\n"));
     assert_eq!(escape("\"q\""), "&quot;q&quot;");
+}
+
+/// Two iterations of Login and Health, stopped after a failure.
+fn iterated() -> RunReport {
+    let mut results = Vec::new();
+    for iteration in [1, 2] {
+        for result in &report().results[..2] {
+            results.push(RunResult {
+                iteration,
+                ..result.clone()
+            });
+        }
+    }
+    RunReport {
+        results,
+        stopped: Some(RunStop::Failure),
+    }
+}
+
+#[test]
+fn iterations_get_headings_and_names_and_a_stop_is_told() {
+    let texts = Texts::new("en");
+    let out = text(&iterated(), "Shop", None, true, &texts);
+    let headings: Vec<_> = out
+        .lines()
+        .filter(|line| line.starts_with("Iteration"))
+        .collect();
+    assert_eq!(headings, ["Iteration 1", "Iteration 2"]);
+    assert!(out.contains("Stopped after the first failure.\n"));
+    assert!(!text(&report(), "Shop", None, true, &texts).contains("Iteration"));
+
+    let xml = junit(&iterated(), "Shop", true, &texts);
+    assert!(xml.contains("name=\"POST Login [2]\""));
+    assert!(!junit(&report(), "Shop", true, &texts).contains("[1]"));
 }

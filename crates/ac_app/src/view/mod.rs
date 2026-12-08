@@ -46,7 +46,7 @@ pub use params::ParamDraft;
 pub use recipients::RecipientsView;
 pub use request_body::{BodyDraft, FormFieldDraft, MultipartFieldDraft};
 pub use response::{HeaderView, ResponseView, RunOutcomeView, StatusClassView, TestResultView};
-pub use run_report::{RunReport, RunResult, RunResultOutcome};
+pub use run_report::{RunReport, RunResult, RunResultOutcome, RunStop};
 pub use scripts::ScriptsDraft;
 pub use settings::{ClientCertificateView, ProxyView, SettingsView};
 pub use snippet::{ExportFormatView, SnippetLanguageView};

@@ -149,6 +149,10 @@ pub mod keys {
     pub const UNKNOWN_ENVIRONMENT: &str = "error.unknown_environment";
     /// Nothing matches what should be run. Argument: `path`.
     pub const NOTHING_TO_RUN: &str = "error.nothing_to_run";
+    /// A data file of a run cannot be read. Argument: `detail`.
+    pub const DATA_FILE_INVALID: &str = "error.data_file_invalid";
+    /// A data file that is neither CSV nor JSON. Argument: `path`.
+    pub const DATA_FILE_FORMAT: &str = "error.data_file_format";
     /// The collection is not open (any more).
     pub const UNKNOWN_COLLECTION: &str = "error.unknown_collection";
     /// "Save as" for a saved collection.
@@ -176,7 +180,7 @@ pub mod keys {
 
     /// All keys with the names of their placeholders, checked against the
     /// translation file by a test.
-    pub const ALL: [(&str, &[&str]); 63] = [
+    pub const ALL: [(&str, &[&str]); 65] = [
         (URL_EMPTY, &[]),
         (URL_INVALID, &["reason"]),
         (URL_SCHEME, &["scheme"]),
@@ -228,6 +232,8 @@ pub mod keys {
         (COLLECTION_EXISTS, &["path"]),
         (UNKNOWN_ENVIRONMENT, &["name"]),
         (NOTHING_TO_RUN, &["path"]),
+        (DATA_FILE_INVALID, &["detail"]),
+        (DATA_FILE_FORMAT, &["path"]),
         (UNKNOWN_COLLECTION, &[]),
         (ALREADY_SAVED, &[]),
         (UNKNOWN_ITEM, &[]),

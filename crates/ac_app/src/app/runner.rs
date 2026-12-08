@@ -1,19 +1,29 @@
-//! Running the requests of a collection one after another, as a command
-//! line runner in CI does: in tree order, with an environment, each request
-//! sent exactly as the editor would send it.
+//! Running the requests of a collection one after another, as the runner in
+//! the app and the command line runner in CI do: in tree order, with an
+//! environment, each request sent exactly as the editor would send it.
+//!
+//! A run has one or more iterations; each can take its variables from a row
+//! of a data file (CSV or JSON, see `ac_interchange::data_file`). Data
+//! variables override the collection's, the environment's, the folders' and
+//! the request's own; variables set by scripts still win over them.
+
+use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
 
 use ac_domain::collection::{Item, Request};
+use ac_interchange::data_file::{DataFormat, DataRow, parse_data_file};
 
 use super::App;
 use crate::error::AppError;
 use crate::ports::{BrowserLogin, CollectionStore, HttpSender, ScriptRunner, SecretVault};
 use crate::ports::{HistoryStore, ScriptAssist, SettingsStore};
 use crate::view::{
-    OutgoingRequest, RequestDraft, RunReport, RunResult, RunResultOutcome, SendContext,
-    TestResultView,
+    OutgoingRequest, RequestDraft, RunReport, RunResult, RunResultOutcome, RunStop, SendContext,
+    TestResultView, VariableDraft,
 };
 
-/// Which requests to run, and with what.
+/// Which requests to run, and how.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct RunPlan {
     /// Name of the environment to use, if any.
@@ -21,7 +31,37 @@ pub struct RunPlan {
     /// Only the folder or request at this path of names (`Auth/Login`);
     /// all requests if `None`.
     pub only: Option<String>,
+    /// How often to run the requests; `None`: once per data row, at least
+    /// once. With more iterations than rows the last row is used again.
+    pub iterations: Option<u32>,
+    /// Variables per iteration, from a data file.
+    pub data: Vec<DataRow>,
+    /// Pause between two requests.
+    pub delay: Duration,
+    /// Stop after the first request that did not pass.
+    pub stop_on_failure: bool,
+    /// A status of 400 or more does not count as failed.
+    pub allow_error_status: bool,
 }
+
+impl RunPlan {
+    /// How many iterations the run has.
+    #[must_use]
+    pub fn iteration_count(&self) -> u32 {
+        self.iterations
+            .unwrap_or_else(|| u32::try_from(self.data.len()).unwrap_or(u32::MAX))
+            .max(1)
+    }
+
+    /// The data row of `iteration` (from 0), if there is data.
+    fn row(&self, iteration: u32) -> Option<&DataRow> {
+        let index = usize::try_from(iteration).unwrap_or(usize::MAX);
+        self.data.get(index).or_else(|| self.data.last())
+    }
+}
+
+/// How often a pause looks whether the run was cancelled.
+const CANCEL_CHECK: Duration = Duration::from_millis(50);
 
 impl<
     H: HttpSender,
@@ -34,14 +74,44 @@ impl<
     Z: SettingsStore,
 > App<H, S, V, B, R, A, Y, Z>
 {
+    /// The rows of a data file (`.csv` or `.json`) for [`RunPlan::data`].
+    ///
+    /// # Errors
+    /// If the file cannot be read, has another extension or is not a valid
+    /// data file.
+    pub fn read_data_file(&self, file: &Path) -> Result<Vec<DataRow>, AppError> {
+        let format = DataFormat::of(file)
+            .ok_or_else(|| AppError::DataFileFormat(file.display().to_string()))?;
+        let text = self.inner.store.read_text(file)?;
+        Ok(parse_data_file(format, &text)?)
+    }
+
     /// Runs the requests of an open collection one after another and
-    /// reports what happened. Requests that cannot be sent (an unknown
-    /// variable, say) are reported as failed; the run goes on.
+    /// reports what happened (see [`App::run_watched`]).
+    ///
+    /// # Errors
+    /// As [`App::run_watched`].
+    pub async fn run(&self, collection_id: &str, plan: &RunPlan) -> Result<RunReport, AppError> {
+        self.run_watched(collection_id, plan, |_| {}, &AtomicBool::new(false))
+            .await
+    }
+
+    /// Runs the requests of an open collection one after another, telling
+    /// `on_result` about each result as it comes, until done, until a
+    /// request fails (if `plan.stop_on_failure`) or until `cancel` is set.
+    /// Requests that cannot be sent (an unknown variable, say) are reported
+    /// as failed; the run goes on.
     ///
     /// # Errors
     /// If the collection is not open, the environment does not exist or
     /// nothing matches `plan.only`.
-    pub async fn run(&self, collection_id: &str, plan: &RunPlan) -> Result<RunReport, AppError> {
+    pub async fn run_watched(
+        &self,
+        collection_id: &str,
+        plan: &RunPlan,
+        mut on_result: impl FnMut(&RunResult) + Send,
+        cancel: &AtomicBool,
+    ) -> Result<RunReport, AppError> {
         let opened = self.current(collection_id)?;
         let environment_id = match &plan.environment {
             None => None,
@@ -55,63 +125,111 @@ impl<
                     .to_string(),
             ),
         };
-        let mut requests = Vec::new();
-        collect(&opened.collection.items, &mut Vec::new(), &mut requests);
-        if let Some(only) = &plan.only {
-            let wanted: Vec<&str> = only.split('/').filter(|name| !name.is_empty()).collect();
-            requests.retain(|(path, _)| {
-                path.iter()
-                    .map(String::as_str)
-                    .take(wanted.len())
-                    .eq(wanted.iter().copied())
-            });
-            if requests.is_empty() {
-                return Err(AppError::NothingToRun(only.clone()));
-            }
-        }
-        let mut results = Vec::with_capacity(requests.len());
-        for (path, request) in requests {
-            let draft = RequestDraft::from_request(request, false);
-            let outgoing = OutgoingRequest {
-                method: draft.method.clone(),
-                url: draft.url,
-                headers: draft.headers,
-                body: draft.body,
-                variables: draft.variables,
-                auth: draft.auth,
-                certificate_check: draft.certificate_check,
-                transport: draft.transport,
-                scripts: draft.scripts,
-                path_params: draft.path_params,
-                context: Some(SendContext {
+        let requests = selected(&opened.collection.items, plan.only.as_deref())?;
+        let mut results = Vec::new();
+        let mut stopped = None;
+        'iterations: for iteration in 0..plan.iteration_count() {
+            for (path, request) in &requests {
+                if !results.is_empty() && !pause(plan.delay, cancel).await {
+                    stopped = Some(RunStop::Cancelled);
+                    break 'iterations;
+                }
+                if cancel.load(Ordering::Relaxed) {
+                    stopped = Some(RunStop::Cancelled);
+                    break 'iterations;
+                }
+                let context = SendContext {
                     collection_id: collection_id.to_owned(),
                     request_id: Some(request.id.to_string()),
                     environment_id: environment_id.clone(),
-                }),
-            };
-            // A failing post-response script fails the request, as a
-            // failing test would.
-            let execution = self.run_with_scripts(&outgoing).await;
-            let outcome = match (execution.response, execution.script_error) {
-                (Err(error), _) | (Ok(_), Some(error)) => RunResultOutcome::Failed { error },
-                (Ok(response), None) => RunResultOutcome::Response {
-                    status: response.status.as_u16(),
-                    elapsed_ms: u64::try_from(response.elapsed.as_millis()).unwrap_or(u64::MAX),
-                },
-            };
-            results.push(RunResult {
-                path,
-                method: draft.method,
-                outcome,
-                tests: execution
-                    .tests
-                    .iter()
-                    .map(TestResultView::from_result)
-                    .collect(),
-            });
+                };
+                let result = self
+                    .run_one(path, request, context, plan.row(iteration), iteration + 1)
+                    .await;
+                on_result(&result);
+                let failed = !result.passed(!plan.allow_error_status);
+                results.push(result);
+                if failed && plan.stop_on_failure {
+                    stopped = Some(RunStop::Failure);
+                    break 'iterations;
+                }
+            }
         }
-        Ok(RunReport { results })
+        Ok(RunReport { results, stopped })
     }
+
+    /// Sends one request of a run, with the variables of its data row.
+    async fn run_one(
+        &self,
+        path: &[String],
+        request: &Request,
+        context: SendContext,
+        row: Option<&DataRow>,
+        iteration: u32,
+    ) -> RunResult {
+        let draft = RequestDraft::from_request(request, false);
+        let mut variables = draft.variables;
+        if let Some(row) = row {
+            with_data(&mut variables, row);
+        }
+        let outgoing = OutgoingRequest {
+            method: draft.method.clone(),
+            url: draft.url,
+            headers: draft.headers,
+            body: draft.body,
+            variables,
+            auth: draft.auth,
+            certificate_check: draft.certificate_check,
+            transport: draft.transport,
+            scripts: draft.scripts,
+            path_params: draft.path_params,
+            context: Some(context),
+        };
+        // A failing post-response script fails the request, as a failing
+        // test would.
+        let execution = self.run_with_scripts(&outgoing).await;
+        let outcome = match (execution.response, execution.script_error) {
+            (Err(error), _) | (Ok(_), Some(error)) => RunResultOutcome::Failed { error },
+            (Ok(response), None) => RunResultOutcome::Response {
+                status: response.status.as_u16(),
+                elapsed_ms: u64::try_from(response.elapsed.as_millis()).unwrap_or(u64::MAX),
+            },
+        };
+        RunResult {
+            iteration,
+            path: path.to_vec(),
+            method: draft.method,
+            outcome,
+            tests: execution
+                .tests
+                .iter()
+                .map(TestResultView::from_result)
+                .collect(),
+        }
+    }
+}
+
+/// The requests of `items` to run, each with its path of names: all, or
+/// those in the folder or request at the path `only`.
+fn selected<'a>(
+    items: &'a [Item],
+    only: Option<&str>,
+) -> Result<Vec<(Vec<String>, &'a Request)>, AppError> {
+    let mut requests = Vec::new();
+    collect(items, &mut Vec::new(), &mut requests);
+    if let Some(only) = only {
+        let wanted: Vec<&str> = only.split('/').filter(|name| !name.is_empty()).collect();
+        requests.retain(|(path, _)| {
+            path.iter()
+                .map(String::as_str)
+                .take(wanted.len())
+                .eq(wanted.iter().copied())
+        });
+        if requests.is_empty() {
+            return Err(AppError::NothingToRun(only.to_owned()));
+        }
+    }
+    Ok(requests)
 }
 
 /// The requests of `items` in tree order, each with its path of names.
@@ -130,6 +248,50 @@ fn collect<'a>(
     }
 }
 
+/// The request's variables with the data row's on top: a variable of the
+/// same name takes the row's value, others are added.
+fn with_data(variables: &mut Vec<VariableDraft>, row: &DataRow) {
+    for (name, value) in &row.values {
+        // The last of several same-named rows wins when sending, so the
+        // row's value goes to every one of them.
+        let mut found = false;
+        for variable in variables
+            .iter_mut()
+            .filter(|variable| variable.name == *name)
+        {
+            variable.value.clone_from(value);
+            variable.enabled = true;
+            found = true;
+        }
+        if !found {
+            variables.push(VariableDraft {
+                name: name.clone(),
+                value: value.clone(),
+                enabled: true,
+                secret: false,
+            });
+        }
+    }
+}
+
+/// Waits `delay`; false if the run was cancelled meanwhile.
+async fn pause(delay: Duration, cancel: &AtomicBool) -> bool {
+    let mut left = delay;
+    while !left.is_zero() {
+        if cancel.load(Ordering::Relaxed) {
+            return false;
+        }
+        let step = left.min(CANCEL_CHECK);
+        tokio::time::sleep(step).await;
+        left -= step;
+    }
+    !cancel.load(Ordering::Relaxed)
+}
+
 #[cfg(test)]
 #[path = "../tests/app_runner.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "../tests/app_runner_iterations.rs"]
+mod iteration_tests;
