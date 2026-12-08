@@ -167,6 +167,7 @@ pub fn run(
     let plan = RunPlan {
         environment: args.env.clone(),
         only: args.only.clone(),
+        only_item: None,
         iterations: args.iterations,
         data,
         delay: std::time::Duration::from_millis(args.delay),

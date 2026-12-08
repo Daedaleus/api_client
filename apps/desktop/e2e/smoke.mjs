@@ -51,6 +51,8 @@
 //  23. typing {{ in the URL suggests the variables that apply,
 //  24. redirects are followed unless the request settings say otherwise,
 //  25. a proxy set in the app settings is saved and carries the requests,
+//  26. a folder runs twice in the collection runner and a result opens as
+//      a tab,
 // and the program is still running after each send.
 //
 // Usage: node e2e/smoke.mjs [path to the program]   (mise run e2e)
@@ -1559,5 +1561,36 @@ await evaluate(`document.querySelectorAll('.request-editor__section')[0].click()
 await evaluate(`document.querySelector('.url-bar button[type=submit]').click()`);
 await echoWith('proxied=1', 'request through the proxy');
 check(true, 'request went through the configured proxy');
+
+// --- 26. Collection runner ------------------------------------------------------
+
+// The folder "Products" runs twice from its menu; every request of each
+// iteration shows up in the dialog, and a result opens as a tab with its
+// response.
+await chooseFromItemMenu('Products', 'run');
+await waitFor(`!!document.querySelector('.runner-dialog form')`, 'runner dialog');
+await evaluate(setValue('.runner-dialog input.runner-dialog__input', '2'));
+await evaluate(`document.querySelector('.runner-dialog [type=submit]').click()`);
+const runNames = await waitFor(
+  `(() => {
+    const done = !!document.querySelector('.runner-dialog [type=submit]');
+    const names = [...document.querySelectorAll('.runner-dialog__name')].map((name) => name.textContent);
+    return done && names.length > 0 ? names : null;
+  })()`,
+  'runner results',
+);
+const firstIteration = runNames.slice(0, runNames.length / 2);
+check(
+  runNames.length % 2 === 0 &&
+    firstIteration.some((name) => name.endsWith(` / ${copyFile}`)) &&
+    JSON.stringify(firstIteration) === JSON.stringify(runNames.slice(runNames.length / 2)),
+  `runner ran the folder twice (${firstIteration.join(', ')})`,
+);
+await evaluate(`document.querySelector('.runner-dialog__result').click()`);
+await waitFor(
+  `!document.querySelector('.runner-dialog') && !!document.querySelector('.response-body__text')`,
+  'run result opened as a tab',
+);
+check(true, 'run result opened with its response');
 
 finish(null);

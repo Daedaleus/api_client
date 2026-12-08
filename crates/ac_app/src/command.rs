@@ -10,9 +10,10 @@ use serde::{Deserialize, Serialize};
 use crate::text::UserText;
 
 use crate::view::{
-    AuthDraft, CertificateCheckView, CollectionView, CookieKeyView, CookieView, EnvironmentDraft,
-    ExampleView, ExportFormatView, HistoryItemView, OutgoingRequest, RecipientsView, RequestDraft,
-    RunOutcomeView, ScriptsDraft, SettingsView, SnippetLanguageView, TransportDraft, VariableDraft,
+    AuthDraft, CertificateCheckView, CollectionRunSettings, CollectionView, CookieKeyView,
+    CookieView, EnvironmentDraft, ExampleView, ExportFormatView, HistoryItemView, OutgoingRequest,
+    RecipientsView, RequestDraft, RunOutcomeView, ScriptsDraft, SettingsView, SnippetLanguageView,
+    TransportDraft, VariableDraft,
 };
 
 /// Something the user wants the application to do.
@@ -239,6 +240,20 @@ pub enum Command {
         /// Its position in the list.
         index: usize,
     },
+    /// Run the requests of a collection or folder one after another; each
+    /// result arrives as [`crate::AppEvent::CollectionRunProgress`], the end
+    /// as [`crate::AppEvent::CollectionRunFinished`].
+    StartCollectionRun {
+        /// The collection.
+        collection_id: String,
+        /// What to run, and how.
+        settings: CollectionRunSettings,
+    },
+    /// Stop a run of a collection after the request on its way.
+    CancelCollectionRun {
+        /// The run from [`CommandAck::CollectionRunStarted`].
+        collection_run_id: CollectionRunId,
+    },
     /// Remove every entry of the request history.
     ClearHistory,
     /// Apply and save the app's settings (checked first: nothing is saved
@@ -254,6 +269,13 @@ pub enum Command {
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 #[serde(transparent)]
 pub struct RunId(pub u64);
+
+/// Identifies a run of a collection or folder, so the UI can match its
+/// results (each request of it also gets a [`RunId`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(transparent)]
+pub struct CollectionRunId(pub u64);
 
 /// Immediate answer to a [`Command`].
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -305,6 +327,15 @@ pub enum CommandAck {
         /// The collection.
         collection_id: String,
     },
+    /// A run of a collection or folder started.
+    CollectionRunStarted {
+        /// Id of this run.
+        collection_run_id: CollectionRunId,
+        /// How many requests it will send if nothing stops it.
+        total: u32,
+    },
+    /// A run of a collection will stop (or has stopped already).
+    CollectionRunCancelled,
     /// The request history was cleared.
     HistoryCleared,
     /// The app's settings were applied and saved.

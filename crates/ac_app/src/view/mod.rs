@@ -9,12 +9,14 @@
 //! - [`outgoing`]: a request as the editor sends it.
 //! - [`recipients`]: who secrets are encrypted for.
 //! - [`run_report`]: results of running requests one after another.
+//! - [`collection_run`]: settings of a run started in the app.
 //! - [`variable`]: variable rows and where variables come from when sending.
 
 pub mod assist;
 pub mod auth;
 pub mod body;
 pub mod collection;
+pub mod collection_run;
 pub mod cookie;
 pub mod environment;
 pub mod example;
@@ -37,6 +39,7 @@ pub use assist::{
 pub use auth::{AuthDraft, CertificateCheckView, KeyPlacementView, OAuth2GrantView};
 pub use body::BodyView;
 pub use collection::{CollectionView, HeaderDraft, RequestDraft, TreeItemView};
+pub use collection_run::CollectionRunSettings;
 pub use cookie::{CookieKeyView, CookieView};
 pub use environment::EnvironmentDraft;
 pub use example::ExampleView;

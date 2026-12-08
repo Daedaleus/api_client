@@ -32,6 +32,7 @@ import {
   targetOptions,
 } from './import-source';
 import { RecipientsState } from './recipients.svelte';
+import { RunnerState } from './runner.svelte';
 import type { RequestTab } from './request-tab.svelte';
 import { TabsState } from './tabs.svelte';
 import { baseName, dropPlace, foldersAround, locate, moveTargets } from './tree';
@@ -64,6 +65,8 @@ export class Workspace {
   /** cURL export and import. */
   readonly curl: CurlState;
   readonly examples: ExamplesState;
+  /** Running a collection or folder (dialog). */
+  readonly runner: RunnerState;
   /** Checker and completion of the script editor. */
   readonly scriptAssist: ScriptAssist;
   /** Dragging items in the sidebar tree. */
@@ -97,6 +100,7 @@ export class Workspace {
     this.examples = new ExamplesState(api, this.dialogs);
     this.history = new HistoryState(api, this.tabs, this.dialogs);
     this.settings = new SettingsState(api);
+    this.runner = new RunnerState(api, this.collections, this.tabs);
   }
 
   /** The collection a tab's request belongs to (none for scratch tabs). */
@@ -104,11 +108,18 @@ export class Workspace {
     return tab.saved ? this.collections.find(tab.saved.collectionId) : undefined;
   }
 
+  /** Opens the runner for a collection or folder, with the collection's environment. */
+  openRunner(collectionId: string, itemId: string, name: string): void {
+    const environment = this.environments.of(this.collections.find(collectionId));
+    this.runner.open({ collectionId, itemId, name }, environment?.id ?? null);
+  }
+
   /** Listens for run results and history changes; resolves to an unsubscribe function. */
   connect(): Promise<() => void> {
     return this.#api.onEvent((event) => {
       if (event.type === 'historyChanged') void this.history.changed(event.error);
-      else this.tabs.handle(event);
+      else if (event.type === 'runFinished') this.tabs.handle(event);
+      else this.runner.handle(event);
     });
   }
 

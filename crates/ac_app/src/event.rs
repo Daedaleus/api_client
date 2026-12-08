@@ -4,9 +4,9 @@
 
 use serde::Serialize;
 
-use crate::command::RunId;
+use crate::command::{CollectionRunId, RunId};
 use crate::text::UserText;
-use crate::view::RunOutcomeView;
+use crate::view::{RunOutcomeView, RunResult, RunStop};
 
 /// Something happened that a UI may want to show.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -23,6 +23,26 @@ pub enum AppEvent {
         run_id: RunId,
         /// What happened.
         outcome: RunOutcomeView,
+    },
+    /// A request of a collection run is done.
+    CollectionRunProgress {
+        /// The run from [`crate::CommandAck::CollectionRunStarted`].
+        collection_run_id: CollectionRunId,
+        /// This request's sending, e.g. to save its response body.
+        run_id: RunId,
+        /// The saved request that was sent.
+        request_id: String,
+        /// The result as the run counts it.
+        result: RunResult,
+        /// The response as a tab shows it.
+        outcome: RunOutcomeView,
+    },
+    /// A collection run ended.
+    CollectionRunFinished {
+        /// The run from [`crate::CommandAck::CollectionRunStarted`].
+        collection_run_id: CollectionRunId,
+        /// Why it ended early, if it did.
+        stopped: Option<RunStop>,
     },
     /// The request history changed (an entry was added or it was
     /// cleared).

@@ -21,6 +21,8 @@ import type {
   ScriptsDraft_Serialize,
   SettingsView_Serialize,
   ClientCertificateView_Serialize,
+  CollectionRunSettings_Deserialize,
+  RunResult_Serialize,
   TreeItemView_Serialize,
   UserText,
   VariableDraft_Serialize,
@@ -44,6 +46,7 @@ export type {
   OutgoingRequest,
   ProxyView,
   RedirectsView,
+  RunStop,
   CookiesView,
   CookieKeyView,
   Query,
@@ -78,6 +81,10 @@ export type ScriptsDraft = ScriptsDraft_Serialize;
 export type HistoryItemView = HistoryItemView_Serialize;
 export type SettingsView = SettingsView_Serialize;
 export type ClientCertificateView = ClientCertificateView_Serialize;
+/** One request's result in a collection run. */
+export type RunResult = RunResult_Serialize;
+/** How a run of a collection or folder should go. */
+export type CollectionRunSettings = CollectionRunSettings_Deserialize;
 
 /** The collection in a `collectionChanged` acknowledgement. */
 export type ChangedCollection = { collection: CollectionView; createdId: string | null };
