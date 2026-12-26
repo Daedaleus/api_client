@@ -253,7 +253,45 @@ pub enum Command {
         /// What to run, and how.
         settings: CollectionRunSettings,
     },
-    /// Stop a run of a collection after the request on its way.
+    /// Run flows one after another; each result arrives as
+    /// [`crate::AppEvent::FlowFinished`], the end as
+    /// [`crate::AppEvent::CollectionRunFinished`].
+    StartFlowRun {
+        /// The collection.
+        collection_id: String,
+        /// The chosen environment, if any.
+        #[serde(default)]
+        environment_id: Option<String>,
+        /// Only the flow of this name; all if `null`.
+        #[serde(default)]
+        name: Option<String>,
+    },
+    /// Create a flow; the answer's created id is its name.
+    CreateFlow {
+        /// The collection.
+        collection_id: String,
+        /// The wanted name; the file name follows from it.
+        name: String,
+        /// TypeScript.
+        source: String,
+    },
+    /// Save a flow edited in the editor.
+    SaveFlow {
+        /// The collection.
+        collection_id: String,
+        /// The flow.
+        name: String,
+        /// TypeScript.
+        source: String,
+    },
+    /// Move a flow to the trash.
+    DeleteFlow {
+        /// The collection.
+        collection_id: String,
+        /// The flow.
+        name: String,
+    },
+    /// Stop a run of a collection or of flows after the request on its way.
     CancelCollectionRun {
         /// The run from [`CommandAck::CollectionRunStarted`].
         collection_run_id: CollectionRunId,
@@ -331,11 +369,13 @@ pub enum CommandAck {
         /// The collection.
         collection_id: String,
     },
-    /// A run of a collection or folder started.
+    /// A flow was saved.
+    FlowSaved,
+    /// A run of a collection, a folder or flows started.
     CollectionRunStarted {
         /// Id of this run.
         collection_run_id: CollectionRunId,
-        /// How many requests it will send if nothing stops it.
+        /// How many requests it will send (or flows it will run) if nothing stops it.
         total: u32,
     },
     /// A run of a collection will stop (or has stopped already).
@@ -410,6 +450,13 @@ pub enum Query {
         /// The request.
         request_id: String,
     },
+    /// The source of a flow.
+    Flow {
+        /// The collection.
+        collection_id: String,
+        /// The flow.
+        name: String,
+    },
     /// The cookies of a jar that have not expired.
     Cookies {
         /// The collection; `null` for requests outside a collection.
@@ -477,6 +524,11 @@ pub enum QueryResult {
     Recipients {
         /// The recipients and the user's own key.
         recipients: RecipientsView,
+    },
+    /// The source of a flow.
+    Flow {
+        /// TypeScript.
+        source: String,
     },
     /// The cookies of a jar.
     Cookies {

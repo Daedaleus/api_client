@@ -30,14 +30,22 @@ use ac_app::ports::{FlowHost, FlowJob, ScriptError, ScriptJob, ScriptOutcome, Sc
 /// The script API as TypeScript declarations – for the checker, completion
 /// and documentation.
 pub const API_DECLARATIONS: &str = concat!(
+    include_str!("../api/shared-api.d.ts"),
+    "
+",
     include_str!("../api/script-api.d.ts"),
     "
 ",
     include_str!("../api/compat.d.ts"),
 );
 
-/// What flows can use besides `env`, `log`, `console` and `expect`.
-pub const FLOW_DECLARATIONS: &str = include_str!("../api/flow-api.d.ts");
+/// The API of flows, likewise.
+pub const FLOW_DECLARATIONS: &str = concat!(
+    include_str!("../api/shared-api.d.ts"),
+    "
+",
+    include_str!("../api/flow-api.d.ts"),
+);
 
 /// Runs every script and flow in a fresh `QuickJS` runtime on Tokio's blocking pool.
 #[derive(Debug, Clone, Copy, Default)]

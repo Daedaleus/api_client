@@ -39,6 +39,7 @@ import { TabsState } from './tabs.svelte';
 import { baseName, dropPlace, foldersAround, locate, moveTargets } from './tree';
 import { TreeDrag } from './drag.svelte';
 import { isSession, sessionOf } from './session';
+import { FlowsState } from './flows.svelte';
 import { HistoryState } from './history.svelte';
 import { SettingsState } from './settings.svelte';
 import { CurlState } from './curl.svelte';
@@ -68,8 +69,12 @@ export class Workspace {
   readonly examples: ExamplesState;
   /** Running a collection or folder (dialog). */
   readonly runner: RunnerState;
+  /** Tests over several requests (dialog). */
+  readonly flows: FlowsState;
   /** Checker and completion of the script editor. */
   readonly scriptAssist: ScriptAssist;
+  /** The same for flows, which have their own API. */
+  readonly flowAssist: ScriptAssist;
   /** Dragging items in the sidebar tree. */
   readonly drag = new TreeDrag();
   /** Requests sent before (sidebar). */
@@ -89,6 +94,7 @@ export class Workspace {
 
   constructor(api: Api, storage: KeyValueStorage | null) {
     this.scriptAssist = apiAssist(api);
+    this.flowAssist = apiAssist(api, 'flow');
     this.#api = api;
     this.#storage = storage;
     this.collections = new CollectionsState(api, storage);
@@ -102,6 +108,7 @@ export class Workspace {
     this.history = new HistoryState(api, this.tabs, this.dialogs);
     this.settings = new SettingsState(api);
     this.runner = new RunnerState(api, this.collections, this.tabs);
+    this.flows = new FlowsState(api, this.collections, this.dialogs);
   }
 
   /** The collection a tab's request belongs to (none for scratch tabs). */
@@ -115,12 +122,22 @@ export class Workspace {
     this.runner.open({ collectionId, itemId, name }, environment?.id ?? null);
   }
 
+  /** Opens the flows of a collection, with its environment. */
+  openFlows(collectionId: string, name: string): Promise<void> {
+    const environment = this.environments.of(this.collections.find(collectionId));
+    return this.flows.open({ collectionId, name }, environment?.id ?? null);
+  }
+
   /** Listens for run results and history changes; resolves to an unsubscribe function. */
   connect(): Promise<() => void> {
     return this.#api.onEvent((event) => {
       if (event.type === 'historyChanged') void this.history.changed(event.error);
       else if (event.type === 'runFinished') this.tabs.handle(event);
-      else this.runner.handle(event);
+      else {
+        // Runs of requests and of flows; each takes only its own.
+        this.runner.handle(event);
+        this.flows.handle(event);
+      }
     });
   }
 

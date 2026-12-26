@@ -362,6 +362,9 @@ impl CollectionStore for MemoryStore {
     }
 
     fn remove(&self, path: &Path) -> Result<(), StoreError> {
+        if lock(&self.files).remove(path).is_some() {
+            return Ok(());
+        }
         let id = id_of(path)?;
         if let Some(environments) = self.environments_at(path) {
             if let Some(list) = lock(&self.environments).get_mut(&environments) {
@@ -434,6 +437,12 @@ impl CollectionStore for MemoryStore {
         }
         found.sort_by(|a, b| a.path.cmp(&b.path));
         Ok(found)
+    }
+
+    fn create_flow(&self, root: &Path, name: &str, source: &str) -> Result<String, StoreError> {
+        self.check_failure()?;
+        self.add_flow(root, name, source);
+        Ok(name.to_owned())
     }
 
     fn read_text(&self, file: &Path) -> Result<String, StoreError> {

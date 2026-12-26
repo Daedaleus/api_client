@@ -134,7 +134,9 @@ impl<
         })
     }
 
-    fn collection_runs(&self) -> MutexGuard<'_, HashMap<CollectionRunId, Arc<AtomicBool>>> {
+    pub(super) fn collection_runs(
+        &self,
+    ) -> MutexGuard<'_, HashMap<CollectionRunId, Arc<AtomicBool>>> {
         self.inner
             .collection_runs
             .lock()

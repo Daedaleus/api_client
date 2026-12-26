@@ -1548,4 +1548,61 @@ check(
   '.env.example names the secret',
 );
 
+// --- 28. Flows ------------------------------------------------------------------
+
+// A flow is created from the collection's menu, edited, saved and run against
+// the real server; its tests show up with the requests they sent.
+await evaluate(
+  `document.querySelector('.sidebar__collection[aria-label="Shop API"] .sidebar__collection-header .menu-button').click()`,
+);
+await waitFor(`!!document.querySelector('.menu [data-item="flows"]')`, 'menu entry flows');
+await evaluate(`document.querySelector('.menu [data-item="flows"]').click()`);
+await waitFor(`!!document.querySelector('.flows-dialog__list')`, 'flows dialog');
+await evaluate(`document.querySelector('.flows-dialog__list > .button').click()`);
+await waitFor(`!!document.querySelector('.dialog-host input')`, 'name of the flow');
+await evaluate(setValue('.dialog-host input', 'Smoke flow'));
+await evaluate(`document.querySelector('.dialog-host [type=submit]').click()`);
+await waitFor(`!!document.querySelector('.flows-dialog .cm-content')`, 'flow editor');
+const flowFile = path.join(collectionDir, 'flows', 'smoke-flow.flow.ts');
+check(
+  readFileSync(flowFile, 'utf8').includes('await send('),
+  'new flow written with an example that sends a request',
+);
+const flowSource = `test('echoes', async () => {
+  const res = await send(${JSON.stringify(`Products/${copyFile}`)});
+  expect(res.status).toBe(200);
+});
+test('fails', async () => {
+  log('from the flow');
+  expect(1).toBe(2);
+});
+`;
+await evaluate(`(() => {
+  document.querySelector('.flows-dialog .cm-content').focus();
+  document.execCommand('selectAll');
+  document.execCommand('insertText', false, ${JSON.stringify(flowSource)});
+})()`);
+await evaluate(`document.querySelector('.flows-dialog__run .button--primary').click()`);
+const flowResults = await waitFor(
+  `(() => {
+    const done = !!document.querySelector('.flows-dialog__run .button--primary');
+    const results = document.querySelector('.flow-results')?.textContent;
+    return done && results ? results : null;
+  })()`,
+  'flow results',
+);
+check(
+  flowResults.includes(`Products/${copyFile} – `) && flowResults.includes('200'),
+  'flow sent a request of the collection',
+);
+check(
+  flowResults.includes('expected 1 to be 2 (line 7)') && flowResults.includes('from the flow'),
+  'failed flow test shown with its line and log',
+);
+check(readFileSync(flowFile, 'utf8').includes('from the flow'), 'flow saved before it ran');
+await evaluate(
+  `document.querySelector('.flows-dialog > div > .flows-dialog__actions .button').click()`,
+);
+await waitFor(`!document.querySelector('.flows-dialog')`, 'flows dialog closed');
+
 finish(null);

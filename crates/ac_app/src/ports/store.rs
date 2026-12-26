@@ -143,6 +143,13 @@ pub trait CollectionStore: Send + Sync + 'static {
     /// If it cannot be written.
     fn write_file(&self, file: &Path, bytes: &[u8]) -> Result<(), StoreError>;
 
+    /// Creates a flow named after `name` with `source` in the collection at
+    /// `root`; its name, which follows from the file name.
+    ///
+    /// # Errors
+    /// If the file cannot be written.
+    fn create_flow(&self, root: &Path, name: &str, source: &str) -> Result<String, StoreError>;
+
     /// Writes a file that goes along with an export, unless `file` exists
     /// (it is never replaced); whether it was written.
     ///
@@ -261,6 +268,9 @@ impl<T: CollectionStore> CollectionStore for Arc<T> {
     }
     fn read_tree(&self, dir: &Path, extensions: &[&str]) -> Result<Vec<TextFile>, StoreError> {
         T::read_tree(self, dir, extensions)
+    }
+    fn create_flow(&self, root: &Path, name: &str, source: &str) -> Result<String, StoreError> {
+        T::create_flow(self, root, name, source)
     }
     fn read_text(&self, file: &Path) -> Result<String, StoreError> {
         T::read_text(self, file)

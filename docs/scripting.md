@@ -34,7 +34,8 @@ log('logged in, status', res.status);
 ## API
 
 The complete API with all types is
-[`crates/ac_scripting/api/script-api.d.ts`](../crates/ac_scripting/api/script-api.d.ts).
+[`shared-api.d.ts`](../crates/ac_scripting/api/shared-api.d.ts) and
+[`script-api.d.ts`](../crates/ac_scripting/api/script-api.d.ts).
 
 | Name | What |
 |---|---|
@@ -172,5 +173,6 @@ test('creates and deletes an order', async () => {
 - A flow file may take 5 minutes and use 64 MB of memory.
 
 The exact types are in
-[`flow-api.d.ts`](../crates/ac_scripting/api/flow-api.d.ts). Flows run on the
+[`flow-api.d.ts`](../crates/ac_scripting/api/flow-api.d.ts). Flows run in
+the app (*Flows …* in the menu of a collection) and on the
 [command line](cli.md#flows).

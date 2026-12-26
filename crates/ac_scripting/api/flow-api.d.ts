@@ -1,5 +1,4 @@
-// What flows can use besides `env`, `log`, `console` and `expect` of
-// `script-api.d.ts`; `flow.js` implements it. `req` and `res` do not exist
+// What flows can use besides `shared-api.d.ts`; `flow.js` implements it. `req` and `res` do not exist
 // in flows: `send` returns the response.
 
 /** What to change about a saved request, for this sending only. */
