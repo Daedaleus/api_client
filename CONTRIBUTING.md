@@ -40,6 +40,7 @@ The same tasks run locally and in CI, on Windows, Linux and macOS:
 | `mise run bindings` | Regenerate `apps/desktop/src/lib/bindings.ts` after changing Rust types the UI uses (`lint` fails while it is stale) |
 | `mise run e2e` | Windows: release build, then drives the real window (send to a local server and to a closed port) – part of `ci` |
 | `mise run release` | Release build of the desktop app (`target/release/`) |
+| `mise run bundle` | Installers for this system (`target/release/bundle/`) |
 | `mise run install` | Windows: release build, copy to `dist\` and a desktop shortcut "API Client" |
 | `mise run changelog` | Preview of the changelog for unreleased commits |
 
@@ -97,3 +98,15 @@ The hook `.githooks/commit-msg` checks this locally, the workflow
 `main` is protected: every change goes through a pull request and is squash
 merged, so the **PR title becomes the commit message**. Please fill in the PR
 checklist.
+
+## Releases
+
+1. Set the new version in `Cargo.toml` (`[workspace.package]`) and
+   `apps/desktop/package.json` (both lock files follow) in a pull request
+   titled `chore(release): 🔧 vX.Y.Z`.
+2. Tag the merged commit on `main` with `vX.Y.Z` and push the tag.
+
+The workflow `release.yml` then checks that tag and version match, builds the
+installers, scans them for viruses, adds SHA-256 checksums and signed build
+provenance and publishes the GitHub release. Run it by hand (Actions →
+Release → Run workflow) to try everything without publishing.

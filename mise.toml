@@ -79,6 +79,12 @@ depends = ["web:install"]
 dir = "apps/desktop"
 run = "npm run tauri build -- --no-bundle"
 
+[tasks.bundle]
+description = "Build the installers for this system (target/release/bundle)"
+depends = ["web:install"]
+dir = "apps/desktop"
+run = "npm run tauri build --"
+
 [tasks.install]
 description = "Windows: release build, copy to dist and create a desktop shortcut"
 depends = ["release"]

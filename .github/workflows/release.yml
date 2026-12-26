@@ -1,0 +1,201 @@
+# Builds the installers for Windows, Linux and macOS, scans them for viruses
+# and adds checksums. A version tag (vX.Y.Z) also publishes them as a GitHub
+# release with signed build provenance. Pull requests that change the bundling
+# and manual runs do everything except publishing, so a release does not fail
+# on its first real try.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - .github/release-notes.md
+      - scripts/check-release-version.sh
+      - apps/desktop/src-tauri/tauri.conf.json
+      - cliff.toml
+  workflow_dispatch:
+
+concurrency:
+  group: release-${{ github.ref }}
+  # Never stop a release halfway.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  version:
+    name: Version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Tag matches the version of the program
+        if: github.ref_type == 'tag'
+        env:
+          TAG: ${{ github.ref_name }}
+        run: sh scripts/check-release-version.sh "$TAG"
+
+  bundle:
+    name: Bundles (${{ matrix.name }})
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            os: windows-latest
+            args: ''
+            folder: target/release/bundle
+          # The oldest supported Ubuntu: programs built there also run on
+          # systems with an older glibc.
+          - name: Linux
+            os: ubuntu-22.04
+            args: -- --bundles deb,appimage
+            folder: target/release/bundle
+          - name: macOS
+            os: macos-latest
+            args: -- --target universal-apple-darwin --bundles dmg
+            folder: target/universal-apple-darwin/release/bundle
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions-rust-lang/setup-rust-toolchain@v2
+      - uses: jdx/mise-action@v5
+      - name: Linux packages for Tauri (WebKitGTK) and AppImage
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev \
+            libayatana-appindicator3-dev librsvg2-dev libfuse2 xdg-utils
+      - name: Both macOS architectures
+        if: runner.os == 'macOS'
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - name: Build
+        run: mise run bundle ${{ matrix.args }}
+      - name: Collect the installers
+        shell: bash
+        # No spaces in file names: GitHub would replace them on upload and the
+        # names in SHA256SUMS.txt would no longer match.
+        run: |
+          mkdir installers
+          find "$FOLDER" -maxdepth 2 -type f \
+            \( -name '*.exe' -o -name '*.msi' -o -name '*.deb' -o -name '*.AppImage' -o -name '*.dmg' \) |
+            while IFS= read -r file; do
+              name=$(basename "$file")
+              cp "$file" "installers/${name// /-}"
+            done
+          ls -l installers
+          test -n "$(ls installers)"
+        env:
+          FOLDER: ${{ matrix.folder }}
+      - name: Virus scan (Microsoft Defender)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $scanner = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe"
+          & $scanner -SignatureUpdate
+          if ($LASTEXITCODE -ne 0) { throw "signature update failed ($LASTEXITCODE)" }
+          & $scanner -Scan -ScanType 3 -File "$pwd\installers" -DisableRemediation
+          if ($LASTEXITCODE -ne 0) { throw "threat found or scan failed ($LASTEXITCODE)" }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: installers-${{ matrix.name }}
+          path: installers/*
+          if-no-files-found: error
+          retention-days: 7
+
+  scan:
+    name: Virus scan and checksums
+    needs: bundle
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: installers-*
+          merge-multiple: true
+          path: files
+      - name: Virus scan (ClamAV)
+        # Files over the limits count as a finding instead of being skipped.
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clamav
+          sudo systemctl stop clamav-freshclam || true
+          sudo freshclam
+          clamscan --recursive --alert-exceeds-max=yes --max-filesize=1000M \
+            --max-scansize=2000M --max-files=100000 --max-scantime=0 files
+      - name: Checksums
+        working-directory: files
+        run: |
+          sha256sum -- * > ../SHA256SUMS.txt
+          for file in *; do sha256sum -- "$file" > "$file.sha256"; done
+          mv ../SHA256SUMS.txt .
+          cat SHA256SUMS.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-files
+          path: files/*
+          if-no-files-found: error
+          retention-days: 7
+
+  notes:
+    name: Release notes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: jdx/mise-action@v5
+        with:
+          install_args: git-cliff
+      - name: What's changed, download and verification
+        env:
+          # The changes of the tag itself, otherwise a preview.
+          RANGE: ${{ github.ref_type == 'tag' && '--latest' || '--unreleased' }}
+        run: |
+          {
+            echo "## What's changed"
+            echo
+            mise exec git-cliff -- git cliff "$RANGE"
+            cat .github/release-notes.md
+          } > notes.md
+          cat notes.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-notes
+          path: notes.md
+          retention-days: 7
+
+  publish:
+    name: Publish
+    if: github.ref_type == 'tag' && github.event_name == 'push'
+    needs: [scan, notes]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      # Signed provenance (gh attestation verify).
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-files
+          path: files
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-notes
+      - uses: actions/attest-build-provenance@v4
+        with:
+          subject-checksums: files/SHA256SUMS.txt
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" files/* --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --title "$TAG" --notes-file notes.md
