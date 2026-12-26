@@ -1,8 +1,8 @@
 # Checks the workspace on Windows, Linux and macOS with the same mise tasks
 # developers run locally (mise.toml). Formatting and test coverage run once
 # (Linux); clippy and tests on all three systems. The end-to-end smoke test
-# runs locally only for now (`mise run e2e`); CI is issue #24. Release builds, virus scans,
-# checksums and the GitHub release join once there is a program to ship (see
+# drives the release build on Linux; on Windows it runs locally only
+# (`mise run e2e`, see apps/desktop/e2e/smoke.mjs). Virus scans, checksums and the GitHub release join once there is a program to ship (see
 # CLAUDE.md, "Releases").
 name: CI
 
@@ -69,6 +69,22 @@ jobs:
         run: mise run lint
       - name: Tests
         run: mise run test
+
+  e2e:
+    name: End-to-end (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions-rust-lang/setup-rust-toolchain@v2
+      - uses: jdx/mise-action@v5
+      - name: Linux packages for Tauri (WebKitGTK), WebDriver and a display
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev \
+            libayatana-appindicator3-dev librsvg2-dev webkitgtk-webdriver xvfb
+      - name: End-to-end smoke test of the release build
+        run: xvfb-run -a mise run e2e
 
   coverage:
     name: Test coverage
