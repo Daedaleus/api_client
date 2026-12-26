@@ -3,6 +3,7 @@
 //! editor would send it, with its scripts; what those set with `env.set`
 //! the flow sees, and the other way round.
 
+use std::path::{Component, Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
@@ -13,8 +14,9 @@ use crate::command::{CollectionRunId, CommandAck};
 use crate::error::AppError;
 use crate::event::AppEvent;
 use crate::ports::{
-    BrowserLogin, CollectionStore, FlowFile, FlowHost, FlowJob, FlowOverrides, FlowReply, FlowSend,
-    FlowTest, HistoryStore, HttpSender, ScriptAssist, ScriptRunner, SecretVault, SettingsStore,
+    BrowserLogin, CollectionStore, FlowFile, FlowHost, FlowJob, FlowOverrides, FlowReply, FlowRow,
+    FlowSend, FlowTest, HistoryStore, HttpSender, ScriptAssist, ScriptRunner, SecretVault,
+    SettingsStore,
 };
 use crate::text::UserText;
 use crate::view::{
@@ -29,6 +31,8 @@ pub struct FlowPlan {
     pub environment: Option<String>,
     /// Only the flow of this name; all if `None`.
     pub only: Option<String>,
+    /// How often a failing test runs again, unless it says so itself.
+    pub retries: u32,
 }
 
 impl<H, S, V, B, R, A, Y, Z> App<H, S, V, B, R, A, Y, Z>
@@ -61,7 +65,9 @@ where
         };
         let mut report = FlowReport::default();
         for flow in chosen(opened.flows, plan.only.as_deref())? {
-            let result = self.run_flow(&flow, &context, &Arc::default()).await;
+            let result = self
+                .run_flow(&flow, &context, plan.retries, &Arc::default())
+                .await;
             report.flows.push(result);
         }
         Ok(report)
@@ -91,7 +97,7 @@ where
                 if cancel.load(Ordering::Relaxed) {
                     break;
                 }
-                let result = app.run_flow(&flow, &context, &cancel).await;
+                let result = app.run_flow(&flow, &context, 0, &cancel).await;
                 // Nobody listening is fine: then nobody wants it.
                 let _ = app.inner.events.send(AppEvent::FlowFinished {
                     collection_run_id: id,
@@ -115,15 +121,20 @@ where
         &self,
         flow: &FlowFile,
         context: &SendContext,
+        retries: u32,
         cancel: &Arc<AtomicBool>,
     ) -> FlowResult {
         let done = Arc::new(Mutex::new(Done::default()));
-        let error = match self.flow_job(flow, context, cancel) {
+        let error = match self.flow_job(flow, context, retries, cancel) {
             Err(error) => Some(error.user_text()),
             Ok(job) => {
                 let host = Host {
                     app: self.clone(),
                     context: context.clone(),
+                    folder: flow
+                        .path
+                        .parent()
+                        .map_or_else(PathBuf::new, Path::to_path_buf),
                     done: Arc::clone(&done),
                 };
                 let result = self.inner.scripts.run_flow(job, host).await;
@@ -142,11 +153,13 @@ where
         &self,
         flow: &FlowFile,
         context: &SendContext,
+        retries: u32,
         cancel: &Arc<AtomicBool>,
     ) -> Result<FlowJob, AppError> {
         Ok(FlowJob {
             source: self.inner.store.read_text(&flow.path)?,
             variables: self.script_variables(&without_request(context))?,
+            retries,
             cancel: Arc::clone(cancel),
         })
     }
@@ -181,6 +194,8 @@ fn lock(done: &Mutex<Done>) -> MutexGuard<'_, Done> {
 struct Host<H, S, V, B, R, A, Y, Z> {
     app: App<H, S, V, B, R, A, Y, Z>,
     context: SendContext,
+    /// Where the flow and its data files are.
+    folder: PathBuf,
     done: Arc<Mutex<Done>>,
 }
 
@@ -237,6 +252,23 @@ where
         })
     }
 
+    fn data_file(&self, name: &str) -> Result<Vec<FlowRow>, String> {
+        // Only files next to the flow, never a path to somewhere else.
+        let mut parts = Path::new(name).components();
+        let plain = matches!(
+            (parts.next(), parts.next()),
+            (Some(Component::Normal(_)), None)
+        );
+        if !plain || name.contains(['/', '\\', ':']) {
+            return Err(format!(
+                "{name:?} is not the name of a file next to the flow"
+            ));
+        }
+        let rows = self.app.read_data_file(&self.folder.join(name));
+        let rows = rows.map_err(|error| format!("{name:?}: {error}"))?;
+        Ok(rows.into_iter().map(|row| row.values).collect())
+    }
+
     fn test_finished(&self, test: FlowTest) {
         self.app
             .set_runtime_variables(&without_request(&self.context), test.set);
@@ -247,6 +279,7 @@ where
         done.tests.push(FlowTestResult {
             name: test.name,
             failure: test.failure,
+            retried: test.retried,
             elapsed_ms: test.elapsed_ms,
             requests,
             logs,

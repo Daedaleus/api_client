@@ -225,6 +225,12 @@ async fn flows_have_their_own_api() {
     let good = "test('a', async () => { const res = await send('Login', { body: {} });\n\
                 expect(res.status).toBe(200); env.set('a', res.text()); });";
     assert_eq!(check(good).await, [] as [String; 0]);
+    let rows = "test.each(dataFile('users.csv'))('greets $name', { retries: 2 }, async (user) => {
+                expect(user.name.length).toBeGreaterThan(0); });
+                test.each([{ id: 1 }])('row', ({ id }) => { id.toFixed(); });";
+    assert_eq!(check(rows).await, [] as [String; 0]);
+    let wrong_row = check("test.each([{ id: 1 }])('row', (row) => { row.name; });").await;
+    assert!(wrong_row[0].contains("'name'"), "{wrong_row:?}");
     let bad = check("req.url; send('Login', { url: 'x' });").await;
     assert_eq!(bad.len(), 2, "{bad:?}");
     assert!(

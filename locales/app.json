@@ -49,6 +49,7 @@
   "flows.delete_message": { "de": "Die Datei kommt in den Papierkorb.", "en": "The file is moved to the trash." },
   "flows.run": { "de": "Flow ausführen", "en": "Run flow" },
   "flows.run_all": { "de": "Alle ausführen", "en": "Run all" },
+  "flows.retried": { "de": "{count}× wiederholt", "en": "retried {count}×" },
   "flows.all_passed": { "de": "Alle Tests bestanden.", "en": "All tests passed." },
   "flows.some_failed": { "de": "Nicht alles bestanden.", "en": "Not everything passed." },
   "runner.title": { "de": "„{name}“ ausführen", "en": "Run “{name}”" },

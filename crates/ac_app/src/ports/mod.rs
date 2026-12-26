@@ -25,7 +25,7 @@ pub use assist::{
     AssistError, CompletionKind, NoAssist, ScriptAssist, ScriptCheck, ScriptCompletion,
     ScriptDiagnostic, ScriptKind, Severity,
 };
-pub use flow::{FlowHost, FlowJob, FlowOverrides, FlowReply, FlowSend, FlowTest};
+pub use flow::{FlowHost, FlowJob, FlowOverrides, FlowReply, FlowRow, FlowSend, FlowTest};
 pub use history::{HistoryError, HistoryStore, NoHistory};
 pub use http::{HttpSender, SharedCookieJar, TransportError};
 pub use login::{BrowserLogin, LoginError, PendingLogin};

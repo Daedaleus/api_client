@@ -6,8 +6,10 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
 
-use ac_app::ports::{FlowHost, FlowJob, FlowOverrides, FlowReply, FlowSend, FlowTest, ScriptError};
-use rquickjs::{Ctx, Exception, Function};
+use ac_app::ports::{
+    FlowHost, FlowJob, FlowOverrides, FlowReply, FlowRow, FlowSend, FlowTest, ScriptError,
+};
+use rquickjs::{Ctx, Exception, Function, Object};
 use serde::Deserialize;
 use serde_json::json;
 use tokio::runtime::Handle;
@@ -38,6 +40,7 @@ struct SendInput {
 struct FinishedInput {
     name: String,
     failure: Option<FailureInput>,
+    retried: Vec<FailureInput>,
     logs: Vec<String>,
     set: Vec<(String, String)>,
     elapsed_ms: u64,
@@ -85,6 +88,16 @@ fn prepare<H: FlowHost>(
     });
     let globals = ctx.globals();
     globals.set("__input", input.to_string())?;
+    let settings = Object::new(ctx.clone())?;
+    settings.set("retries", job.retries)?;
+    globals.set("__flow", settings)?;
+    let files = Rc::clone(&host);
+    globals.set(
+        "__dataFile",
+        Function::new(ctx.clone(), move |name: String| {
+            rows_json(files.data_file(&name))
+        })?,
+    )?;
     let sender = Rc::clone(&host);
     let (send_watch, runtime) = (watch.clone(), runtime.clone());
     globals.set(
@@ -150,6 +163,14 @@ fn flow_send(input: SendInput) -> FlowSend {
     }
 }
 
+fn rows_json(rows: Result<Vec<FlowRow>, String>) -> String {
+    match rows {
+        Err(message) => json!({ "error": message }),
+        Ok(rows) => json!({ "rows": rows }),
+    }
+    .to_string()
+}
+
 fn reply_json(reply: &Result<FlowReply, String>) -> String {
     match reply {
         Err(message) => json!({ "error": message }),
@@ -171,14 +192,14 @@ fn reply_json(reply: &Result<FlowReply, String>) -> String {
 
 /// The test's result; a failure names its line in the flow.
 fn flow_test(input: FinishedInput, stripped: &Stripped) -> FlowTest {
+    let message = |failure: FailureInput| match script_line(&failure.stack, stripped) {
+        Some(line) => format!("{} (line {line})", failure.message),
+        None => failure.message,
+    };
     FlowTest {
         name: input.name,
-        failure: input
-            .failure
-            .map(|failure| match script_line(&failure.stack, stripped) {
-                Some(line) => format!("{} (line {line})", failure.message),
-                None => failure.message,
-            }),
+        failure: input.failure.map(message),
+        retried: input.retried.into_iter().map(message).collect(),
         logs: input.logs,
         set: input.set,
         elapsed_ms: input.elapsed_ms,

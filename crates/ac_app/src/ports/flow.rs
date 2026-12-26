@@ -15,6 +15,8 @@ pub struct FlowJob {
     pub source: String,
     /// What `env.get` returns at the start.
     pub variables: Vec<(String, String)>,
+    /// How often a failing test runs again, unless it says so itself.
+    pub retries: u32,
     /// Set to stop the flow.
     pub cancel: Arc<AtomicBool>,
 }
@@ -25,9 +27,18 @@ pub trait FlowHost: Send + Sync + 'static {
     /// message the flow sees.
     fn send(&self, send: FlowSend) -> impl Future<Output = Result<FlowReply, String>> + Send;
 
+    /// The rows of the data file `name` next to the flow.
+    ///
+    /// # Errors
+    /// If it cannot be read: the message the flow sees.
+    fn data_file(&self, name: &str) -> Result<Vec<FlowRow>, String>;
+
     /// A test of the flow is done.
     fn test_finished(&self, test: FlowTest);
 }
+
+/// A row of a data file: names and values.
+pub type FlowRow = Vec<(String, String)>;
 
 /// A `send(…)` of a flow.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -67,6 +78,8 @@ pub struct FlowTest {
     pub name: String,
     /// Why it failed; `None` if it passed.
     pub failure: Option<String>,
+    /// Why the attempts before the last one failed, if it was retried.
+    pub retried: Vec<String>,
     /// Lines logged since the last test.
     pub logs: Vec<String>,
     /// Variables set with `env.set` since the last call, in order.

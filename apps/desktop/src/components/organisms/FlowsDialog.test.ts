@@ -16,10 +16,18 @@ const order: FlowResult = {
   name: 'order',
   error: null,
   tests: [
-    { name: 'signs in', failure: null, elapsedMs: 5, requests: [], logs: [] },
+    {
+      name: 'signs in',
+      failure: null,
+      retried: ['timeout (line 2)'],
+      elapsedMs: 5,
+      requests: [],
+      logs: [],
+    },
     {
       name: 'creates',
       failure: 'expected 500 to be 201 (line 4)',
+      retried: [],
       elapsedMs: 9,
       requests: [
         {
@@ -115,6 +123,8 @@ describe('FlowsDialog', () => {
     expect(within(results).getByText('expected 500 to be 201 (line 4)')).toBeInTheDocument();
     expect(results).toHaveTextContent('POST Auth/Login – 500');
     expect(results).toHaveTextContent('token t0k');
+    expect(results).toHaveTextContent('retried 1×');
+    expect(within(results).getByText('timeout (line 2)')).toBeInTheDocument();
     expect(results.querySelectorAll('details[open]')).toHaveLength(1);
     expect(screen.getByRole('status')).toHaveTextContent('Not everything passed.');
 

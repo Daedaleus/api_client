@@ -1317,6 +1317,8 @@ export type FlowTestResult_Deserialize = {
 	name: string,
 	/**  Why it failed; `None` if it passed. */
 	failure?: string | null,
+	/**  Why the attempts before the last one failed, if it was retried. */
+	retried: string[],
 	/**  How long it took. */
 	elapsedMs: number,
 	/**  The requests it sent, in order. */
@@ -1331,6 +1333,8 @@ export type FlowTestResult_Serialize = {
 	name: string,
 	/**  Why it failed; `None` if it passed. */
 	failure: string | null,
+	/**  Why the attempts before the last one failed, if it was retried. */
+	retried: string[],
 	/**  How long it took. */
 	elapsedMs: number,
 	/**  The requests it sent, in order. */

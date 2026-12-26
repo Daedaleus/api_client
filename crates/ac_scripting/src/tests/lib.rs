@@ -66,6 +66,10 @@ impl FlowHost for Tests {
     ) -> impl Future<Output = Result<ac_app::ports::FlowReply, String>> + Send {
         std::future::ready(Err("nothing to send".into()))
     }
+    fn data_file(&self, name: &str) -> Result<Vec<ac_app::ports::FlowRow>, String> {
+        Err(name.into())
+    }
+
     fn test_finished(&self, test: ac_app::ports::FlowTest) {
         self.0.lock().unwrap().push(test.name);
     }
@@ -87,7 +91,10 @@ async fn the_runner_runs_flows() {
 fn flow_declarations_and_implementation_match() {
     let implementation = include_str!("../flow.js");
     for global in ["send", "test"] {
-        assert!(FLOW_DECLARATIONS.contains(&format!("declare function {global}(")));
+        assert!(
+            FLOW_DECLARATIONS.contains(&format!("declare function {global}("))
+                || FLOW_DECLARATIONS.contains(&format!("declare const {global}:"))
+        );
         assert!(implementation.contains(&format!("define('{global}'")));
     }
     for option in ["variables", "headers", "body"] {

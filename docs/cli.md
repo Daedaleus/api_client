@@ -81,6 +81,7 @@ api-client-cli flows ./my-api --env Staging --only order --format junit > report
 |---|---|
 | `--env <name>` | The environment to use (by its name). |
 | `--only <name>` | Only this flow, e.g. `order` for `flows/order.flow.ts`. |
+| `--retries <n>` | Run a failing test again, up to `n` times (0 to 10). A test's own `retries` win. |
 | `--format text\|json\|junit` | As above. JUnit has one suite per flow and one test case per test. |
 
 The text report shows the requests and log lines of a test only if it failed.

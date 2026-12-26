@@ -36,6 +36,8 @@ pub struct FlowTestResult {
     pub name: String,
     /// Why it failed; `None` if it passed.
     pub failure: Option<String>,
+    /// Why the attempts before the last one failed, if it was retried.
+    pub retried: Vec<String>,
     /// How long it took.
     pub elapsed_ms: u64,
     /// The requests it sent, in order.

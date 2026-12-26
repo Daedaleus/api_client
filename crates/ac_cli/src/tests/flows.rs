@@ -60,10 +60,20 @@ async fn server() -> MockServer {
 
 /// Runs the flows and returns the outcome, stdout and stderr.
 async fn run(dir: &Path, only: Option<&str>, format: Format) -> (Outcome, String, String) {
+    run_retrying(dir, only, format, 0).await
+}
+
+async fn run_retrying(
+    dir: &Path,
+    only: Option<&str>,
+    format: Format,
+    retries: u32,
+) -> (Outcome, String, String) {
     let args = FlowsArgs {
         collection: dir.to_owned(),
         env: Some("Local".into()),
         only: only.map(Into::into),
+        retries,
         format,
     };
     let keys = KeyConfig {
@@ -121,6 +131,31 @@ async fn flows_run_with_real_files_scripts_and_http() {
         "{out}"
     );
     assert!(out.contains("name=\"is &lt;wrong&gt;\""), "{out}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn rows_come_from_files_and_failing_tests_run_again() {
+    let temp = tempfile::tempdir().unwrap();
+    let source = r"
+let attempts = 0;
+test.each(dataFile('users.csv'))('greets $name', (user) => {
+  attempts += 1;
+  expect(attempts).toBeGreaterThan(1);
+  expect(user.age).toMatch(/^\d+$/);
+});";
+    collection(temp.path(), "http://127.0.0.1:9", &[("users", source)]);
+    std::fs::write(
+        temp.path().join("flows/users.csv"),
+        "name,age\nAda,36\nBob,41\n",
+    )
+    .unwrap();
+    let (outcome, out, _) = run(temp.path(), None, Format::Text).await;
+    assert_eq!(outcome, Outcome::Failed, "{out}");
+    let (outcome, out, _) = run_retrying(temp.path(), None, Format::Text, 1).await;
+    assert_eq!(outcome, Outcome::Passed, "{out}");
+    assert!(out.contains("✓ greets Ada  ("), "{out}");
+    assert!(out.contains("ms)  – retried 1×\n"), "{out}");
+    assert!(out.contains("✓ greets Bob  ("), "{out}");
 }
 
 #[tokio::test(flavor = "multi_thread")]
