@@ -1,23 +1,23 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { defaultKeymap } from '@codemirror/commands';
-  import { json } from '@codemirror/lang-json';
   import { codeFolding, foldGutter, foldKeymap } from '@codemirror/language';
   import { highlightSelectionMatches, search, searchKeymap } from '@codemirror/search';
   import { EditorState, type Extension } from '@codemirror/state';
   import { EditorView, keymap, lineNumbers } from '@codemirror/view';
 
+  import { type CodeLanguage, languageSupport } from '../../lib/code-language';
   import { codeTheme } from '../../lib/codemirror-theme';
 
   interface Props {
     text: string;
-    /** Highlight and fold as JSON. */
-    isJson?: boolean;
+    /** What to highlight and fold it as. */
+    language?: CodeLanguage;
     /** Accessible name. */
     label: string;
   }
 
-  let { text, isJson = false, label }: Props = $props();
+  let { text, language = 'plain', label }: Props = $props();
 
   let host = $state<HTMLDivElement>();
   let view: EditorView | undefined;
@@ -28,8 +28,9 @@
     '.cm-scroller': { overflow: 'auto' },
   });
 
-  function viewState(content: string, asJson: boolean): EditorState {
+  function viewState(content: string, shownAs: CodeLanguage): EditorState {
     const extensions: Extension[] = [
+      languageSupport(shownAs),
       EditorState.readOnly.of(true),
       lineNumbers(),
       codeFolding(),
@@ -41,20 +42,19 @@
       codeTheme,
       layout,
     ];
-    if (asJson) extensions.push(json());
     return EditorState.create({ doc: content, extensions });
   }
 
   onMount(() => {
-    view = new EditorView({ parent: host!, state: viewState(text, isJson) });
+    view = new EditorView({ parent: host!, state: viewState(text, language) });
     return () => view?.destroy();
   });
 
   // A new response replaces the whole view (text and language).
   $effect(() => {
     const content = text;
-    const asJson = isJson;
-    if (view && content !== view.state.doc.toString()) view.setState(viewState(content, asJson));
+    const shownAs = language;
+    if (view && content !== view.state.doc.toString()) view.setState(viewState(content, shownAs));
   });
 </script>
 

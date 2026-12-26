@@ -1,3 +1,5 @@
+import { language } from '@codemirror/language';
+import { EditorView } from '@codemirror/view';
 import { render, screen } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -46,6 +48,16 @@ describe('ResponseBody', () => {
     await userEvent.clear(filter);
     await userEvent.type(filter, 'items');
     expect(screen.getByRole('status')).toHaveTextContent('A JSONPath starts with $.');
+  });
+
+  it('colours the body by its content type', () => {
+    render(ResponseBody, {
+      body: { text: '<p class="a">hi</p>', pretty: false, truncated: false, binary: false },
+      sizeBytes: 20,
+      contentType: 'text/html; charset=utf-8',
+    });
+    const view = EditorView.findFromDOM(screen.getByRole('textbox', { name: 'Body' }))!;
+    expect(view.state.facet(language)?.name).toBe('html');
   });
 
   it('says when a shortened body cannot be filtered', async () => {

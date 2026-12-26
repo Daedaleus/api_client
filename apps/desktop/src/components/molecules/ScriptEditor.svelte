@@ -1,24 +1,12 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import {
-    autocompletion,
-    closeBrackets,
-    closeBracketsKeymap,
-    completionKeymap,
-  } from '@codemirror/autocomplete';
-  import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
+  import { autocompletion } from '@codemirror/autocomplete';
   import { javascript } from '@codemirror/lang-javascript';
-  import { bracketMatching, indentOnInput } from '@codemirror/language';
-  import { linter, lintGutter, lintKeymap } from '@codemirror/lint';
+  import { linter, lintGutter } from '@codemirror/lint';
   import { EditorState, StateEffect, type Extension } from '@codemirror/state';
-  import {
-    EditorView,
-    keymap,
-    lineNumbers,
-    placeholder as placeholderText,
-  } from '@codemirror/view';
+  import { EditorView, placeholder as placeholderText } from '@codemirror/view';
 
-  import { codeTheme } from '../../lib/codemirror-theme';
+  import { editing, replaceText } from '../../lib/code-editing';
   import { complete, toDiagnostics, type ScriptAssist } from '../../lib/script-assist';
 
   interface Props {
@@ -47,27 +35,9 @@
 
   function extensions(): Extension[] {
     const base: Extension[] = [
-      lineNumbers(),
-      history(),
-      indentOnInput(),
-      bracketMatching(),
-      closeBrackets(),
+      editing(label, (text) => (value = text)),
       javascript({ typescript: true }),
       placeholderText(placeholder),
-      // Tab is left to move the focus (keyboard users must get out again).
-      keymap.of([
-        ...closeBracketsKeymap,
-        // Ctrl+Enter sends the request (workspace shortcut), not a new line.
-        ...defaultKeymap.filter((binding) => binding.key !== 'Mod-Enter'),
-        ...historyKeymap,
-        ...completionKeymap,
-        ...lintKeymap,
-      ]),
-      EditorView.contentAttributes.of({ 'aria-label': label }),
-      EditorView.updateListener.of((update) => {
-        if (update.docChanged) value = update.state.doc.toString();
-      }),
-      codeTheme,
       size,
     ];
     if (!assist) return base;
@@ -108,9 +78,7 @@
   // Changes from outside (another tab's draft) replace the text.
   $effect(() => {
     const text = value;
-    if (view && text !== view.state.doc.toString()) {
-      view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } });
-    }
+    if (view) replaceText(view, text);
   });
 </script>
 

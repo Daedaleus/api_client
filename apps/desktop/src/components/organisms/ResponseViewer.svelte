@@ -101,7 +101,13 @@
       {:else if shown === 'tests'}
         <TestResults {tests} />
       {:else if shown === 'body'}
-        <ResponseBody body={outcome.body} sizeBytes={outcome.sizeBytes} onsave={onsavebody} />
+        <ResponseBody
+          body={outcome.body}
+          sizeBytes={outcome.sizeBytes}
+          contentType={outcome.headers.find(({ name }) => name.toLowerCase() === 'content-type')
+            ?.value}
+          onsave={onsavebody}
+        />
       {:else}
         <table class="response__headers">
           <tbody>

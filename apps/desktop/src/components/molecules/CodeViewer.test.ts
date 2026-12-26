@@ -12,7 +12,7 @@ function viewOf(name: string): EditorView {
 
 describe('CodeViewer', () => {
   it('shows JSON read-only, foldable and searchable', () => {
-    render(CodeViewer, { text: '{\n  "items": [\n    1\n  ]\n}', isJson: true, label: 'Body' });
+    render(CodeViewer, { text: '{\n  "items": [\n    1\n  ]\n}', language: 'json', label: 'Body' });
     const view = viewOf('Body');
     expect(view.state.readOnly).toBe(true);
     expect(screen.getByRole('textbox', { name: 'Body' })).toHaveAttribute('aria-readonly', 'true');
@@ -26,7 +26,7 @@ describe('CodeViewer', () => {
     const result = render(CodeViewer, { text: 'first', label: 'Body' });
     expect(viewOf('Body').state.doc.toString()).toBe('first');
     expect(result.container.querySelector('.code-viewer')).toHaveAttribute('data-length', '5');
-    await result.rerender({ text: '{"second": true}', isJson: true, label: 'Body' });
+    await result.rerender({ text: '{"second": true}', language: 'json', label: 'Body' });
     await waitFor(() => expect(viewOf('Body').state.doc.toString()).toBe('{"second": true}'));
     // Plain text is not folded.
     const plain = render(CodeViewer, { text: 'a\nb', label: 'Plain' });

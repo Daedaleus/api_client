@@ -50,8 +50,8 @@ tab are not kept that way (`{{variables}}` are); put them into
 
 - **Status** is coloured by its class (2xx green, 4xx/5xx red), with time
   and size.
-- **Body:** JSON is shown formatted with syntax colours; parts can be folded
-  and **Ctrl+F** searches in it. Very large bodies are shown truncated, binary
+- **Body:** JSON is shown formatted; JSON, XML, HTML, JavaScript and CSS have
+  syntax colours. Parts can be folded, and **Ctrl+F** searches in it. Very large bodies are shown truncated, binary
   bodies are not shown.
 - **Filter JSON:** a JSONPath such as `$.items[*].id`, `$..name` or
   `$.items[-1]` narrows a JSON body down to what it selects (members,
