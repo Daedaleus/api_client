@@ -1,17 +1,17 @@
-# api_client
+# CDog
 
 [![CI](https://github.com/Daedaleus/api_client/actions/workflows/ci.yml/badge.svg)](https://github.com/Daedaleus/api_client/actions/workflows/ci.yml)
 [![Audit](https://github.com/Daedaleus/api_client/actions/workflows/audit.yml/badge.svg)](https://github.com/Daedaleus/api_client/actions/workflows/audit.yml)
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](#license)
 
-A fast, fully open-source desktop API client written in Rust – an
-alternative to tools like Bruno or Postman. **No premium tier, no account,
-no cloud:** every feature is available to everyone, and your collections stay
-on your machine.
+CDog (short for *Courierdog*) is a fast, fully open-source desktop API client
+written in Rust – an alternative to tools like Bruno or Postman. **No premium
+tier, no account, no cloud:** every feature is available to everyone, and your
+collections stay on your machine.
 
 > **Status:** early development. There is nothing to download yet – to try
-> it, build it from source ([CONTRIBUTING.md](CONTRIBUTING.md)). The product
-> name is not final; `api_client` is the working name.
+> it, build it from source ([CONTRIBUTING.md](CONTRIBUTING.md)). The name
+> CDog is provisional; the repository is still called `api_client`.
 
 **[User manual](docs/manual/README.md)** – getting started, requests,
 collections, environments and secrets, scripts, import, shortcuts.

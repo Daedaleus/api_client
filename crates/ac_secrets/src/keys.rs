@@ -46,7 +46,7 @@ fn create(file: &Path) -> Result<x25519::Identity, SecretError> {
     }
     let identity = x25519::Identity::generate();
     let text = format!(
-        "# API Client: your private key for secrets. Never share or commit it.\n\
+        "# CDog: your private key for secrets. Never share or commit it.\n\
          # public key: {}\n{}\n",
         identity.to_public(),
         identity.to_string().expose_secret(),

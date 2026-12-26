@@ -41,7 +41,7 @@ The same tasks run locally and in CI, on Windows, Linux and macOS:
 | `mise run e2e` | Windows and Linux: release build, then drives the real window against a local server – part of `ci`. Linux needs `WebKitWebDriver` (Ubuntu: `webkitgtk-webdriver`, older versions and Debian: `webkit2gtk-driver`) and a display (`xvfb-run -a mise run e2e` without one) |
 | `mise run release` | Release build of the desktop app (`target/release/`) |
 | `mise run bundle` | Installers for this system (`target/release/bundle/`) |
-| `mise run install` | Windows: release build, copy to `dist\` and a desktop shortcut "API Client" |
+| `mise run install` | Windows: release build, copy to `dist\` and a desktop shortcut "CDog" |
 | `mise run changelog` | Preview of the changelog for unreleased commits |
 
 `mise tasks` lists them all. Without mise, the plain `cargo` and `npm`

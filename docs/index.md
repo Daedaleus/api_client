@@ -1,4 +1,4 @@
-# api_client documentation
+# CDog documentation
 
 A fast, fully open-source desktop API client written in Rust. Collections
 are plain files in a folder, made to live in git next to your code. No

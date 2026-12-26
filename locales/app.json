@@ -446,7 +446,8 @@
     "de": "Gelten für alle Requests in diesem Ordner und überschreiben Collection und Umgebung. Unterordner und Request überschreiben sie.",
     "en": "Apply to every request in this folder and override collection and environment. Subfolders and request override them."
   },
-  "app.title": { "de": "API Client", "en": "API Client" },
+  "app.title": { "de": "CDog", "en": "CDog" },
+  "app.full_name": { "de": "Courierdog", "en": "Courierdog" },
   "settings.language": { "de": "Sprache", "en": "Language" },
   "settings.language.de": { "de": "Deutsch", "en": "German" },
   "settings.language.en": { "de": "Englisch", "en": "English" },

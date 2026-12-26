@@ -4,7 +4,7 @@
 
 .DESCRIPTION
     Called by `mise run install` after the release build. The shortcut
-    "API Client" always points to dist\API Client.exe, so after every run it
+    "CDog" always points to dist\CDog.exe, so after every run it
     starts the newest version. A copy is used instead of target\release so
     that a running app does not block the next build. A running app from
     dist\ is closed first and started again afterwards.
@@ -13,7 +13,7 @@ $ErrorActionPreference = "Stop"
 $root = Split-Path $PSScriptRoot -Parent
 Set-Location $root
 
-$name = "API Client"
+$name = "CDog"
 $built = Join-Path $root "target\release\api-client.exe"
 $dist = Join-Path $root "dist"
 $target = Join-Path $dist "$name.exe"

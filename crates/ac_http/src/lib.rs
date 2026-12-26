@@ -32,7 +32,7 @@ use reqwest::multipart::Form;
 use crate::clients::Clients;
 
 /// Sent as `User-Agent` unless a request sets its own.
-pub const USER_AGENT: &str = concat!("api_client/", env!("CARGO_PKG_VERSION"));
+pub const USER_AGENT: &str = concat!("CDog/", env!("CARGO_PKG_VERSION"));
 
 /// Time allowed for a whole request, including reading the body, when the
 /// request brings none (it always does when sent by the app).
