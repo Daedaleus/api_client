@@ -305,9 +305,13 @@ language only determines how they are implemented idiomatically.
   in QuickJS inside `ac_scripting` behind the `ScriptAssist` port (below the
   replaceable UI); oxc gives instant syntax errors until it is ready
   ([ADR S2](docs/adr/s2-script-assist.md)).
-- **Open decisions** *(open)*: final UI framework and project name.
+- **Open decisions** *(open)*: final UI framework and final product name.
 - **Name caution:** "Bruno" and "Postman" are third-party names – use them only
   to describe compatibility/import, not as or in the project name or branding.
 - **Repository and branch:** <https://github.com/Daedaleus/api_client>
-  (public), branch `main`. "api_client" is the repository name; the product
-  name is still open.
+  (public), branch `main`. "api_client" is the repository name.
+- **Product name (provisional):** CDog, short for Courierdog (#13). It is used
+  for everything the user sees. Technical names stay until the name is final:
+  binaries (`api-client`), app identifier, `API_CLIENT_*` variables, the file
+  format (`api-client/…`) and the crate prefix `ac_`. Changing the identifier or
+  the format needs a migration, or users lose settings, keys and collections.

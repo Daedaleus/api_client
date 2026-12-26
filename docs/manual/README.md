@@ -1,6 +1,6 @@
 # User manual
 
-How to work with api_client (working name), the desktop API client whose
+How to work with CDog (short for *Courierdog*), the desktop API client whose
 collections are plain files in a folder – made to live in git next to your
 code. No account, no cloud: everything stays on your machine.
 

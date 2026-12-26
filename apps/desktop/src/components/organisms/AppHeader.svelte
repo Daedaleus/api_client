@@ -7,7 +7,8 @@
 </script>
 
 <header class="app-header">
-  <span class="app-header__title">{i18n.t('app.title')}</span>
+  <!-- CDog is short for Courierdog: the full name shows on hover. -->
+  <span class="app-header__title" title={i18n.t('app.full_name')}>{i18n.t('app.title')}</span>
   <label class="app-header__language">
     <span>{i18n.t('settings.language')}</span>
     <select class="app-header__select" value={i18n.locale} onchange={change}>

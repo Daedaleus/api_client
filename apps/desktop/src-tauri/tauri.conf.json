@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "API Client",
+  "productName": "CDog",
   "mainBinaryName": "api-client",
   "identifier": "io.github.daedaleus.apiclient",
   "build": {
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "API Client",
+        "title": "CDog",
         "width": 1280,
         "height": 800,
         "minWidth": 720,
