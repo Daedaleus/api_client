@@ -17,6 +17,8 @@ export default defineConfig({
     target: 'es2022',
     outDir: 'dist',
     emptyOutDir: true,
+    // License texts of the bundled packages, shipped with the installers.
+    license: { fileName: 'third-party-frontend.md' },
   },
   test: {
     environment: 'jsdom',

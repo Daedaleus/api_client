@@ -4,10 +4,11 @@
 | System | File |
 |---|---|
 | Windows | `…-setup.exe` (installer) or `….msi` |
-| Linux | `….AppImage` (runs directly) or `….deb` (Debian, Ubuntu) |
+| Linux | `….AppImage` (make it executable, then run it) or `….deb` (Debian, Ubuntu) |
 
 There is no installer for macOS yet. The programs are not code-signed yet, so
-Windows warns on the first start.
+Windows warns on the first start. The licenses of all included libraries are
+in the folder `licenses` of the installed app.
 
 ## Verify
 

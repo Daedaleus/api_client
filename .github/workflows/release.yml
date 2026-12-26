@@ -16,6 +16,8 @@ on:
       - scripts/check-release-version.sh
       - apps/desktop/src-tauri/Cargo.toml
       - apps/desktop/src-tauri/tauri.conf.json
+      - apps/desktop/src-tauri/tauri.bundle.json
+      - about.toml
       - cliff.toml
   workflow_dispatch:
 

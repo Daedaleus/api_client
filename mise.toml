@@ -7,6 +7,8 @@
 [tools]
 "aqua:taiki-e/cargo-llvm-cov" = "0.9.1"
 cargo-deny = "0.21.0"
+# Collects the license texts of the crates for the installers.
+"github:EmbarkStudios/cargo-about" = "0.9.3"
 git-cliff = "2.14.2"
 node = "26.13.1"
 # WebDriver for the end-to-end test on Linux (needs WebKitWebDriver, see
@@ -84,9 +86,18 @@ run = "npm run tauri build -- --no-bundle"
 
 [tasks.bundle]
 description = "Build the installers for this system (target/release/bundle)"
-depends = ["web:install"]
+depends = ["web:install", "licenses"]
 dir = "apps/desktop"
-run = "npm run tauri build --"
+# The extra settings add the license texts; other builds do not need them.
+run = "npm run tauri build -- --config src-tauri/tauri.bundle.json"
+
+[tasks.licenses]
+description = "Collect the license texts of all Rust crates in the app (part of bundle)"
+# Offline: only the files in the crates themselves, no online service.
+run = [
+    "cargo fetch --locked",
+    "cargo about generate --locked --offline --fail --manifest-path apps/desktop/src-tauri/Cargo.toml --config about.toml --output-file apps/desktop/src-tauri/third-party-rust.txt about.hbs",
+]
 
 [tasks.install]
 description = "Windows: release build, copy to dist and create a desktop shortcut"
