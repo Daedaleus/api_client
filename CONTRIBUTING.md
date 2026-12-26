@@ -38,7 +38,7 @@ The same tasks run locally and in CI, on Windows, Linux and macOS:
 | `mise run coverage` | Line coverage, at least 90 % each; reports in `target/llvm-cov/html/` and `apps/desktop/coverage/` |
 | `mise run audit` | Dependencies: advisories, licenses, sources (`deny.toml`) |
 | `mise run bindings` | Regenerate `apps/desktop/src/lib/bindings.ts` after changing Rust types the UI uses (`lint` fails while it is stale) |
-| `mise run e2e` | Windows and Linux: release build, then drives the real window against a local server – part of `ci`. Linux needs `WebKitWebDriver` (Debian/Ubuntu: `webkit2gtk-driver`) and a display (`xvfb-run -a mise run e2e` without one) |
+| `mise run e2e` | Windows and Linux: release build, then drives the real window against a local server – part of `ci`. Linux needs `WebKitWebDriver` (Ubuntu: `webkitgtk-webdriver`, older versions and Debian: `webkit2gtk-driver`) and a display (`xvfb-run -a mise run e2e` without one) |
 | `mise run release` | Release build of the desktop app (`target/release/`) |
 | `mise run install` | Windows: release build, copy to `dist\` and a desktop shortcut "API Client" |
 | `mise run changelog` | Preview of the changelog for unreleased commits |

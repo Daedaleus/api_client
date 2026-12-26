@@ -2,7 +2,8 @@
 // WebKitWebDriver, which starts the program. Same interface as devtools.mjs.
 //
 // Needs tauri-driver (mise.toml) and WebKitWebDriver (Debian/Ubuntu package
-// webkit2gtk-driver) in the PATH, and a display (in CI: xvfb-run).
+// webkitgtk-webdriver, formerly webkit2gtk-driver) in the PATH, and a display
+// (in CI: xvfb-run).
 
 import { spawn } from 'node:child_process';
 import { readFileSync, readdirSync, readlinkSync } from 'node:fs';
