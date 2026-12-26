@@ -158,6 +158,12 @@ pub mod keys {
     pub const UNKNOWN_ENVIRONMENT: &str = "error.unknown_environment";
     /// Nothing matches what should be run. Argument: `path`.
     pub const NOTHING_TO_RUN: &str = "error.nothing_to_run";
+    /// The collection has no flows.
+    pub const NO_FLOWS: &str = "error.no_flows";
+    /// No flow of this name. Argument: `name`.
+    pub const UNKNOWN_FLOW: &str = "error.unknown_flow";
+    /// A flow broke off. Argument: `detail`.
+    pub const FLOW: &str = "error.flow";
     /// A data file of a run cannot be read. Argument: `detail`.
     pub const DATA_FILE_INVALID: &str = "error.data_file_invalid";
     /// A data file that is neither CSV nor JSON. Argument: `path`.
@@ -189,7 +195,7 @@ pub mod keys {
 
     /// All keys with the names of their placeholders, checked against the
     /// translation file by a test.
-    pub const ALL: [(&str, &[&str]); 68] = [
+    pub const ALL: [(&str, &[&str]); 71] = [
         (URL_EMPTY, &[]),
         (URL_INVALID, &["reason"]),
         (URL_SCHEME, &["scheme"]),
@@ -247,6 +253,9 @@ pub mod keys {
         (COLLECTION_EXISTS, &["path"]),
         (UNKNOWN_ENVIRONMENT, &["name"]),
         (NOTHING_TO_RUN, &["path"]),
+        (NO_FLOWS, &[]),
+        (UNKNOWN_FLOW, &["name"]),
+        (FLOW, &["detail"]),
         (DATA_FILE_INVALID, &["detail"]),
         (DATA_FILE_FORMAT, &["path"]),
         (UNKNOWN_COLLECTION, &[]),

@@ -241,6 +241,7 @@ fn opened(loaded: LoadedCollection) -> OpenedCollection {
         root: loaded.root,
         collection: loaded.collection,
         environments: loaded.environments,
+        flows: loaded.flows,
         locations: loaded
             .entries
             .into_iter()

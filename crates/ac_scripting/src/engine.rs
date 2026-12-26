@@ -15,17 +15,18 @@ use serde_json::json;
 use crate::strip::{Stripped, strip};
 
 /// The API implementation, see `prelude.js`.
-const PRELUDE: &str = include_str!("prelude.js");
+pub(crate) const PRELUDE: &str = include_str!("prelude.js");
 /// Chai-style assertions, run before the prelude (see `chai.js`).
-const CHAI: &str = include_str!("chai.js");
+pub(crate) const CHAI: &str = include_str!("chai.js");
 /// Postman and Bruno compatibility, run after the prelude (see `compat.js`).
 const COMPAT: &str = include_str!("compat.js");
 /// The file name of the script in stack traces.
 const SCRIPT_FILE: &str = "script.js";
-/// The script runs inside an async function, so scripts can `await`; then
-/// async tests settle.
+/// The script runs inside an async function, so scripts can `await`.
 const WRAP_START: &str = "(async () => {\n";
-const WRAP_END: &str = "\n})().then(() => __settle())";
+const WRAP_END: &str = "\n})()";
+/// After a request script: waits for its async tests.
+const SETTLE_TESTS: &str = "__settle()";
 /// Lines in front of the script's first line.
 const WRAP_LINES: u32 = 1;
 
@@ -75,45 +76,94 @@ struct OutputRequest {
 /// Runs `job` to the end (blocking).
 pub(crate) fn run(job: &ScriptJob, limits: Limits) -> Result<ScriptOutcome, ScriptError> {
     let stripped = strip(&job.source)?;
+    let watch = Watch::new(limits, None);
+    sandbox(&stripped, limits, &watch, |ctx| {
+        execute(ctx, job, &stripped.code)
+    })
+}
+
+/// Knows when a run has to stop: its time is up or it was cancelled.
+#[derive(Debug, Clone)]
+pub(crate) struct Watch {
+    start: Instant,
+    time: Duration,
+    cancel: Option<Arc<AtomicBool>>,
+}
+
+impl Watch {
+    /// Watches a run that starts now.
+    pub fn new(limits: Limits, cancel: Option<Arc<AtomicBool>>) -> Self {
+        Self {
+            start: Instant::now(),
+            time: limits.time,
+            cancel,
+        }
+    }
+
+    /// Whether the run has to stop.
+    pub fn is_over(&self) -> bool {
+        self.is_cancelled() || self.start.elapsed() > self.time
+    }
+
+    fn is_cancelled(&self) -> bool {
+        self.cancel
+            .as_ref()
+            .is_some_and(|cancel| cancel.load(Ordering::Relaxed))
+    }
+
+    /// Why the run was stopped, if it was.
+    fn stopped(&self) -> Option<ScriptError> {
+        if self.is_cancelled() {
+            Some(ScriptError::Cancelled)
+        } else {
+            self.is_over().then_some(ScriptError::TimedOut {
+                seconds: self.time.as_secs(),
+            })
+        }
+    }
+}
+
+/// Runs `body` in a fresh engine with `limits` and tells why it failed, with
+/// lines of the script as written (`stripped`).
+pub(crate) fn sandbox<T>(
+    stripped: &Stripped,
+    limits: Limits,
+    watch: &Watch,
+    body: impl FnOnce(&Ctx<'_>) -> Result<T, Failure>,
+) -> Result<T, ScriptError> {
     let runtime = Runtime::new().map_err(|error| ScriptError::Failed(error.to_string()))?;
     runtime.set_memory_limit(limits.memory);
-    let timed_out = Arc::new(AtomicBool::new(false));
-    let flag = Arc::clone(&timed_out);
-    let start = Instant::now();
-    runtime.set_interrupt_handler(Some(Box::new(move || {
-        let over = start.elapsed() > limits.time;
-        if over {
-            flag.store(true, Ordering::Relaxed);
-        }
-        over
-    })));
+    let interrupt = watch.clone();
+    runtime.set_interrupt_handler(Some(Box::new(move || interrupt.is_over())));
     let context =
         Context::full(&runtime).map_err(|error| ScriptError::Failed(error.to_string()))?;
-    let result = context.with(|ctx| execute(&ctx, job, &stripped.code));
-    result.map_err(|failure| match failure {
-        _ if timed_out.load(Ordering::Relaxed) => ScriptError::TimedOut {
-            seconds: limits.time.as_secs(),
-        },
-        Failure::Thrown { message, .. } if message.contains("out of memory") => {
-            ScriptError::OutOfMemory {
-                megabytes: limits.memory / (1024 * 1024),
-            }
+    context.with(|ctx| body(&ctx)).map_err(|failure| {
+        if let Some(stopped) = watch.stopped() {
+            return stopped;
         }
-        Failure::Nothing => ScriptError::Failed(format!(
-            "the script stopped without an error – if it builds large data, it may have              used more than {} MB of memory",
-            limits.memory / (1024 * 1024)
-        )),
-        Failure::Thrown { message, stack } => {
-            match stack.and_then(|stack| script_line(&stack, &stripped)) {
-                Some(line) => ScriptError::Thrown { line, message },
-                None => ScriptError::Failed(message),
+        match failure {
+            Failure::Thrown { message, .. } if message.contains("out of memory") => {
+                ScriptError::OutOfMemory {
+                    megabytes: limits.memory / (1024 * 1024),
+                }
+            }
+            Failure::Nothing => ScriptError::Failed(format!(
+                "the script stopped without an error – if it builds large data, it may have \
+                 used more than {} MB of memory",
+                limits.memory / (1024 * 1024)
+            )),
+            Failure::Thrown { message, stack } => {
+                match stack.and_then(|stack| script_line(&stack, stripped)) {
+                    Some(line) => ScriptError::Thrown { line, message },
+                    None => ScriptError::Failed(message),
+                }
             }
         }
     })
 }
 
 /// Why a run ended without a result (timeouts are told apart by the caller).
-enum Failure {
+pub(crate) enum Failure {
     Thrown {
         message: String,
         /// The error's stack trace, if it has one.
@@ -137,7 +187,7 @@ impl Failure {
 /// The line of the script where the error happened: the innermost frame of
 /// the script in `stack` (`at f (script.js:3:7)`), mapped back to the script
 /// as written.
-fn script_line(stack: &str, stripped: &Stripped) -> Option<usize> {
+pub(crate) fn script_line(stack: &str, stripped: &Stripped) -> Option<usize> {
     let marker = format!("{SCRIPT_FILE}:");
     let start = stack.find(&marker)? + marker.len();
     let mut numbers = stack[start..]
@@ -148,6 +198,22 @@ fn script_line(stack: &str, stripped: &Stripped) -> Option<usize> {
     // Columns are 1-based where QuickJS gives one.
     let column = numbers.next().and_then(Result::ok).unwrap_or(1);
     stripped.source_line(line.checked_sub(1 + WRAP_LINES)?, column.saturating_sub(1))
+}
+
+/// Runs a script inside an async function, then evaluates `then`, and waits
+/// until both are done.
+pub(crate) fn run_wrapped(ctx: &Ctx<'_>, javascript: &str, then: &str) -> Result<(), Failure> {
+    let thrown = |error: rquickjs::Error| describe(ctx, &error);
+    let mut options = EvalOptions::default();
+    options.filename = Some(SCRIPT_FILE.into());
+    let source = format!("{WRAP_START}{javascript}{WRAP_END}.then(() => {then})");
+    let promise: Promise = ctx
+        .eval_with_options::<Value, _>(source, options)
+        .map_err(thrown)?
+        .into_promise()
+        .ok_or_else(|| Failure::message("script did not start"))?;
+    promise.finish::<Value>().map_err(thrown)?;
+    Ok(())
 }
 
 fn execute(ctx: &Ctx<'_>, job: &ScriptJob, javascript: &str) -> Result<ScriptOutcome, Failure> {
@@ -177,14 +243,7 @@ fn execute(ctx: &Ctx<'_>, job: &ScriptJob, javascript: &str) -> Result<ScriptOut
     ctx.eval::<(), _>(CHAI).map_err(thrown)?;
     ctx.eval::<(), _>(PRELUDE).map_err(thrown)?;
     ctx.eval::<(), _>(COMPAT).map_err(thrown)?;
-    let mut options = EvalOptions::default();
-    options.filename = Some(SCRIPT_FILE.into());
-    let promise: Promise = ctx
-        .eval_with_options::<Value, _>(format!("{WRAP_START}{javascript}{WRAP_END}"), options)
-        .map_err(thrown)?
-        .into_promise()
-        .ok_or_else(|| Failure::message("script did not start"))?;
-    promise.finish::<Value>().map_err(thrown)?;
+    run_wrapped(ctx, javascript, SETTLE_TESTS)?;
     let output: Function = ctx.globals().get("__output").map_err(thrown)?;
     let text: String = output.call(()).map_err(thrown)?;
     let output: Output =
@@ -211,7 +270,7 @@ fn execute(ctx: &Ctx<'_>, job: &ScriptJob, javascript: &str) -> Result<ScriptOut
 }
 
 /// A JavaScript exception: its message (`Error: message` style) and stack.
-fn describe(ctx: &Ctx<'_>, error: &rquickjs::Error) -> Failure {
+pub(crate) fn describe(ctx: &Ctx<'_>, error: &rquickjs::Error) -> Failure {
     if !error.is_exception() {
         return Failure::message(error.to_string());
     }

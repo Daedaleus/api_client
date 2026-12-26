@@ -317,10 +317,21 @@ pub struct OpenedCollection {
     pub collection: Collection,
     /// Environments of the collection, sorted by name.
     pub environments: Vec<Environment>,
+    /// Flows of the collection, sorted by name.
+    pub flows: Vec<FlowFile>,
     /// Where each item (collection, folder, request, environment) lives.
     pub locations: HashMap<ItemId, Location>,
     /// Files that could not be loaded (they are left untouched).
     pub problems: Vec<StoreError>,
+}
+
+/// A flow of a collection: a TypeScript file with tests.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FlowFile {
+    /// Its name, from the file name.
+    pub name: String,
+    /// The file.
+    pub path: PathBuf,
 }
 
 /// Where an item lives.

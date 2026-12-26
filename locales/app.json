@@ -8,6 +8,9 @@
   "cli.stopped": {"de": "Nach dem ersten Fehler angehalten.", "en": "Stopped after the first failure."},
   "error.unknown_environment": {"de": "Keine Umgebung namens „{name}“.", "en": "No environment named “{name}”."},
   "error.nothing_to_run": {"de": "Kein Ordner oder Request unter „{path}“.", "en": "No folder or request at “{path}”."},
+  "error.no_flows": {"de": "Die Collection hat keine Flows.", "en": "The collection has no flows."},
+  "error.unknown_flow": {"de": "Kein Flow namens „{name}“.", "en": "No flow named “{name}”."},
+  "error.flow": {"de": "Flow abgebrochen: {detail}", "en": "Flow broke off: {detail}"},
   "error.data_file_invalid": {"de": "Die Datendatei lässt sich nicht lesen: {detail}", "en": "The data file cannot be read: {detail}"},
   "error.data_file_format": {"de": "„{path}“ ist keine CSV- oder JSON-Datei.", "en": "“{path}” is no CSV or JSON file."},
   "import.skipped_headers": {

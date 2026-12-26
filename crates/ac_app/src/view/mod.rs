@@ -9,6 +9,7 @@
 //! - [`outgoing`]: a request as the editor sends it.
 //! - [`recipients`]: who secrets are encrypted for.
 //! - [`run_report`]: results of running requests one after another.
+//! - [`flow_report`]: results of running flows.
 //! - [`collection_run`]: settings of a run started in the app.
 //! - [`variable`]: variable rows and where variables come from when sending.
 
@@ -20,6 +21,7 @@ pub mod collection_run;
 pub mod cookie;
 pub mod environment;
 pub mod example;
+pub mod flow_report;
 pub mod history;
 pub mod outgoing;
 pub mod params;
@@ -43,6 +45,7 @@ pub use collection_run::CollectionRunSettings;
 pub use cookie::{CookieKeyView, CookieView};
 pub use environment::EnvironmentDraft;
 pub use example::ExampleView;
+pub use flow_report::{FlowReport, FlowRequestResult, FlowResult, FlowTestResult};
 pub use history::HistoryItemView;
 pub use outgoing::OutgoingRequest;
 pub use params::ParamDraft;

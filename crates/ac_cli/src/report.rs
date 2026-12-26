@@ -6,10 +6,10 @@ use ac_app::view::{RunReport, RunResult, RunResultOutcome, RunStop};
 
 use crate::texts::{Texts, keys};
 
-const PASSED: &str = "✓";
-const FAILED: &str = "✗";
+pub(crate) const PASSED: &str = "✓";
+pub(crate) const FAILED: &str = "✗";
 /// Shown instead of a status when no response came.
-const NO_STATUS: &str = "---";
+pub(crate) const NO_STATUS: &str = "---";
 /// Separator between folder and request names.
 const PATH_SEPARATOR: &str = " / ";
 
@@ -21,14 +21,7 @@ pub(crate) fn text(
     error_status_fails: bool,
     texts: &Texts,
 ) -> String {
-    let mut out = match environment {
-        Some(environment) => texts.get(
-            keys::HEADING_ENVIRONMENT,
-            &[("collection", collection), ("environment", environment)],
-        ),
-        None => texts.get(keys::HEADING, &[("collection", collection)]),
-    };
-    out.push('\n');
+    let mut out = heading(collection, environment, texts);
     let width = report
         .results
         .iter()
@@ -90,17 +83,36 @@ pub(crate) fn text(
         .collect();
     if !all_tests.is_empty() {
         let passed = all_tests.iter().filter(|test| test.passed).count();
-        out.push_str(&texts.get(
-            keys::TESTS,
-            &[
-                ("total", &all_tests.len().to_string()),
-                ("passed", &passed.to_string()),
-                ("failed", &(all_tests.len() - passed).to_string()),
-            ],
-        ));
-        out.push('\n');
+        out.push_str(&tests_summary(all_tests.len(), passed, texts));
     }
     out
+}
+
+/// The first line: what runs, with which environment.
+pub(crate) fn heading(collection: &str, environment: Option<&str>, texts: &Texts) -> String {
+    let mut line = match environment {
+        Some(environment) => texts.get(
+            keys::HEADING_ENVIRONMENT,
+            &[("collection", collection), ("environment", environment)],
+        ),
+        None => texts.get(keys::HEADING, &[("collection", collection)]),
+    };
+    line.push('\n');
+    line
+}
+
+/// The line that counts the tests.
+pub(crate) fn tests_summary(total: usize, passed: usize, texts: &Texts) -> String {
+    let mut line = texts.get(
+        keys::TESTS,
+        &[
+            ("total", &total.to_string()),
+            ("passed", &passed.to_string()),
+            ("failed", &(total - passed).to_string()),
+        ],
+    );
+    line.push('\n');
+    line
 }
 
 /// The report as JSON, each result with `passed`.
@@ -225,12 +237,12 @@ fn elapsed_ms(result: &RunResult) -> u64 {
 }
 
 /// Milliseconds as `JUnit`'s seconds with three decimals.
-fn millis(ms: u64) -> String {
+pub(crate) fn millis(ms: u64) -> String {
     format!("{}.{:03}", ms / 1000, ms % 1000)
 }
 
 /// Text for an XML attribute.
-fn escape(text: &str) -> String {
+pub(crate) fn escape(text: &str) -> String {
     text.replace('&', "&amp;")
         .replace('<', "&lt;")
         .replace('>', "&gt;")

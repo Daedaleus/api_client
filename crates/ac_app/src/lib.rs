@@ -36,7 +36,7 @@ pub mod testing;
 pub mod text;
 pub mod view;
 
-pub use app::{App, Ports, RunPlan};
+pub use app::{App, FlowPlan, Ports, RunPlan};
 pub use command::{CollectionRunId, Command, CommandAck, Query, QueryResult, RunId};
 pub use error::AppError;
 pub use event::AppEvent;

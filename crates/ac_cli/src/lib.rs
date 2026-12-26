@@ -4,6 +4,7 @@
 //! ```text
 //! api-client-cli run ./my-api --env Staging --only Auth --format junit > report.xml
 //! api-client-cli run ./my-api --env Staging --data users.csv --delay 200 --bail
+//! api-client-cli flows ./my-api --env Staging
 //! ```
 //!
 //! Exit code 0 when every request passed, 1 when one failed (no response, or
@@ -12,6 +13,7 @@
 //!
 //! - this file: the run – wiring the adapters, the exit code.
 //! - `args`: the command line.
+//! - `flows`: running flows (tests over several requests) and their reports.
 //! - `report`: text, JSON and `JUnit` output.
 //! - `texts`: translated texts from `locales/app.json` (language from
 //!   `LC_ALL`, `LC_MESSAGES` or `LANG`).
@@ -20,13 +22,15 @@
 //! `API_CLIENT_IDENTITY` (ADR S4).
 
 mod args;
+mod flows;
 mod report;
 mod texts;
 
 use std::io::Write;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
+use ac_app::view::CollectionView;
 use ac_app::{App, Command, CommandAck, Ports, RunPlan};
 use ac_http::{DEFAULT_TIMEOUT, LoopbackLogin, ReqwestSender};
 use ac_scripting::QuickJsRunner;
@@ -34,7 +38,8 @@ use ac_secrets::{AgeVault, KeyConfig};
 use ac_storage::FileStore;
 use clap::Parser;
 
-pub use args::{Args, Format, RunArgs};
+pub use args::{Args, FlowsArgs, Format, RunArgs};
+pub use flows::run_flows;
 pub use texts::Texts;
 
 /// How a run ended.
@@ -73,15 +78,12 @@ pub fn main(arguments: impl IntoIterator<Item = std::ffi::OsString>) -> ExitCode
             };
         }
     };
-    let args::Command::Run(run_args) = args.command;
-    let identity = config_dir().join(IDENTITY_FILE);
-    let outcome = run(
-        &run_args,
-        &texts,
-        KeyConfig::from_environment(identity),
-        &mut std::io::stdout(),
-        &mut std::io::stderr(),
-    );
+    let keys = KeyConfig::from_environment(config_dir().join(IDENTITY_FILE));
+    let (mut out, mut err) = (std::io::stdout(), std::io::stderr());
+    let outcome = match args.command {
+        args::Command::Run(args) => run(&args, &texts, keys, &mut out, &mut err),
+        args::Command::Flows(args) => run_flows(&args, &texts, keys, &mut out, &mut err),
+    };
     outcome.into()
 }
 
@@ -104,6 +106,78 @@ fn config_dir() -> PathBuf {
     base.unwrap_or_default().join(APP_ID)
 }
 
+/// The app as the command line wires it.
+type CliApp = App<
+    ReqwestSender,
+    FileStore,
+    AgeVault,
+    LoopbackLogin,
+    QuickJsRunner,
+    ac_app::ports::NoAssist,
+    ac_app::ports::NoHistory,
+    ac_app::ports::DefaultSettings,
+>;
+
+/// An open collection, ready to run.
+struct Session {
+    app: CliApp,
+    collection: Box<CollectionView>,
+    /// Last: the app uses it until it is dropped.
+    runtime: tokio::runtime::Runtime,
+}
+
+impl Session {
+    /// Wires the adapters and opens the collection in `folder`; why that
+    /// failed goes to `err`.
+    fn open(folder: &Path, texts: &Texts, keys: KeyConfig, err: &mut impl Write) -> Option<Self> {
+        let runtime = tokio::runtime::Builder::new_multi_thread()
+            .enable_all()
+            .build()
+            .map_err(|error| writeln!(err, "{error}"))
+            .ok()?;
+        let http = ReqwestSender::new(DEFAULT_TIMEOUT)
+            .map_err(|error| writeln!(err, "{error}"))
+            .ok()?;
+        let app = App::new(
+            Ports {
+                http,
+                store: FileStore::new(),
+                vault: AgeVault::new(keys),
+                login: LoopbackLogin::new(),
+                scripts: QuickJsRunner::default(),
+                // No editor, nothing to check.
+                assist: ac_app::ports::NoAssist,
+                // Runs in CI are not the user's history.
+                history: ac_app::ports::NoHistory,
+                // The CLI takes no settings from the desktop app.
+                settings: ac_app::ports::DefaultSettings,
+            },
+            runtime.handle().clone(),
+        );
+        let collection = match app.execute(Command::OpenCollection {
+            path: folder.display().to_string(),
+        }) {
+            Ok(CommandAck::CollectionChanged { collection, .. }) => collection,
+            Ok(_) => return None,
+            Err(error) => {
+                fail(&error, texts, err);
+                return None;
+            }
+        };
+        Some(Self {
+            app,
+            collection,
+            runtime,
+        })
+    }
+}
+
+/// Reports why a run cannot start.
+fn fail(error: &ac_app::AppError, texts: &Texts, err: &mut impl Write) -> Outcome {
+    let _ = writeln!(err, "{}", texts.error(&error.user_text()));
+    Outcome::Error
+}
+
 /// Runs a collection as `args` says and writes the report to `out`, errors
 /// to `err`.
 pub fn run(
@@ -113,54 +187,18 @@ pub fn run(
     out: &mut impl Write,
     err: &mut impl Write,
 ) -> Outcome {
-    let runtime = match tokio::runtime::Builder::new_multi_thread()
-        .enable_all()
-        .build()
-    {
-        Ok(runtime) => runtime,
-        Err(error) => {
-            let _ = writeln!(err, "{error}");
-            return Outcome::Error;
-        }
-    };
-    let http = match ReqwestSender::new(DEFAULT_TIMEOUT) {
-        Ok(http) => http,
-        Err(error) => {
-            let _ = writeln!(err, "{error}");
-            return Outcome::Error;
-        }
-    };
-    let app = App::new(
-        Ports {
-            http,
-            store: FileStore::new(),
-            vault: AgeVault::new(keys),
-            login: LoopbackLogin::new(),
-            scripts: QuickJsRunner::default(),
-            // No editor, nothing to check.
-            assist: ac_app::ports::NoAssist,
-            // Runs in CI are not the user's history.
-            history: ac_app::ports::NoHistory,
-            // The CLI takes no settings from the desktop app.
-            settings: ac_app::ports::DefaultSettings,
-        },
-        runtime.handle().clone(),
-    );
-    let fail = |error: ac_app::AppError, err: &mut dyn Write| {
-        let _ = writeln!(err, "{}", texts.error(&error.user_text()));
-        Outcome::Error
-    };
-    let collection = match app.execute(Command::OpenCollection {
-        path: args.collection.display().to_string(),
-    }) {
-        Ok(CommandAck::CollectionChanged { collection, .. }) => collection,
-        Ok(_) => return Outcome::Error,
-        Err(error) => return fail(error, err),
+    let Some(Session {
+        app,
+        collection,
+        runtime,
+    }) = Session::open(&args.collection, texts, keys, err)
+    else {
+        return Outcome::Error;
     };
     let data = match &args.data {
         Some(file) => match app.read_data_file(file) {
             Ok(rows) => rows,
-            Err(error) => return fail(error, err),
+            Err(error) => return fail(&error, texts, err),
         },
         None => Vec::new(),
     };
@@ -176,7 +214,7 @@ pub fn run(
     };
     let report = match runtime.block_on(app.run(&collection.id, &plan)) {
         Ok(report) => report,
-        Err(error) => return fail(error, err),
+        Err(error) => return fail(&error, texts, err),
     };
     let error_status_fails = !args.allow_error_status;
     let written = match args.format {

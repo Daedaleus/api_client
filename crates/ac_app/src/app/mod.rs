@@ -9,6 +9,7 @@
 //! - `secrets`: secret variable values (decrypt for sending, encrypt on save).
 //! - `recipients`: who secrets are encrypted for, re-encrypting on change.
 //! - `runner`: running a collection's requests one after another (CLI).
+//! - `flows`: running flows, tests that send several requests.
 //! - `interchange`: cURL export and import.
 //! - `defaults`: what the collection and its folders pass on to requests.
 //! - `arrange`: duplicating and moving requests and folders.
@@ -24,6 +25,7 @@ mod cookies;
 mod defaults;
 mod environments;
 mod examples;
+mod flows;
 mod history;
 mod interchange;
 mod recipients;
@@ -35,6 +37,7 @@ mod secrets;
 mod settings;
 
 use defaults::DefaultsDraft;
+pub use flows::FlowPlan;
 pub use runner::RunPlan;
 
 use std::collections::{HashMap, HashSet};

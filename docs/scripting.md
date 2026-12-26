@@ -131,3 +131,46 @@ errors while running are reported with the line of the script as written,
 e.g. `TypeError: cannot read property 'length' of undefined (line 9)`. The
 editor checks types and completes the API while you type
 ([ADR S2](adr/s2-script-assist.md)).
+
+## Flows
+
+A flow tests several requests together, e.g. sign in, create an order, delete
+it again. It is a file in the collection's `flows` folder, e.g.
+`flows/order.flow.ts`:
+
+```ts
+test('creates and deletes an order', async () => {
+  const login = await send('Auth/Login', { variables: { user: 'alice' } });
+  env.set('token', login.json<{ token: string }>().token);
+
+  const order = await send('Orders/Create', { body: { item: 1 } });
+  expect(order.status).toBe(201);
+
+  env.set('orderId', order.json<{ id: number }>().id);
+  expect((await send('Orders/Delete')).status).toBe(204);
+});
+```
+
+- `test(name, run)` adds a test. The tests of a file run one after another; a
+  failing one does not stop the next. A flow needs at least one.
+- `send(path, overrides?)` sends a saved request of the collection and returns
+  its response, with the same members as `res`. The path names folders and
+  request; the first in the tree is taken if several have the same path. A
+  flow cannot send to a URL of its own – only requests of the collection.
+- `overrides` change the request for this sending only: `variables` (stronger
+  than all others), `headers` (replace those of the same name) and `body`
+  (text, or a value sent as JSON).
+- An error status such as 404 is a normal response – check it with `expect`.
+  `send` throws if the request does not exist, cannot be sent, or one of its
+  scripts fails.
+- The request's own scripts run as always. Their `test(…)` results do not
+  decide whether the flow passes.
+- `env`, `log`, `console` and `expect` work as in scripts. Variables set with
+  `env.set` are shared with the scripts of the requests and the following
+  flows.
+- `req`, `res` and the `pm`/`bru` compatibility do not exist in flows.
+- A flow file may take 5 minutes and use 64 MB of memory.
+
+The exact types are in
+[`flow-api.d.ts`](../crates/ac_scripting/api/flow-api.d.ts). Flows run on the
+[command line](cli.md#flows).

@@ -18,6 +18,8 @@ pub struct Args {
 pub enum Command {
     /// Run the requests of a collection one after another.
     Run(RunArgs),
+    /// Run the flows of a collection: its tests over several requests.
+    Flows(FlowsArgs),
 }
 
 /// Arguments of `run`.
@@ -49,6 +51,22 @@ pub struct RunArgs {
     /// Stop after the first request that failed.
     #[arg(long)]
     pub bail: bool,
+}
+
+/// Arguments of `flows`.
+#[derive(Debug, Clone, PartialEq, Eq, clap::Args)]
+pub struct FlowsArgs {
+    /// The collection folder.
+    pub collection: PathBuf,
+    /// Name of the environment to use.
+    #[arg(short, long)]
+    pub env: Option<String>,
+    /// Only the flow of this name, e.g. `order` for `flows/order.flow.ts`.
+    #[arg(long)]
+    pub only: Option<String>,
+    /// How to report.
+    #[arg(long, value_enum, default_value_t = Format::Text)]
+    pub format: Format,
 }
 
 /// Report formats.

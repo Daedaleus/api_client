@@ -229,6 +229,20 @@ where
         phase: ScriptPhase,
         source: &str,
     ) -> Result<ScriptJob, AppError> {
+        Ok(ScriptJob {
+            phase,
+            source: source.to_owned(),
+            request: entered_request(outgoing),
+            response: None,
+            variables: self.script_variables(outgoing)?,
+        })
+    }
+
+    /// Every variable that applies to `outgoing`, by name.
+    pub(super) fn script_variables(
+        &self,
+        outgoing: &OutgoingRequest,
+    ) -> Result<Vec<(String, String)>, AppError> {
         let context = self.context(outgoing.context.as_ref())?;
         let own = VariableDraft::to_plain_variables(&outgoing.variables);
         let runtime = self.runtime_variables(outgoing);
@@ -238,31 +252,33 @@ where
             .map(|(name, value)| (name.to_owned(), value.to_owned()))
             .collect();
         variables.sort();
-        Ok(ScriptJob {
-            phase,
-            source: source.to_owned(),
-            request: entered_request(outgoing),
-            response: None,
-            variables,
-        })
+        Ok(variables)
     }
 
-    /// The variables scripts set for the collection of `outgoing`.
+    /// The variables scripts set for the collection of `outgoing`, and those
+    /// a flow gives for this sending.
     pub(super) fn runtime_variables(&self, outgoing: &OutgoingRequest) -> Vec<Variable> {
         let all = self
             .inner
             .runtime_variables
             .lock()
             .unwrap_or_else(PoisonError::into_inner);
-        all.get(&collection_of(outgoing)).map_or_default(|values| {
-            values
-                .iter()
-                .map(|(name, value)| Variable::plain(name, value))
-                .collect()
-        })
+        let mut values = all
+            .get(&collection_of(outgoing))
+            .cloned()
+            .unwrap_or_default();
+        values.extend(outgoing.overrides.iter().cloned());
+        values
+            .iter()
+            .map(|(name, value)| Variable::plain(name, value))
+            .collect()
     }
 
-    fn set_runtime_variables(&self, outgoing: &OutgoingRequest, set: Vec<(String, String)>) {
+    pub(super) fn set_runtime_variables(
+        &self,
+        outgoing: &OutgoingRequest,
+        set: Vec<(String, String)>,
+    ) {
         if set.is_empty() {
             return;
         }
@@ -345,7 +361,7 @@ fn sent_request(request: &ResolvedRequest) -> ScriptRequest {
     }
 }
 
-fn script_response(response: &Response) -> ScriptResponse {
+pub(super) fn script_response(response: &Response) -> ScriptResponse {
     ScriptResponse {
         status: response.status.as_u16(),
         headers: response

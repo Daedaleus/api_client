@@ -4,7 +4,10 @@ use std::collections::VecDeque;
 use std::sync::Mutex;
 
 use super::lock;
-use crate::ports::{ScriptError, ScriptJob, ScriptOutcome, ScriptRunner};
+use crate::ports::{
+    FlowHost, FlowJob, FlowReply, FlowSend, FlowTest, ScriptError, ScriptJob, ScriptOutcome,
+    ScriptRunner,
+};
 
 /// A [`ScriptRunner`] that answers with queued results and records the jobs.
 /// Without a queued result a script changes nothing and logs nothing.
@@ -12,6 +15,27 @@ use crate::ports::{ScriptError, ScriptJob, ScriptOutcome, ScriptRunner};
 pub struct FakeScriptRunner {
     results: Mutex<VecDeque<Result<ScriptOutcome, ScriptError>>>,
     jobs: Mutex<Vec<ScriptJob>>,
+    flows: Mutex<VecDeque<FakeFlow>>,
+    flow_jobs: Mutex<Vec<FlowJob>>,
+    replies: Mutex<Vec<Result<FlowReply, String>>>,
+}
+
+/// What a flow does when the fake runs it.
+#[derive(Debug)]
+pub struct FakeFlow {
+    /// Its steps, in order.
+    pub steps: Vec<FakeFlowStep>,
+    /// How it ends.
+    pub result: Result<(), ScriptError>,
+}
+
+/// One step of a [`FakeFlow`].
+#[derive(Debug)]
+pub enum FakeFlowStep {
+    /// Sends a request.
+    Send(FlowSend),
+    /// Finishes a test.
+    Finish(FlowTest),
 }
 
 impl FakeScriptRunner {
@@ -26,6 +50,25 @@ impl FakeScriptRunner {
     pub fn result(self, result: Result<ScriptOutcome, ScriptError>) -> Self {
         lock(&self.results).push_back(result);
         self
+    }
+
+    /// Queues what the next flow does. Without one a flow does nothing.
+    #[must_use]
+    pub fn flow(self, steps: Vec<FakeFlowStep>, result: Result<(), ScriptError>) -> Self {
+        lock(&self.flows).push_back(FakeFlow { steps, result });
+        self
+    }
+
+    /// All flows run so far.
+    #[must_use]
+    pub fn flow_jobs(&self) -> Vec<FlowJob> {
+        lock(&self.flow_jobs).clone()
+    }
+
+    /// What the flows got back for their requests, in order.
+    #[must_use]
+    pub fn replies(&self) -> Vec<Result<FlowReply, String>> {
+        lock(&self.replies).clone()
     }
 
     /// All jobs run so far.
@@ -48,5 +91,22 @@ impl ScriptRunner for FakeScriptRunner {
         });
         lock(&self.jobs).push(job);
         std::future::ready(result)
+    }
+
+    async fn run_flow(&self, job: FlowJob, host: impl FlowHost) -> Result<(), ScriptError> {
+        lock(&self.flow_jobs).push(job);
+        let Some(flow) = lock(&self.flows).pop_front() else {
+            return Ok(());
+        };
+        for step in flow.steps {
+            match step {
+                FakeFlowStep::Send(send) => {
+                    let reply = host.send(send).await;
+                    lock(&self.replies).push(reply);
+                }
+                FakeFlowStep::Finish(test) => host.test_finished(test),
+            }
+        }
+        flow.result
     }
 }

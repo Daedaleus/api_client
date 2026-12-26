@@ -1,0 +1,271 @@
+use ac_domain::collection::ItemId;
+
+use super::*;
+use crate::ports::ScriptError;
+use crate::test_support::Fixture;
+use crate::testing::{FakeFlowStep, FakeHttpSender, FakeScriptRunner, response};
+use crate::text::keys;
+use crate::view::RunResultOutcome;
+
+fn pair(name: &str, value: &str) -> (String, String) {
+    (name.into(), value.into())
+}
+
+fn send(path: &str) -> FlowSend {
+    FlowSend {
+        path: path.into(),
+        ..FlowSend::default()
+    }
+}
+
+fn finish(name: &str, failure: Option<&str>) -> FakeFlowStep {
+    FakeFlowStep::Finish(FlowTest {
+        name: name.into(),
+        failure: failure.map(Into::into),
+        logs: vec![format!("log of {name}")],
+        ..FlowTest::default()
+    })
+}
+
+fn plan(environment: Option<&str>) -> FlowPlan {
+    FlowPlan {
+        environment: environment.map(Into::into),
+        only: None,
+    }
+}
+
+/// The fixture with one flow, `order`, that the fake runner plays.
+fn fixture(http: FakeHttpSender, scripts: FakeScriptRunner) -> Fixture {
+    let fixture = Fixture::with_scripts(http, scripts);
+    fixture
+        .store
+        .add_flow(&fixture.root, "order", "source of order");
+    reopen(&fixture);
+    fixture
+}
+
+/// Reads the collection again, as the watcher does after a change on disk.
+fn reopen(fixture: &Fixture) {
+    fixture.run(crate::Command::OpenCollection {
+        path: "shop".into(),
+    });
+}
+
+fn ok(body: &str) -> FakeHttpSender {
+    FakeHttpSender::new().reply(Ok(response(200, "text/plain", body)))
+}
+
+#[tokio::test]
+async fn a_flow_sends_requests_and_reports_its_tests() {
+    let overridden = FlowSend {
+        overrides: FlowOverrides {
+            variables: vec![pair("baseUrl", "https://other.example.com")],
+            headers: vec![pair("X-Flow", "1")],
+            body: Some("[1]".into()),
+        },
+        set: vec![
+            pair("token", "t"),
+            pair("baseUrl", "https://set.example.com"),
+        ],
+        ..send("Auth/Login")
+    };
+    let scripts = FakeScriptRunner::new().flow(
+        vec![
+            FakeFlowStep::Send(overridden),
+            finish("logs in", None),
+            finish("fails", Some("expected 1 to be 2 (line 3)")),
+        ],
+        Ok(()),
+    );
+    let fixture = fixture(ok("hello"), scripts);
+    let report = fixture
+        .app
+        .run_flows(&fixture.collection, &plan(Some("Dev")))
+        .await
+        .unwrap();
+
+    let job = &fixture.scripts.flow_jobs()[0];
+    assert_eq!(job.source, "source of order");
+    assert_eq!(job.variables, [pair("baseUrl", "https://dev.example.com")]);
+
+    // The overrides are stronger than what `env.set` set, for this request.
+    let sent = &fixture.http.sent()[0];
+    assert_eq!(sent.url.as_str(), "https://other.example.com/login");
+    assert!(
+        sent.headers
+            .iter()
+            .any(|h| h.name == "X-Flow" && h.value == "1")
+    );
+    let reply = fixture.scripts.replies()[0].clone().unwrap();
+    assert_eq!(
+        (reply.response.status, reply.response.body.as_str()),
+        (200, "hello")
+    );
+    assert_eq!(
+        reply.variables,
+        [
+            pair("baseUrl", "https://set.example.com"),
+            pair("token", "t")
+        ]
+    );
+
+    let flow = &report.flows[0];
+    assert_eq!((flow.name.as_str(), &flow.error), ("order", &None));
+    assert_eq!(flow.tests[0].requests.len(), 1);
+    assert_eq!(flow.tests[0].requests[0].path, "Auth/Login");
+    assert!(matches!(
+        flow.tests[0].requests[0].outcome,
+        RunResultOutcome::Response { status: 200, .. }
+    ));
+    assert_eq!(flow.tests[0].logs, ["log of logs in"]);
+    assert!(flow.tests[0].passed());
+    assert_eq!(flow.tests[1].requests, []);
+    assert!(!flow.passed() && !report.passed());
+}
+
+#[tokio::test]
+async fn a_request_that_fails_is_an_error_in_the_flow() {
+    let scripts = FakeScriptRunner::new().flow(
+        vec![
+            FakeFlowStep::Send(send("Auth/Missing")),
+            // Without the environment, Login's {{baseUrl}} is unknown.
+            FakeFlowStep::Send(send("Auth/Login")),
+            finish("a", None),
+        ],
+        Ok(()),
+    );
+    let fixture = fixture(FakeHttpSender::new(), scripts);
+    let report = fixture
+        .app
+        .run_flows(&fixture.collection, &plan(None))
+        .await
+        .unwrap();
+    let replies = fixture.scripts.replies();
+    assert_eq!(
+        replies[0],
+        Err("no request \"Auth/Missing\" in this collection".into())
+    );
+    assert_eq!(
+        replies[1],
+        Err("\"Auth/Login\" failed: variable_unknown (baseUrl)".into())
+    );
+    // Only requests that exist are listed.
+    assert_eq!(report.flows[0].tests[0].requests.len(), 1);
+    assert_eq!(fixture.http.sent(), []);
+}
+
+#[tokio::test]
+async fn a_failing_script_of_a_request_is_an_error_in_the_flow() {
+    let scripts = FakeScriptRunner::new()
+        .result(Err(ScriptError::Failed("boom".into())))
+        .flow(vec![FakeFlowStep::Send(send("Health"))], Ok(()));
+    let fixture = fixture(ok(""), scripts);
+    let mut health = fixture.draft(&fixture.health);
+    health.url = "https://health.example.com".into();
+    health.scripts.post_response = "throw 1".into();
+    fixture.save(health).unwrap();
+    fixture
+        .app
+        .run_flows(&fixture.collection, &plan(None))
+        .await
+        .unwrap();
+    assert_eq!(
+        fixture.scripts.replies(),
+        [Err("\"Health\" failed: script_post_response (boom)".into())]
+    );
+}
+
+/// What one flow sets, scripts and the next flow see.
+#[tokio::test]
+async fn variables_go_on_and_a_broken_flow_does_not_stop_the_next() {
+    let mut last = FlowTest::default();
+    last.set.push(pair("id", "7"));
+    let scripts = FakeScriptRunner::new()
+        .flow(
+            vec![FakeFlowStep::Finish(last)],
+            Err(ScriptError::TimedOut { seconds: 5 }),
+        )
+        .flow(vec![finish("b", None)], Ok(()));
+    let fixture = fixture(FakeHttpSender::new(), scripts);
+    fixture.store.add_flow(&fixture.root, "second", "");
+    reopen(&fixture);
+    let report = fixture
+        .app
+        .run_flows(&fixture.collection, &plan(None))
+        .await
+        .unwrap();
+    let error = report.flows[0].error.as_ref().unwrap();
+    assert_eq!(error.key, keys::FLOW);
+    assert_eq!(report.flows[0].tests.len(), 1);
+    assert!(!report.flows[0].passed());
+    assert!(report.flows[1].passed());
+    assert_eq!(fixture.scripts.flow_jobs()[1].variables, [pair("id", "7")]);
+}
+
+#[tokio::test]
+async fn only_runs_the_named_flow_and_reports_what_is_missing() {
+    let fixture = fixture(FakeHttpSender::new(), FakeScriptRunner::new());
+    fixture.store.add_flow(&fixture.root, "second", "");
+    reopen(&fixture);
+    let run = async |environment: Option<&str>, only: &str| {
+        let plan = FlowPlan {
+            only: Some(only.into()),
+            ..plan(environment)
+        };
+        fixture.app.run_flows(&fixture.collection, &plan).await
+    };
+    let report = run(None, "second").await.unwrap();
+    assert_eq!(report.flows.len(), 1);
+    assert_eq!(report.flows[0].name, "second");
+
+    let error = run(None, "third").await.unwrap_err();
+    assert_eq!(error.user_text().key, keys::UNKNOWN_FLOW);
+    let error = run(Some("Nowhere"), "second").await.unwrap_err();
+    assert!(matches!(error, AppError::UnknownEnvironment(_)));
+    let unknown = ItemId::new().to_string();
+    assert!(fixture.app.run_flows(&unknown, &plan(None)).await.is_err());
+
+    let empty = Fixture::new();
+    let error = empty.app.run_flows(&empty.collection, &plan(None)).await;
+    assert_eq!(error.unwrap_err().user_text().key, keys::NO_FLOWS);
+}
+
+#[test]
+fn a_body_replaces_the_saved_one() {
+    let overrides = |body: &str| FlowOverrides {
+        body: Some(body.into()),
+        ..FlowOverrides::default()
+    };
+    let mut outgoing = OutgoingRequest::get("x");
+    apply(&mut outgoing, overrides("{}"));
+    assert_eq!(
+        outgoing.body,
+        BodyDraft::Json {
+            content: "{}".into()
+        }
+    );
+    outgoing.body = BodyDraft::Text {
+        content: "a".into(),
+    };
+    outgoing.headers.push(HeaderDraft {
+        name: "x-a".into(),
+        value: "old".into(),
+        enabled: true,
+    });
+    apply(
+        &mut outgoing,
+        FlowOverrides {
+            headers: vec![pair("X-A", "new")],
+            ..overrides("b")
+        },
+    );
+    assert_eq!(
+        outgoing.body,
+        BodyDraft::Text {
+            content: "b".into()
+        }
+    );
+    assert_eq!(outgoing.headers.len(), 1);
+    assert_eq!(outgoing.headers[0].value, "new");
+    assert_eq!(technical(&UserText::new("error.timeout")), "timeout");
+}

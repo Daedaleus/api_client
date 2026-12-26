@@ -13,8 +13,11 @@ use ac_domain::example::ResponseExample;
 
 use super::lock;
 use crate::ports::{
-    CollectionStore, Location, OpenedCollection, StoreError, StoreErrorKind, TextFile,
+    CollectionStore, FlowFile, Location, OpenedCollection, StoreError, StoreErrorKind, TextFile,
 };
+
+/// The made-up folder of a collection's flows.
+const FLOWS: &str = "flows";
 
 /// A [`CollectionStore`] in memory.
 #[derive(Debug, Default)]
@@ -97,6 +100,27 @@ impl MemoryStore {
     /// Offers a text file to import at `path`.
     pub fn add_file(&self, path: impl Into<PathBuf>, text: impl Into<String>) {
         lock(&self.files).insert(path.into(), text.into());
+    }
+
+    /// Adds a flow to the collection at `root`.
+    pub fn add_flow(&self, root: &Path, name: &str, source: &str) {
+        self.add_file(root.join(FLOWS).join(name), source);
+    }
+
+    fn flows(&self, root: &Path) -> Vec<FlowFile> {
+        let dir = root.join(FLOWS);
+        let mut flows: Vec<_> = lock(&self.files)
+            .keys()
+            .filter(|path| path.parent() == Some(&dir))
+            .filter_map(|path| {
+                Some(FlowFile {
+                    name: path.file_name()?.to_string_lossy().into_owned(),
+                    path: path.clone(),
+                })
+            })
+            .collect();
+        flows.sort_by(|a, b| a.name.cmp(&b.name));
+        flows
     }
 
     /// The bytes `write_file` wrote to `path`, if any.
@@ -182,6 +206,7 @@ impl CollectionStore for MemoryStore {
             root: root.to_owned(),
             collection,
             environments,
+            flows: self.flows(root),
             locations,
             problems: lock(&self.problems).clone(),
         })
