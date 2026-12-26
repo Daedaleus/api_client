@@ -27,6 +27,11 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "publisher": "CDog contributors",
+    "copyright": "Copyright (c) 2026 The api_client contributors",
+    "homepage": "https://github.com/Daedaleus/api_client",
+    "category": "DeveloperTool",
+    "shortDescription": "Desktop API client with collections as plain files",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

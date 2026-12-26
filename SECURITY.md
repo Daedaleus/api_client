@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-There is no release yet. Once there is, only the
+Only the
 [latest release](https://github.com/Daedaleus/api_client/releases/latest)
 receives fixes.
 
@@ -15,7 +15,7 @@ project, so please allow some time for a fix.
 
 **Never include real tokens, passwords or private keys** in a report.
 
-## Security model (planned)
+## Security model
 
 - The app sends only the requests the user sends; no telemetry, no account.
 - Collection files never contain secrets in plain text. Secrets are
@@ -30,7 +30,7 @@ project, so please allow some time for a fix.
 
 ## Verifying downloads
 
-Release files will be built by GitHub Actions, scanned for viruses and carry
+Release files are built by GitHub Actions, scanned for viruses and carry
 SHA-256 checksums and a signed build provenance attestation:
 
 ```

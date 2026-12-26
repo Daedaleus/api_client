@@ -9,9 +9,12 @@ written in Rust – an alternative to tools like Bruno or Postman. **No premium
 tier, no account, no cloud:** every feature is available to everyone, and your
 collections stay on your machine.
 
-> **Status:** early development. There is nothing to download yet – to try
-> it, build it from source ([CONTRIBUTING.md](CONTRIBUTING.md)). The name
-> CDog is provisional; the repository is still called `api_client`.
+> **Status:** early development, but usable. The name CDog is provisional;
+> the repository is still called `api_client`.
+
+**[Download](https://github.com/Daedaleus/api_client/releases/latest)** for
+Windows and Linux; the release notes say how to verify a file. On macOS, build
+it from source ([CONTRIBUTING.md](CONTRIBUTING.md)).
 
 **[User manual](docs/manual/README.md)** – getting started, requests,
 collections, environments and secrets, scripts, import, shortcuts.
@@ -45,6 +48,12 @@ collections, environments and secrets, scripts, import, shortcuts.
   OpenAPI and browser recordings (HAR), also straight from a URL; **export**
   to Postman; **cURL** import and export; copy a request as code
   (JavaScript, Python, Go, HTTPie).
+- **Collection runner** – run a collection or folder in the app, with
+  iterations, data files (CSV, JSON) and a delay.
+- **Flows** – TypeScript tests over several requests, with steps, data sets,
+  retries and a timeline ([flows](docs/scripting.md)).
+- **Export as Playwright tests**, requests and flows.
+- **Cookies** kept per collection, viewable and editable.
 - **Request history** – every sent request with its response, on your
   machine only, secrets hidden.
 - **Command line runner** for CI with JUnit and JSON reports
@@ -55,7 +64,7 @@ collections, environments and secrets, scripts, import, shortcuts.
 - Keyboard shortcuts, interface in **English and German**, light and dark
   theme.
 
-Planned next: a collection runner in the app, cookies, more auth types, request chains as automated tests
+Later: GraphQL, WebSocket and gRPC
 ([all ideas](https://github.com/Daedaleus/api_client/issues?q=is%3Aopen+label%3Aenhancement)).
 
 ## Privacy and security

@@ -4,6 +4,9 @@
 them, a folder or one request – with an environment, and reports what
 happened. It is meant for CI pipelines and scripts.
 
+The installers contain only the desktop app. Build the runner from source:
+`cargo build --release -p ac_cli`.
+
 ```sh
 api-client-cli run ./my-api --env Staging
 api-client-cli run ./my-api --env Staging --only Auth/Login
