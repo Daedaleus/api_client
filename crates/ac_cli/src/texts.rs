@@ -30,10 +30,12 @@ pub(crate) mod keys {
     pub const STOPPED: &str = "cli.stopped";
     /// A test of a flow passed or failed after more than one attempt.
     pub const FLOW_RETRIED: &str = "flows.retried";
+    /// A failed test of a flow begins again. Argument: `number`.
+    pub const FLOW_ATTEMPT: &str = "flows.attempt";
 
     /// All of them with their placeholders (checked by a test).
     #[cfg(test)]
-    pub const ALL: [(&str, &[&str]); 8] = [
+    pub const ALL: [(&str, &[&str]); 9] = [
         (HEADING, &["collection"]),
         (HEADING_ENVIRONMENT, &["collection", "environment"]),
         (SUMMARY, &["total", "passed", "failed"]),
@@ -42,6 +44,7 @@ pub(crate) mod keys {
         (ITERATION, &["number"]),
         (STOPPED, &[]),
         (FLOW_RETRIED, &["count"]),
+        (FLOW_ATTEMPT, &["number"]),
     ];
 }
 

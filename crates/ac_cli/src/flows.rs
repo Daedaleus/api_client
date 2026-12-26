@@ -5,7 +5,9 @@ use std::fmt::Write as _;
 use std::io::Write;
 
 use ac_app::FlowPlan;
-use ac_app::view::{FlowReport, FlowResult, FlowTestResult, RunResultOutcome};
+use ac_app::view::{
+    FlowReport, FlowRequestResult, FlowResult, FlowTestResult, FlowTimelineEvent, RunResultOutcome,
+};
 use ac_secrets::KeyConfig;
 
 use crate::args::{FlowsArgs, Format};
@@ -53,7 +55,7 @@ fn mark(passed: bool) -> &'static str {
     if passed { PASSED } else { FAILED }
 }
 
-/// Flows with their tests; a failed test also with its requests and logs.
+/// Flows with their tests; a failed test also with what happened in it.
 fn text(report: &FlowReport, collection: &str, environment: Option<&str>, texts: &Texts) -> String {
     let mut out = heading(collection, environment, texts);
     for flow in &report.flows {
@@ -82,23 +84,40 @@ fn write_test(out: &mut String, test: &FlowTestResult, texts: &Texts) {
         return;
     };
     let _ = writeln!(out, "  – {failure}");
-    for request in &test.requests {
-        let (method, path) = (&request.method, &request.path);
-        let _ = match &request.outcome {
-            RunResultOutcome::Response { status, elapsed_ms } => {
-                writeln!(out, "      {status} {method}  {path}  ({elapsed_ms} ms)")
+    for entry in &test.timeline {
+        let depth = usize::try_from(entry.depth).unwrap_or_default();
+        let _ = write!(out, "      {}", "  ".repeat(depth));
+        let _ = match &entry.event {
+            FlowTimelineEvent::Step { name, failure } => {
+                let mark = self::mark(failure.is_none());
+                writeln!(out, "{mark} {name}  ({} ms)", entry.elapsed_ms)
             }
-            RunResultOutcome::Failed { error } => {
+            FlowTimelineEvent::Check { text, passed } => {
+                writeln!(out, "{} {text}", self::mark(*passed))
+            }
+            FlowTimelineEvent::Log { text } => writeln!(out, "> {text}"),
+            FlowTimelineEvent::Retry { attempt } => {
+                let number = attempt.to_string();
                 writeln!(
                     out,
-                    "      {NO_STATUS} {method}  {path}  – {}",
-                    texts.text(error)
+                    "{}",
+                    texts.get(keys::FLOW_ATTEMPT, &[("number", &number)])
                 )
             }
+            FlowTimelineEvent::Request { request } => write_request(out, request, texts),
         };
     }
-    for line in &test.logs {
-        let _ = writeln!(out, "      > {line}");
+}
+
+fn write_request(out: &mut String, request: &FlowRequestResult, texts: &Texts) -> std::fmt::Result {
+    let (method, path) = (&request.method, &request.path);
+    match &request.outcome {
+        RunResultOutcome::Response { status, elapsed_ms } => {
+            writeln!(out, "{status} {method}  {path}  ({elapsed_ms} ms)")
+        }
+        RunResultOutcome::Failed { error } => {
+            writeln!(out, "{NO_STATUS} {method}  {path}  – {}", texts.text(error))
+        }
     }
 }
 

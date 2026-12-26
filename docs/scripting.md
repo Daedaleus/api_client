@@ -141,8 +141,10 @@ it again. It is a file in the collection's `flows` folder, e.g.
 
 ```ts
 test('creates and deletes an order', async () => {
-  const login = await send('Auth/Login', { variables: { user: 'alice' } });
-  env.set('token', login.json<{ token: string }>().token);
+  await step('signs in', async () => {
+    const login = await send('Auth/Login', { variables: { user: 'alice' } });
+    env.set('token', login.json<{ token: string }>().token);
+  });
 
   const order = await send('Orders/Create', { body: { item: 1 } });
   expect(order.status).toBe(201);
@@ -176,6 +178,8 @@ test.each(dataFile('users.csv'))('signs in $name', { retries: 1 }, async (user) 
   folders are refused. All values are text.
 - `test(name, { retries: 2 }, run)` runs a failing test again, up to 10 times;
   the last attempt decides. Variables set by a failed attempt stay set.
+- `step(name, run)` groups a part of a test under a name in the results and
+  returns what `run` returns. Steps can be nested.
 - An error status such as 404 is a normal response – check it with `expect`.
   `send` throws if the request does not exist, cannot be sent, or one of its
   scripts fails.

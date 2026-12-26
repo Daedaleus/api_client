@@ -19,6 +19,12 @@ interface SendOverrides {
  */
 declare function send(path: string, overrides?: SendOverrides): Promise<ScriptResponse>;
 
+/**
+ * Groups a part of a test under a name in the results and returns what `run`
+ * returns: `const token = await step('signs in', async () => { … })`.
+ */
+declare function step<T>(name: string, run: () => T | Promise<T>): Promise<T>;
+
 interface TestOptions {
   /** How often to run the test again if it fails (0 to 10). The last attempt decides. */
   retries?: number;

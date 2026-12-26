@@ -3,11 +3,14 @@
 // and runs one or all in the backend. A run goes on while the dialog is
 // hidden; opening it again for the same collection shows its results.
 
+import { SvelteMap } from 'svelte/reactivity';
+
 import type { Api } from '../api';
 import { toUserText } from '../errors';
-import type { AppEvent, EnvironmentDraft, FlowResult, UserText } from '../types';
+import type { AppEvent, EnvironmentDraft, FlowResult, RunOutcome, UserText } from '../types';
 import type { CollectionsState } from './collections.svelte';
 import type { Dialogs } from './dialogs.svelte';
+import type { TabsState } from './tabs.svelte';
 import { firstRequestPath } from './tree';
 
 /** What a new flow starts with; `{request}` is a request of the collection. */
@@ -23,6 +26,12 @@ const EXAMPLE_PATH = 'Folder/Request';
 export interface FlowsShown {
   collectionId: string;
   name: string;
+}
+
+/** A request a flow sent, with what a tab shows of it. */
+interface SentRequest {
+  requestId: string;
+  outcome: RunOutcome;
 }
 
 export class FlowsState {
@@ -44,14 +53,18 @@ export class FlowsState {
   #saved = $state('');
   /** The collection the results belong to. */
   #lastCollection: string | null = null;
+  /** What the last run sent, by the number of its sending. */
+  #sent = new SvelteMap<number, SentRequest>();
 
   readonly #api: Api;
   readonly #collections: CollectionsState;
+  readonly #tabs: TabsState;
   readonly #dialogs: Dialogs;
 
-  constructor(api: Api, collections: CollectionsState, dialogs: Dialogs) {
+  constructor(api: Api, collections: CollectionsState, tabs: TabsState, dialogs: Dialogs) {
     this.#api = api;
     this.#collections = collections;
+    this.#tabs = tabs;
     this.#dialogs = dialogs;
   }
 
@@ -184,6 +197,7 @@ export class FlowsState {
       this.running = ack.collectionRunId;
       this.total = ack.total;
       this.results = [];
+      this.#sent.clear();
       this.cancelled = false;
       this.#lastCollection = shown.collectionId;
     });
@@ -199,12 +213,31 @@ export class FlowsState {
 
   /** Takes the results and the end of the run on its way. */
   handle(event: AppEvent): void {
-    if (event.type === 'flowFinished' && event.collectionRunId === this.running) {
+    if (event.type === 'flowRequestSent' && event.collectionRunId === this.running) {
+      this.#sent.set(event.runId, { requestId: event.requestId, outcome: event.outcome });
+    } else if (event.type === 'flowFinished' && event.collectionRunId === this.running) {
       this.results.push(event.result);
     } else if (event.type === 'collectionRunFinished' && event.collectionRunId === this.running) {
       this.running = null;
       this.cancelled = event.stopped === 'cancelled';
     }
+  }
+
+  /** Opens a sent request in a tab with its response; the dialog hides. */
+  async openRequest(runId: number | null): Promise<void> {
+    const sent = runId === null ? undefined : this.#sent.get(runId);
+    const collectionId = this.#lastCollection;
+    if (runId === null || !sent || !collectionId || !(await this.#mayLeave())) return;
+    await this.#try(async () => {
+      await this.#tabs.openSaved(collectionId, sent.requestId);
+      const tab = this.#tabs.active;
+      if (tab) {
+        tab.outcome = sent.outcome;
+        tab.outcomeRun = runId;
+      }
+      this.shown = null;
+      this.#edit(null, '');
+    });
   }
 
   async #load(name: string): Promise<void> {

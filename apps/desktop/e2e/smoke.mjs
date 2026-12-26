@@ -1573,7 +1573,7 @@ const flowSource = `test.each(dataFile('users.csv'))('greets $name', { retries: 
   expect(user.name).toHaveLength(3);
 });
 test('echoes', async () => {
-  const res = await send(${JSON.stringify(`Products/${copyFile}`)});
+  const res = await step('sends', () => send(${JSON.stringify(`Products/${copyFile}`)}));
   expect(res.status).toBe(200);
 });
 test('fails', async () => {
@@ -1608,9 +1608,17 @@ check(
   'one test per row of a data file',
 );
 check(readFileSync(flowFile, 'utf8').includes('from the flow'), 'flow saved before it ran');
-await evaluate(
-  `document.querySelector('.flows-dialog > div > .flows-dialog__actions .button').click()`,
+check(
+  flowResults.includes('✓ sends') && flowResults.includes('✓ expected 200 to be 200'),
+  'timeline shows steps and checks',
 );
+// A request in the timeline opens with the response it got.
+await evaluate(`document.querySelector('.flow-timeline__open').click()`);
 await waitFor(`!document.querySelector('.flows-dialog')`, 'flows dialog closed');
+await waitFor(
+  `document.querySelector('.tab-bar [aria-selected="true"]')?.textContent.includes(${JSON.stringify(copyFile)}) && document.querySelector('.response')?.textContent.includes('200')`,
+  'response of the flow',
+);
+check(true, 'request of the timeline opened with its response');
 
 finish(null);

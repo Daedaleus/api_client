@@ -71,6 +71,50 @@ pub struct FlowReply {
     pub variables: Vec<(String, String)>,
 }
 
+/// Something that happened in a test.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FlowEntry {
+    /// How many steps are around it.
+    pub depth: u32,
+    /// When it began, counted from the start of the test.
+    pub start_ms: u64,
+    /// How long it took.
+    pub elapsed_ms: u64,
+    /// What it was.
+    pub event: FlowEvent,
+}
+
+/// See [`FlowEntry`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum FlowEvent {
+    /// A `step(…)`; what happened in it follows with a greater depth.
+    Step {
+        /// The step's name.
+        name: String,
+        /// Why it failed; `None` if it passed.
+        failure: Option<String>,
+    },
+    /// The next of the test's calls of [`FlowHost::send`].
+    Request,
+    /// An `expect(…)`.
+    Check {
+        /// What was expected.
+        text: String,
+        /// Whether it was so.
+        passed: bool,
+    },
+    /// A logged line.
+    Log {
+        /// The line.
+        text: String,
+    },
+    /// The test failed and runs again.
+    Retry {
+        /// Number of the attempt that begins, from 2.
+        attempt: u32,
+    },
+}
+
 /// A finished `test(…)` of a flow.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct FlowTest {
@@ -80,8 +124,8 @@ pub struct FlowTest {
     pub failure: Option<String>,
     /// Why the attempts before the last one failed, if it was retried.
     pub retried: Vec<String>,
-    /// Lines logged since the last test.
-    pub logs: Vec<String>,
+    /// What happened since the last test, in order.
+    pub timeline: Vec<FlowEntry>,
     /// Variables set with `env.set` since the last call, in order.
     pub set: Vec<(String, String)>,
     /// How long it took.

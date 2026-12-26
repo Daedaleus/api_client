@@ -4,7 +4,7 @@
 // response), `__dataFile` (reads rows), `__finished` (takes the result of a
 // test) and the settings of the run in `__flow`.
 (() => {
-  const { define, logs, headerApi, messageOf, variables, set } = globalThis.__shared;
+  const { define, recorder, headerApi, messageOf, variables, set } = globalThis.__shared;
   const hostSend = globalThis.__send;
   const hostFinished = globalThis.__finished;
   const hostDataFile = globalThis.__dataFile;
@@ -22,6 +22,53 @@
 
   const tests = [];
   let running = false;
+
+  // --- Timeline: what happened in a test, in order -------------------------
+
+  /** Checks in a long loop must not fill the memory. */
+  const MAX_CHECKS = 500;
+  const MAX_CHECK_TEXT = 200;
+  const timeline = [];
+  let testStart = Date.now();
+  let depth = 0;
+  let checks = 0;
+  /** Adds an entry that starts now; `done` sets how long it took. */
+  const record = (event) => {
+    const start = Date.now();
+    const entry = { depth, startMs: running ? start - testStart : 0, elapsedMs: 0, event };
+    timeline.push(entry);
+    return () => {
+      entry.elapsedMs = Date.now() - start;
+    };
+  };
+  recorder.log = (text) => {
+    record({ kind: 'log', text });
+  };
+  recorder.check = (passed, text) => {
+    checks += 1;
+    if (passed && checks > MAX_CHECKS) return;
+    const full = text();
+    const short = full.length > MAX_CHECK_TEXT ? `${full.slice(0, MAX_CHECK_TEXT)}…` : full;
+    record({ kind: 'check', text: short, passed });
+  };
+  const failureOf = (error) => ({ message: messageOf(error), stack: error?.stack ?? '' });
+
+  define('step', async (name, run) => {
+    if (!running) throw new Error('step() can only be used inside a test');
+    if (typeof run !== 'function') throw new TypeError('step() needs a function');
+    const event = { kind: 'step', name: String(name), failure: null };
+    const done = record(event);
+    depth += 1;
+    try {
+      return await run();
+    } catch (error) {
+      event.failure = failureOf(error);
+      throw error;
+    } finally {
+      depth -= 1;
+      done();
+    }
+  });
 
   const MAX_RETRIES = 10;
   const retriesOf = (options) => {
@@ -79,6 +126,8 @@
     const unknown = Object.keys(overrides).find((name) => !OPTIONS.includes(name));
     if (unknown !== undefined) throw new TypeError(`send() has no option "${unknown}"`);
     const { body } = overrides;
+    // The host knows what was sent; this only says when.
+    const done = record({ kind: 'request' });
     const reply = JSON.parse(
       hostSend(
         JSON.stringify({
@@ -90,6 +139,7 @@
         }),
       ),
     );
+    done();
     if (reply.error !== undefined) throw new Error(reply.error);
     variables.clear();
     for (const [name, value] of reply.variables) variables.set(name, value);
@@ -106,11 +156,12 @@
   /** Runs a test once; why it failed, or `null`. */
   const attempt = async (run) => {
     running = true;
+    depth = 0;
     try {
       await run();
       return null;
     } catch (error) {
-      return { message: messageOf(error), stack: error?.stack ?? '' };
+      return failureOf(error);
     } finally {
       running = false;
     }
@@ -120,12 +171,15 @@
   define('__run', async () => {
     if (tests.length === 0) throw new Error('the flow has no test(…)');
     for (const { name, retries, run } of tests) {
-      const start = Date.now();
+      testStart = Date.now();
+      checks = 0;
       // Why earlier attempts failed; the last one decides.
       const retried = [];
       let failure = await attempt(run);
       while (failure !== null && retried.length < retries) {
         retried.push(failure);
+        running = true;
+        record({ kind: 'retry', attempt: retried.length + 1 });
         failure = await attempt(run);
       }
       hostFinished(
@@ -133,9 +187,9 @@
           name,
           failure,
           retried,
-          logs: take(logs),
+          timeline: take(timeline),
           set: take(set),
-          elapsedMs: Date.now() - start,
+          elapsedMs: Date.now() - testStart,
         }),
       );
     }

@@ -108,7 +108,7 @@ export class Workspace {
     this.history = new HistoryState(api, this.tabs, this.dialogs);
     this.settings = new SettingsState(api);
     this.runner = new RunnerState(api, this.collections, this.tabs);
-    this.flows = new FlowsState(api, this.collections, this.dialogs);
+    this.flows = new FlowsState(api, this.collections, this.tabs, this.dialogs);
   }
 
   /** The collection a tab's request belongs to (none for scratch tabs). */

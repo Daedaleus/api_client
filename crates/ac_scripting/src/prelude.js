@@ -19,9 +19,13 @@
       return String(value);
     }
   };
-  const log = (...values) => {
-    logs.push(values.map(format).join(' '));
+  /** What is told about a run while it goes on; flows replace it, see `flow.js`. */
+  const recorder = {
+    log: (line) => logs.push(line),
+    /** `text` is a function, so it costs nothing where nobody records. */
+    check: (_passed, _text) => {},
   };
+  const log = (...values) => recorder.log(values.map(format).join(' '));
 
   /** Header list helpers; names compare case-insensitively. */
   const same = (a, b) => a.toLowerCase() === b.toLowerCase();
@@ -109,9 +113,10 @@
 
   const matchers = (actual, negated) => {
     const check = (ok, description) => {
-      if (Boolean(ok) === negated) {
-        throw new AssertionError(`expected ${show(actual)} ${negated ? 'not ' : ''}${description}`);
-      }
+      const passed = Boolean(ok) !== negated;
+      const text = () => `expected ${show(actual)} ${negated ? 'not ' : ''}${description}`;
+      recorder.check(passed, text);
+      if (!passed) throw new AssertionError(text());
     };
     return {
       toBe: (expected) => check(Object.is(actual, expected), `to be ${show(expected)}`),
@@ -202,7 +207,7 @@
   define('expect', expect);
   // Flows have their own `test`, see `flow.js`.
   if (input.flow) {
-    globalThis.__shared = { define, logs, headerApi, messageOf, variables, set };
+    globalThis.__shared = { define, recorder, headerApi, messageOf, variables, set };
     return;
   }
   define('test', test);

@@ -62,6 +62,16 @@ requestId: string;
 result: RunResult_Deserialize; 
 /**  The response as a tab shows it. */
 outcome: RunOutcomeView_Deserialize } | 
+/**  A flow of a run sent a request. */
+{ type: "flowRequestSent"; 
+/**  The run from [`crate::CommandAck::CollectionRunStarted`]. */
+collectionRunId: CollectionRunId; 
+/**  This request's sending, named in the flow's timeline. */
+runId: RunId; 
+/**  The saved request that was sent. */
+requestId: string; 
+/**  The response as a tab shows it. */
+outcome: RunOutcomeView_Deserialize } | 
 /**  A flow of a run is done. */
 { type: "flowFinished"; 
 /**  The run from [`crate::CommandAck::CollectionRunStarted`]. */
@@ -100,6 +110,16 @@ runId: RunId;
 requestId: string; 
 /**  The result as the run counts it. */
 result: RunResult_Serialize; 
+/**  The response as a tab shows it. */
+outcome: RunOutcomeView_Serialize } | 
+/**  A flow of a run sent a request. */
+{ type: "flowRequestSent"; 
+/**  The run from [`crate::CommandAck::CollectionRunStarted`]. */
+collectionRunId: CollectionRunId; 
+/**  This request's sending, named in the flow's timeline. */
+runId: RunId; 
+/**  The saved request that was sent. */
+requestId: string; 
 /**  The response as a tab shows it. */
 outcome: RunOutcomeView_Serialize } | 
 /**  A flow of a run is done. */
@@ -1276,13 +1296,36 @@ export type ExportFormatView =
 "playwright";
 
 /**  A request a flow sent. */
-export type FlowRequestResult = {
+export type FlowRequestResult = FlowRequestResult_Serialize | FlowRequestResult_Deserialize;
+
+/**  A request a flow sent. */
+export type FlowRequestResult_Deserialize = {
 	/**  Folder names and request name, e.g. `Auth/Login`. */
 	path: string,
 	/**  Method. */
 	method: string,
 	/**  What happened. */
 	outcome: RunResultOutcome,
+	/**
+	 *  This sending in [`crate::AppEvent::FlowRequestSent`]; only in the
+	 *  app, not on the command line.
+	 */
+	runId?: RunId | null,
+};
+
+/**  A request a flow sent. */
+export type FlowRequestResult_Serialize = {
+	/**  Folder names and request name, e.g. `Auth/Login`. */
+	path: string,
+	/**  Method. */
+	method: string,
+	/**  What happened. */
+	outcome: RunResultOutcome,
+	/**
+	 *  This sending in [`crate::AppEvent::FlowRequestSent`]; only in the
+	 *  app, not on the command line.
+	 */
+	runId: RunId | null,
 };
 
 /**  The result of one flow file. */
@@ -1321,10 +1364,8 @@ export type FlowTestResult_Deserialize = {
 	retried: string[],
 	/**  How long it took. */
 	elapsedMs: number,
-	/**  The requests it sent, in order. */
-	requests: FlowRequestResult[],
-	/**  Lines the flow and the scripts of its requests logged. */
-	logs: string[],
+	/**  What happened, in order. */
+	timeline: FlowTimelineEntry_Deserialize[],
 };
 
 /**  The result of one test of a flow. */
@@ -1337,11 +1378,99 @@ export type FlowTestResult_Serialize = {
 	retried: string[],
 	/**  How long it took. */
 	elapsedMs: number,
-	/**  The requests it sent, in order. */
-	requests: FlowRequestResult[],
-	/**  Lines the flow and the scripts of its requests logged. */
-	logs: string[],
+	/**  What happened, in order. */
+	timeline: FlowTimelineEntry_Serialize[],
 };
+
+/**  Something that happened in a test. */
+export type FlowTimelineEntry = FlowTimelineEntry_Serialize | FlowTimelineEntry_Deserialize;
+
+/**  Something that happened in a test. */
+export type FlowTimelineEntry_Deserialize = {
+	/**
+	 *  How many steps (or, for a line a script logged, requests) are around
+	 *  it.
+	 */
+	depth: number,
+	/**  When it began, counted from the start of the test. */
+	startMs: number,
+	/**  How long it took. */
+	elapsedMs: number,
+	/**  What it was. */
+	event: FlowTimelineEvent_Deserialize,
+};
+
+/**  Something that happened in a test. */
+export type FlowTimelineEntry_Serialize = {
+	/**
+	 *  How many steps (or, for a line a script logged, requests) are around
+	 *  it.
+	 */
+	depth: number,
+	/**  When it began, counted from the start of the test. */
+	startMs: number,
+	/**  How long it took. */
+	elapsedMs: number,
+	/**  What it was. */
+	event: FlowTimelineEvent_Serialize,
+};
+
+/**  See [`FlowTimelineEntry`]. */
+export type FlowTimelineEvent = FlowTimelineEvent_Serialize | FlowTimelineEvent_Deserialize;
+
+/**  See [`FlowTimelineEntry`]. */
+export type FlowTimelineEvent_Deserialize = 
+/**  A named part of the test. */
+{ kind: "step"; 
+/**  Its name. */
+name: string; 
+/**  Why it failed; `None` if it passed. */
+failure?: string | null } | 
+/**  A request was sent. */
+{ kind: "request"; 
+/**  Which, and what came back. */
+request: FlowRequestResult_Deserialize } | 
+/**  Something was checked. */
+{ kind: "check"; 
+/**  What was expected. */
+text: string; 
+/**  Whether it was so. */
+passed: boolean } | 
+/**  The flow or a script of its requests logged a line. */
+{ kind: "log"; 
+/**  The line. */
+text: string } | 
+/**  The test failed and ran again. */
+{ kind: "retry"; 
+/**  Number of the attempt that began, from 2. */
+attempt: number };
+
+/**  See [`FlowTimelineEntry`]. */
+export type FlowTimelineEvent_Serialize = 
+/**  A named part of the test. */
+{ kind: "step"; 
+/**  Its name. */
+name: string; 
+/**  Why it failed; `None` if it passed. */
+failure: string | null } | 
+/**  A request was sent. */
+{ kind: "request"; 
+/**  Which, and what came back. */
+request: FlowRequestResult_Serialize } | 
+/**  Something was checked. */
+{ kind: "check"; 
+/**  What was expected. */
+text: string; 
+/**  Whether it was so. */
+passed: boolean } | 
+/**  The flow or a script of its requests logged a line. */
+{ kind: "log"; 
+/**  The line. */
+text: string } | 
+/**  The test failed and ran again. */
+{ kind: "retry"; 
+/**  Number of the attempt that began, from 2. */
+attempt: number };
 
 /**  A field of a URL-encoded form. */
 export type FormFieldDraft = {

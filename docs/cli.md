@@ -84,7 +84,8 @@ api-client-cli flows ./my-api --env Staging --only order --format junit > report
 | `--retries <n>` | Run a failing test again, up to `n` times (0 to 10). A test's own `retries` win. |
 | `--format text\|json\|junit` | As above. JUnit has one suite per flow and one test case per test. |
 
-The text report shows the requests and log lines of a test only if it failed.
+The text report shows what happened in a test – steps, requests, checks and log
+lines, in order – only if it failed; the JSON report always has it (`timeline`).
 Exit code: `0` when every test passed, `1` when a test failed or a flow broke
 off, `2` when the flows could not start (no collection, unknown environment,
 no flow to run).

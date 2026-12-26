@@ -128,7 +128,13 @@ async fn tests_send_requests_and_check_the_responses() {
     );
     assert_eq!(sent[1].overrides.body.as_deref(), Some("text"));
     let tests = host.tests.lock().unwrap();
-    assert_eq!(tests[0].logs, ["user alice"]);
+    assert_eq!(
+        tests[0].timeline[0].event,
+        FlowEvent::Log {
+            text: "user alice".into()
+        }
+    );
+    assert_eq!(tests[0].timeline[1].event, FlowEvent::Request);
     assert_eq!(tests[0].set, [("late".into(), "x".into())]);
 }
 
@@ -242,6 +248,84 @@ test('not again', { retries: 0 }, () => { throw new Error('no'); });";
     assert_eq!(tests[1].failure.as_deref(), Some("no (line 4)"));
     assert_eq!(tests[1].retried, ["no (line 4)"]);
     assert_eq!(tests[2].retried, [] as [String; 0]);
+}
+
+#[tokio::test]
+async fn the_timeline_tells_what_happened_in_order() {
+    let host = Host::default();
+    let job = FlowJob {
+        retries: 1,
+        ..job("
+log('before');
+test('a', async () => {
+  const path = await step('sends', async () => {
+    const res = await send('Health');
+    await step('checks', () => { expect(res.status).toBe(201); });
+    return res.json<{ path: string }>().path;
+  });
+  expect(path).not.toBe('Health');
+});
+test('b', async () => {
+  for (let i = 0; i < 600; i += 1) expect(i).toBe(i);
+  try { expect('x'.repeat(500)).toBe(''); } catch {}
+});
+test('c', async () => { await step('no function', 1 as any); });")
+    };
+    assert_eq!(run_with(&host, job, LIMITS).await, Ok(()));
+    let tests = host.tests.lock().unwrap();
+    let told = |test: &FlowTest| -> Vec<(u32, String)> {
+        let event = |event: &FlowEvent| match event {
+            FlowEvent::Step { name, failure } => format!("{name} {failure:?}"),
+            FlowEvent::Request => "request".into(),
+            FlowEvent::Check { text, passed } => format!("{passed}: {text}"),
+            FlowEvent::Log { text } => text.clone(),
+            FlowEvent::Retry { attempt } => format!("attempt {attempt}"),
+        };
+        test.timeline
+            .iter()
+            .map(|entry| (entry.depth, event(&entry.event)))
+            .collect()
+    };
+    let attempt = [
+        (0, "sends None".into()),
+        (1, "request".into()),
+        (1, "checks None".into()),
+        (2, "true: expected 201 to be 201".into()),
+        (0, "false: expected \"Health\" not to be \"Health\"".into()),
+    ];
+    let mut expected = vec![(0, "before".to_owned())];
+    expected.extend(attempt.clone());
+    expected.push((0, "attempt 2".into()));
+    expected.extend(attempt);
+    assert_eq!(told(&tests[0]), expected);
+    // Checks are capped, but a failed one is always there, shortened.
+    let many = told(&tests[1]);
+    assert_eq!(many.len(), 501);
+    assert!(many[500].1.starts_with("false: ") && many[500].1.ends_with('…'));
+    assert!(
+        tests[2]
+            .failure
+            .as_ref()
+            .unwrap()
+            .contains("needs a function")
+    );
+}
+
+#[tokio::test]
+async fn a_failed_step_names_its_line() {
+    let (host, _) = run("test('a', async () => {
+  await step('breaks', () => { throw new Error('no'); });
+});")
+    .await;
+    let tests = host.tests.lock().unwrap();
+    assert_eq!(
+        tests[0].timeline[0].event,
+        FlowEvent::Step {
+            name: "breaks".into(),
+            failure: Some("no (line 2)".into()),
+        }
+    );
+    assert_eq!(tests[0].failure.as_deref(), Some("no (line 2)"));
 }
 
 #[tokio::test]

@@ -23,7 +23,10 @@ import type {
   ClientCertificateView_Serialize,
   CollectionRunSettings_Deserialize,
   RunResult_Serialize,
+  FlowRequestResult_Serialize,
   FlowResult_Serialize,
+  FlowTestResult_Serialize,
+  FlowTimelineEntry_Serialize,
   TreeItemView_Serialize,
   UserText,
   VariableDraft_Serialize,
@@ -88,6 +91,10 @@ export type ClientCertificateView = ClientCertificateView_Serialize;
 export type RunResult = RunResult_Serialize;
 /** The tests of one flow in a run. */
 export type FlowResult = FlowResult_Serialize;
+export type FlowTestResult = FlowTestResult_Serialize;
+export type FlowTimelineEntry = FlowTimelineEntry_Serialize;
+/** A request a flow sent. */
+export type FlowRequestResult = FlowRequestResult_Serialize;
 /** How a run of a collection or folder should go. */
 export type CollectionRunSettings = CollectionRunSettings_Deserialize;
 

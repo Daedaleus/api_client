@@ -129,7 +129,10 @@
           {/if}
         </p>
       {/if}
-      <FlowResults results={flows.results} />
+      <FlowResults
+        results={flows.results}
+        onopen={(request) => void flows.openRequest(request.runId)}
+      />
 
       <div class="flows-dialog__actions">
         <Button onclick={() => void flows.close()}>{i18n.t('runner.close')}</Button>

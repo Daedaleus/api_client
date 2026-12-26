@@ -1,11 +1,18 @@
 use ac_domain::collection::ItemId;
 
+use super::super::flow_host::{apply, technical};
 use super::*;
-use crate::ports::ScriptError;
+use crate::ports::{
+    FlowEntry, FlowEvent, FlowOverrides, FlowSend, FlowTest, ScriptError, ScriptOutcome,
+};
 use crate::test_support::Fixture;
 use crate::testing::{FakeFlowStep, FakeHttpSender, FakeScriptRunner, response};
+use crate::text::UserText;
 use crate::text::keys;
 use crate::view::RunResultOutcome;
+use crate::view::{
+    BodyDraft, FlowTestResult, FlowTimelineEvent, HeaderDraft, OutgoingRequest, RunOutcomeView,
+};
 
 fn pair(name: &str, value: &str) -> (String, String) {
     (name.into(), value.into())
@@ -18,11 +25,48 @@ fn send(path: &str) -> FlowSend {
     }
 }
 
+fn entry(depth: u32, event: FlowEvent) -> FlowEntry {
+    FlowEntry {
+        depth,
+        start_ms: 1,
+        elapsed_ms: 2,
+        event,
+    }
+}
+
+/// The timeline in short: depth and what happened.
+fn told(test: &FlowTestResult) -> Vec<(u32, String)> {
+    let event = |event: &FlowTimelineEvent| match event {
+        FlowTimelineEvent::Request { request } => request.path.clone(),
+        FlowTimelineEvent::Step { name, .. } => name.clone(),
+        FlowTimelineEvent::Check { text, .. } | FlowTimelineEvent::Log { text } => text.clone(),
+        FlowTimelineEvent::Retry { attempt } => attempt.to_string(),
+    };
+    test.timeline
+        .iter()
+        .map(|entry| (entry.depth, event(&entry.event)))
+        .collect()
+}
+
+/// A test that sent one request.
+fn finish_sent(name: &str) -> FakeFlowStep {
+    FakeFlowStep::Finish(FlowTest {
+        name: name.into(),
+        timeline: vec![entry(0, FlowEvent::Request)],
+        ..FlowTest::default()
+    })
+}
+
 fn finish(name: &str, failure: Option<&str>) -> FakeFlowStep {
     FakeFlowStep::Finish(FlowTest {
         name: name.into(),
         failure: failure.map(Into::into),
-        logs: vec![format!("log of {name}")],
+        timeline: vec![entry(
+            0,
+            FlowEvent::Log {
+                text: format!("log of {name}"),
+            },
+        )],
         ..FlowTest::default()
     })
 }
@@ -73,7 +117,7 @@ async fn a_flow_sends_requests_and_reports_its_tests() {
     let scripts = FakeScriptRunner::new().flow(
         vec![
             FakeFlowStep::Send(overridden),
-            finish("logs in", None),
+            finish_sent("logs in"),
             finish("fails", Some("expected 1 to be 2 (line 3)")),
         ],
         Ok(()),
@@ -112,15 +156,20 @@ async fn a_flow_sends_requests_and_reports_its_tests() {
 
     let flow = &report.flows[0];
     assert_eq!((flow.name.as_str(), &flow.error), ("order", &None));
-    assert_eq!(flow.tests[0].requests.len(), 1);
-    assert_eq!(flow.tests[0].requests[0].path, "Auth/Login");
+    assert_eq!(flow.tests[0].timeline.len(), 1);
+    let FlowTimelineEvent::Request { request } = &flow.tests[0].timeline[0].event else {
+        panic!("expected a request, got {:?}", flow.tests[0]);
+    };
+    assert_eq!(
+        (request.path.as_str(), request.run_id),
+        ("Auth/Login", None)
+    );
     assert!(matches!(
-        flow.tests[0].requests[0].outcome,
+        request.outcome,
         RunResultOutcome::Response { status: 200, .. }
     ));
-    assert_eq!(flow.tests[0].logs, ["log of logs in"]);
     assert!(flow.tests[0].passed());
-    assert_eq!(flow.tests[1].requests, []);
+    assert_eq!(told(&flow.tests[1]), [(0, "log of fails".into())]);
     assert!(!flow.passed() && !report.passed());
 }
 
@@ -131,7 +180,10 @@ async fn a_request_that_fails_is_an_error_in_the_flow() {
             FakeFlowStep::Send(send("Auth/Missing")),
             // Without the environment, Login's {{baseUrl}} is unknown.
             FakeFlowStep::Send(send("Auth/Login")),
-            finish("a", None),
+            FakeFlowStep::Finish(FlowTest {
+                timeline: vec![entry(0, FlowEvent::Request), entry(1, FlowEvent::Request)],
+                ..FlowTest::default()
+            }),
         ],
         Ok(()),
     );
@@ -151,7 +203,7 @@ async fn a_request_that_fails_is_an_error_in_the_flow() {
         Err("\"Auth/Login\" failed: variable_unknown (baseUrl)".into())
     );
     // Only requests that exist are listed.
-    assert_eq!(report.flows[0].tests[0].requests.len(), 1);
+    assert_eq!(told(&report.flows[0].tests[0]), [(1, "Auth/Login".into())]);
     assert_eq!(fixture.http.sent(), []);
 }
 
@@ -312,6 +364,87 @@ fn a_body_replaces_the_saved_one() {
     assert_eq!(outgoing.headers.len(), 1);
     assert_eq!(outgoing.headers[0].value, "new");
     assert_eq!(technical(&UserText::new("error.timeout")), "timeout");
+}
+
+#[tokio::test]
+async fn the_timeline_keeps_the_order_and_the_app_gets_each_response() {
+    let step = FlowEvent::Step {
+        name: "signs in".into(),
+        failure: Some("no".into()),
+    };
+    let check = FlowEvent::Check {
+        text: "expected 1 to be 1".into(),
+        passed: true,
+    };
+    let test = FlowTest {
+        timeline: vec![
+            entry(0, step),
+            entry(1, FlowEvent::Request),
+            entry(1, check),
+            entry(0, FlowEvent::Retry { attempt: 2 }),
+        ],
+        ..FlowTest::default()
+    };
+    let scripts = FakeScriptRunner::new()
+        .result(Ok(ScriptOutcome {
+            logs: vec!["from the script".into()],
+            ..ScriptOutcome::default()
+        }))
+        .flow(
+            vec![
+                FakeFlowStep::Send(send("Health")),
+                FakeFlowStep::Finish(test),
+            ],
+            Ok(()),
+        );
+    let fixture = fixture(ok("fine"), scripts);
+    let mut health = fixture.draft(&fixture.health);
+    health.url = "https://health.example.com".into();
+    health.scripts.post_response = "log()".into();
+    fixture.save(health).unwrap();
+    let mut events = fixture.app.subscribe();
+    fixture.run(crate::Command::StartFlowRun {
+        collection_id: fixture.collection.clone(),
+        environment_id: None,
+        name: None,
+    });
+    let mut event = events.recv().await.unwrap();
+    // Sent requests are also in the history.
+    while matches!(event, AppEvent::HistoryChanged { .. }) {
+        event = events.recv().await.unwrap();
+    }
+    let AppEvent::FlowRequestSent {
+        run_id,
+        request_id,
+        outcome,
+        ..
+    } = event
+    else {
+        panic!("expected the response first, got {event:?}");
+    };
+    assert_eq!(request_id, fixture.health);
+    assert!(
+        matches!(outcome, RunOutcomeView::Completed { .. }),
+        "{outcome:?}"
+    );
+    let AppEvent::FlowFinished { result, .. } = events.recv().await.unwrap() else {
+        panic!("expected the flow");
+    };
+    let test = &result.tests[0];
+    assert_eq!(
+        told(test),
+        [
+            (0, "signs in".into()),
+            (1, "Health".into()),
+            (2, "from the script".into()),
+            (1, "expected 1 to be 1".into()),
+            (0, "2".into()),
+        ]
+    );
+    let FlowTimelineEvent::Request { request } = &test.timeline[1].event else {
+        panic!("expected a request, got {test:?}");
+    };
+    assert_eq!(request.run_id, Some(run_id));
 }
 
 #[tokio::test]

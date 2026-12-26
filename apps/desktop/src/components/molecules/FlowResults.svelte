@@ -1,8 +1,15 @@
 <script lang="ts">
   import { i18n } from '../../lib/i18n/i18n.svelte';
-  import type { FlowResult } from '../../lib/types';
+  import type { FlowRequestResult, FlowResult } from '../../lib/types';
+  import FlowTimeline from './FlowTimeline.svelte';
 
-  let { results }: { results: FlowResult[] } = $props();
+  interface Props {
+    results: FlowResult[];
+    /** Opens a request with its response. */
+    onopen: (request: FlowRequestResult) => void;
+  }
+
+  let { results, onopen }: Props = $props();
 </script>
 
 {#snippet mark(ok: boolean)}
@@ -41,23 +48,7 @@
             {#if test.failure !== null}
               <p class="flow-results__failure">{test.failure}</p>
             {/if}
-            <ul class="flow-results__requests">
-              {#each test.requests as request, position (position)}
-                <li>
-                  {request.method}
-                  {request.path} –
-                  {#if request.outcome.kind === 'response'}
-                    {request.outcome.status}
-                    <span class="flow-results__muted">{request.outcome.elapsedMs} ms</span>
-                  {:else}
-                    {i18n.text(request.outcome.error)}
-                  {/if}
-                </li>
-              {/each}
-            </ul>
-            {#if test.logs.length > 0}
-              <pre class="flow-results__logs">{test.logs.join('\n')}</pre>
-            {/if}
+            <FlowTimeline {test} {onopen} />
           </details>
         {/each}
       </li>
@@ -107,19 +98,5 @@
 
   .flow-results__muted {
     color: var(--color-muted);
-  }
-
-  .flow-results__requests {
-    margin: var(--space-xs) 0;
-    padding-left: var(--space-xl);
-  }
-
-  .flow-results__logs {
-    margin: 0;
-    padding: var(--space-s);
-    background: var(--color-code-bg);
-    font-family: var(--font-mono);
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
   }
 </style>

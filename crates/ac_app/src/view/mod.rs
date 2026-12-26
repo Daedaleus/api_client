@@ -46,7 +46,9 @@ pub use collection_run::CollectionRunSettings;
 pub use cookie::{CookieKeyView, CookieView};
 pub use environment::EnvironmentDraft;
 pub use example::ExampleView;
-pub use flow_report::{FlowReport, FlowRequestResult, FlowResult, FlowTestResult};
+pub use flow_report::{
+    FlowReport, FlowRequestResult, FlowResult, FlowTestResult, FlowTimelineEntry, FlowTimelineEvent,
+};
 pub use history::HistoryItemView;
 pub use outgoing::OutgoingRequest;
 pub use params::ParamDraft;
