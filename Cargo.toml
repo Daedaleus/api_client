@@ -35,7 +35,7 @@ oxc_semantic = "0.159"
 oxc_span = "0.159"
 oxc_transformer = "0.159"
 # rquickjs: the QuickJS engine (quickjs-ng) that runs request scripts (ADR S1).
-rquickjs = "0.14"
+rquickjs = "0.15"
 # getrandom and sha2: the PKCE verifier and challenge of the OAuth 2 sign-in;
 # sha2, hmac and md-5 also sign requests (AWS Signature v4, HTTP Digest).
 getrandom = "0.3"
