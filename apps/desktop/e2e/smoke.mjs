@@ -1,7 +1,9 @@
-// End-to-end smoke test of the release build (Windows, WebView2).
+// End-to-end smoke test of the release build (Windows and Linux).
 //
-// Starts the real program with the WebView2 debugging port open, drives the
-// window through the Chrome DevTools Protocol and checks what the user sees:
+// Starts the real program, runs JavaScript in its window and checks what the
+// user sees. How the window is reached differs per system (drivers/): the
+// Chrome DevTools Protocol of WebView2 on Windows, tauri-driver (WebDriver)
+// with WebKitGTK on Linux. The scenario below is the same for both:
 //   1. a request to a local test server shows status and formatted body,
 //   2. a request to a closed port shows a failure message,
 //   3. a collection (copy of the storage test fixture) opens as a tree; a
@@ -60,15 +62,13 @@
 // Usage: node e2e/smoke.mjs [path to the program]   (mise run e2e)
 // No network access beyond 127.0.0.1; ends within TIMEOUT_MS.
 //
-// Local only for now: on GitHub's Windows runner the DevTools port never
-// opens. Running it in CI (Linux via tauri-driver) is issue #24.
+// CI runs it on Linux only: on GitHub's Windows runner the DevTools port
+// never opens, so run it locally on Windows.
 //
-// The program gets its own temporary WebView2 data folder: WebView2 refuses
-// to share a folder between instances started with different options, so
-// without it the test would fail while the app is open on the same machine.
-// Likewise its own key file for secrets, so the user's key is never touched.
+// The program gets its own temporary folders for web view data, settings and
+// history, and its own key file for secrets: the user's data and key are
+// never touched, and the app may be open on the same machine.
 
-import { spawn, spawnSync } from 'node:child_process';
 import {
   cpSync,
   existsSync,
@@ -80,22 +80,27 @@ import {
   writeFileSync,
 } from 'node:fs';
 import http from 'node:http';
-import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { freePort, sleep } from './drivers/util.mjs';
 
 const TIMEOUT_MS = 180_000;
-/** A fresh CI machine needs a while to set up the WebView2 profile. */
-const WINDOW_TIMEOUT_MS = 120_000;
+const WINDOWS = process.platform === 'win32';
+/** How the window is reached, per system. */
+const DRIVERS = { win32: './drivers/devtools.mjs', linux: './drivers/webdriver.mjs' };
+if (!(process.platform in DRIVERS)) {
+  console.log('The end-to-end smoke test runs on Windows and Linux only for now.');
+  process.exit(0);
+}
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
-const program = process.argv[2] ?? path.join(ROOT, 'target', 'release', 'api-client.exe');
+const program =
+  process.argv[2] ??
+  path.join(ROOT, 'target', 'release', WINDOWS ? 'api-client.exe' : 'api-client');
 
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const steps = [];
 /** stdout and stderr of the program, shown when the test fails. */
 let output = '';
-let exitCode = null;
 const webviewData = mkdtempSync(path.join(os.tmpdir(), 'api-client-e2e-'));
 /** A copy of the example collection the test may change. */
 const collections = mkdtempSync(path.join(os.tmpdir(), 'api-client-e2e-collection-'));
@@ -103,7 +108,8 @@ const collectionDir = path.join(collections, 'shop-api');
 cpSync(path.join(ROOT, 'crates/ac_storage/src/tests/fixtures/shop-api'), collectionDir, {
   recursive: true,
 });
-let app;
+/** The running program and its window (drivers/). */
+let driver;
 let server;
 
 const deadline = setTimeout(() => finish(`timed out after ${TIMEOUT_MS / 1000} s`), TIMEOUT_MS);
@@ -115,7 +121,7 @@ function finish(failure) {
     console.log(`  ✗ ${failure}`);
     if (output.trim()) console.log(`--- program output ---\n${output.slice(-4000)}`);
   }
-  stopProgram();
+  driver?.stop();
   server?.close();
   // WebView2 may hold files a moment longer; leftovers in %TEMP% are harmless.
   rmSync(webviewData, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
@@ -124,45 +130,9 @@ function finish(failure) {
   process.exit(failure ? 1 : 0);
 }
 
-/** Ends the program and its WebView2 helper processes (the whole tree). */
-function stopProgram() {
-  if (!app?.pid || exitCode !== null) return;
-  spawnSync('taskkill', ['/pid', String(app.pid), '/t', '/f'], { stdio: 'ignore' });
-}
-
 function check(condition, message) {
   if (!condition) finish(message);
   steps.push(message);
-}
-
-/**
- * What WebView2 is doing when no window shows up: its processes with their
- * start options, the ports they listen on, the session and the installed
- * runtime version.
- */
-function webviewDiagnostics() {
-  const script = `
-    $ErrorActionPreference = 'SilentlyContinue'
-    "--- session: $([Environment]::UserInteractive) interactive, session id $((Get-Process -Id $PID).SessionId)"
-    "--- WebView2 runtime:"
-    Get-ItemProperty 'HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\EdgeUpdate\\Clients\\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}' | ForEach-Object pv
-    "--- program and WebView2 processes:"
-    $procs = Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'api-client.exe' -or ($_.Name -eq 'msedgewebview2.exe' -and $_.CommandLine -match 'api-client') }
-    $procs | ForEach-Object { "{0} pid {1} parent {2}: {3}" -f $_.Name, $_.ProcessId, $_.ParentProcessId, ($_.CommandLine -replace '\\s+', ' ').Substring(0, [Math]::Min(400, ($_.CommandLine -replace '\\s+', ' ').Length)) }
-    "--- listening ports of these processes:"
-    Get-NetTCPConnection -State Listen | Where-Object { $_.OwningProcess -in $procs.ProcessId } | ForEach-Object { "{0}:{1} pid {2}" -f $_.LocalAddress, $_.LocalPort, $_.OwningProcess }
-  `;
-  const result = spawnSync('powershell', ['-NoProfile', '-Command', script], { encoding: 'utf8' });
-  return `--- diagnostics ---\n${result.stdout}${result.stderr}`;
-}
-
-/** A TCP port nobody listens on (bound once, then released). */
-async function freePort() {
-  const probe = net.createServer();
-  await new Promise((resolve) => probe.listen(0, '127.0.0.1', resolve));
-  const { port } = probe.address();
-  await new Promise((resolve) => probe.close(resolve));
-  return port;
 }
 
 // --- Local test server -----------------------------------------------------
@@ -278,89 +248,40 @@ const closedUrl = `http://127.0.0.1:${await freePort()}/`;
 
 // --- Start the program -----------------------------------------------------
 
-const debugPort = await freePort();
 /** The program's key file for secrets (inside the temporary data folder). */
 const identityFile = path.join(webviewData, 'identity.txt');
 // A CI key of the user must not mix into the test.
 const environment = { ...process.env };
 delete environment.API_CLIENT_IDENTITY;
-app = spawn(program, [], {
-  env: {
-    ...environment,
-    API_CLIENT_IDENTITY_FILE: identityFile,
-    // The request history goes there too, never into the user's.
-    API_CLIENT_DATA_DIR: webviewData,
-    API_CLIENT_CONFIG_DIR: webviewData,
-    // The browser for OAuth 2 sign-ins: a script that follows the redirect.
-    BROWSER: `'${process.execPath}' '${path.join(ROOT, 'apps', 'desktop', 'e2e', 'fake-browser.mjs')}'`,
-    WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${debugPort}`,
-    WEBVIEW2_USER_DATA_FOLDER: webviewData,
-    RUST_BACKTRACE: '1',
-  },
-  stdio: ['ignore', 'pipe', 'pipe'],
-});
-app.stdout.on('data', (chunk) => (output += chunk));
-app.stderr.on('data', (chunk) => (output += chunk));
-app.on('error', (error) => finish(`cannot start ${program}: ${error.message}`));
-app.on('exit', (code) => (exitCode = code));
-
-let page;
-let lastProbe = 'no answer yet';
+const { start } = await import(DRIVERS[process.platform]);
 const started = Date.now();
-while (!page && Date.now() - started < WINDOW_TIMEOUT_MS) {
-  await sleep(250);
-  if (exitCode !== null) finish(`program exited during start (code ${exitCode})`);
-  try {
-    const targets = await (await fetch(`http://127.0.0.1:${debugPort}/json`)).json();
-    page = targets.find((target) => target.type === 'page');
-    lastProbe = `targets: ${JSON.stringify(targets.map((target) => target.type))}`;
-  } catch (error) {
-    // WebView2 not up yet
-    lastProbe = `debug port: ${error.cause?.code ?? error.message}`;
-  }
-}
-if (!page) {
-  console.log(webviewDiagnostics());
-  finish(
-    `no window after ${(Date.now() - started) / 1000} s ` +
-      `(program running: ${exitCode === null}, ${lastProbe})`,
-  );
-}
-check(page, `window opened after ${((Date.now() - started) / 1000).toFixed(1)} s`);
-
-// --- DevTools connection ---------------------------------------------------
-
-const socket = new WebSocket(page.webSocketDebuggerUrl);
-await new Promise((resolve) => socket.addEventListener('open', resolve));
-let nextId = 0;
-const waiting = new Map();
-socket.addEventListener('message', (event) => {
-  const message = JSON.parse(event.data);
-  // Only answers to our own calls carry a numeric id; events are ignored.
-  if (typeof message.id !== 'number' || !waiting.has(message.id)) return;
-  const reply = waiting.get(message.id);
-  waiting.delete(message.id);
-  reply(message);
-});
-
-function evaluate(expression) {
-  return new Promise((resolve) => {
-    const id = ++nextId;
-    waiting.set(id, (message) => resolve(message.result?.result?.value));
-    socket.send(
-      JSON.stringify({
-        id,
-        method: 'Runtime.evaluate',
-        params: { expression, returnByValue: true, awaitPromise: true },
-      }),
-    );
+try {
+  driver = await start({
+    program,
+    dataDir: webviewData,
+    onOutput: (chunk) => (output += chunk),
+    env: {
+      ...environment,
+      API_CLIENT_IDENTITY_FILE: identityFile,
+      // The request history goes there too, never into the user's.
+      API_CLIENT_DATA_DIR: webviewData,
+      API_CLIENT_CONFIG_DIR: webviewData,
+      // The browser for OAuth 2 sign-ins: a script that follows the redirect.
+      BROWSER: `'${process.execPath}' '${path.join(ROOT, 'apps', 'desktop', 'e2e', 'fake-browser.mjs')}'`,
+      RUST_BACKTRACE: '1',
+    },
   });
+} catch (error) {
+  finish(error.message);
 }
+steps.push(`window opened after ${((Date.now() - started) / 1000).toFixed(1)} s`);
+
+const { evaluate } = driver;
 
 /** Polls `expression` until it returns something truthy. */
 async function waitFor(expression, what) {
   for (let attempt = 0; attempt < 80; attempt++) {
-    if (exitCode !== null) finish(`program exited (code ${exitCode}) while waiting for ${what}`);
+    if (!driver.running()) finish(`program exited while waiting for ${what}`);
     const value = await evaluate(expression);
     if (value) return value;
     await sleep(250);
@@ -390,7 +311,7 @@ const status = await waitFor(text('.response__status'), 'response status');
 check(status.startsWith('200'), `status shown: ${status}`);
 const body = await evaluate(`document.querySelector('.response-body__text')?.textContent ?? ''`);
 check(body.includes('"price": 1.10'), 'JSON body formatted, number kept exactly');
-check(exitCode === null, 'program still running after send');
+check(driver.running(), 'program still running after send');
 
 // --- 2. Failing request ------------------------------------------------------
 
@@ -398,7 +319,7 @@ await send(closedUrl);
 const failure = await waitFor(text('.response__failure'), 'failure message');
 check(failure.length > 0, `failure shown: ${failure.slice(0, 60)}…`);
 await sleep(500);
-check(exitCode === null, 'program still running after a failed send');
+check(driver.running(), 'program still running after a failed send');
 
 // --- 3. A saved request in a collection ---------------------------------------
 
@@ -447,7 +368,7 @@ check(saved.includes('name = "Health"'), 'saved file keeps the request name');
 await evaluate(`document.querySelector('.url-bar button[type=submit]').click()`);
 const savedStatus = await waitFor(text('.response__status'), 'response of the saved request');
 check(savedStatus.startsWith('200'), `saved request sent: ${savedStatus}`);
-check(exitCode === null, 'program still running after saving and sending');
+check(driver.running(), 'program still running after saving and sending');
 
 check(
   await evaluate(
@@ -524,7 +445,7 @@ const echoed = await waitFor(
 check(echoed.includes('"xClient": "e2e"'), 'header received by the server');
 check(echoed.includes('"contentType": "application/json"'), 'Content-Type set for the JSON body');
 check(echoed.includes('{\\"price\\": 1.10}'), 'body received exactly as entered');
-check(exitCode === null, 'program still running after sending headers and body');
+check(driver.running(), 'program still running after sending headers and body');
 
 // --- 5. Environment and variables -------------------------------------------
 
@@ -553,7 +474,7 @@ const resolved = await waitFor(
   'echo of the request sent with the environment',
 );
 check(resolved.length > 0, '{{baseUrl}} resolved from the environment when sending');
-check(exitCode === null, 'program still running after sending with an environment');
+check(driver.running(), 'program still running after sending with an environment');
 
 // --- 6. Secrets -----------------------------------------------------------------
 
@@ -625,7 +546,7 @@ const withSecret = await waitFor(
   'echo of the request with the secret',
 );
 check(withSecret.includes(`token=${secretValue}`), 'secret decrypted and sent');
-check(exitCode === null, 'program still running after sending a secret');
+check(driver.running(), 'program still running after sending a secret');
 
 // --- 7. Recipients ----------------------------------------------------------------
 
@@ -671,7 +592,7 @@ const afterChange = await waitFor(
   'echo after re-encrypting',
 );
 check(afterChange.includes(`token=${secretValue}`), 'secret still decrypts after re-encrypting');
-check(exitCode === null, 'program still running after changing recipients');
+check(driver.running(), 'program still running after changing recipients');
 
 // --- 8. Variable precedence -----------------------------------------------------
 
@@ -743,7 +664,7 @@ for (let attempt = 0; attempt < 40 && !saved.includes('from-request'); attempt++
   saved = readFileSync(healthFile, 'utf8');
 }
 check(saved.includes('[[request.variables]]'), 'request variable saved to health.toml');
-check(exitCode === null, 'program still running after sending with layered variables');
+check(driver.running(), 'program still running after sending with layered variables');
 
 // --- 9. Authentication ----------------------------------------------------------
 
@@ -772,7 +693,7 @@ check(
   authorized.includes(`"authorization": "Bearer ${secretValue}"`),
   'request inherits bearer auth with the decrypted secret',
 );
-check(exitCode === null, 'program still running after sending with auth');
+check(driver.running(), 'program still running after sending with auth');
 
 // OAuth 2 client credentials on the collection: the token is fetched once.
 await chooseFromMenu('.sidebar__collection-header .menu-button', 'settings');
@@ -815,7 +736,7 @@ check(
   tokenRequests.length === 1 && tokenRequests[0]?.authorization?.startsWith('Basic '),
   `token fetched once with client authentication (${tokenRequests.length})`,
 );
-check(exitCode === null, 'program still running after sending with OAuth 2');
+check(driver.running(), 'program still running after sending with OAuth 2');
 
 // The authorization code: the browser signs in once, with PKCE.
 await chooseFromMenu('.sidebar__collection-header .menu-button', 'settings');
@@ -869,7 +790,7 @@ check(
     (exchange?.get('code_verifier') ?? '').length === 43,
   `signed in once with PKCE (${signIns.length} sign-ins)`,
 );
-check(exitCode === null, 'program still running after signing in');
+check(driver.running(), 'program still running after signing in');
 
 // --- 10. Multipart and binary bodies ---------------------------------------------
 
@@ -915,7 +836,7 @@ check(
     binary.includes(`"body": "${fileContent}"`),
   'binary body sends the file as it is',
 );
-check(exitCode === null, 'program still running after sending files');
+check(driver.running(), 'program still running after sending files');
 
 // --- 11. Certificate check --------------------------------------------------------
 
@@ -941,7 +862,7 @@ check(saved.includes('verify_tls = false'), 'switched-off check saved to health.
 await evaluate(setValue('.url-bar__input', '{{baseUrl}}/echo?unchecked=1'));
 await evaluate(`document.querySelector('.url-bar button[type=submit]').click()`);
 await echoWith('unchecked=1', 'echo without certificate check');
-check(exitCode === null, 'program still running after sending without certificate check');
+check(driver.running(), 'program still running after sending without certificate check');
 
 // --- 12. cURL ---------------------------------------------------------------------
 
@@ -978,7 +899,7 @@ check(
     copiedCurl.includes("--header 'X-Client: pasted'"),
   'request copied as a cURL command',
 );
-check(exitCode === null, 'program still running after the cURL round trip');
+check(driver.running(), 'program still running after the cURL round trip');
 
 // --- 13. Postman import -----------------------------------------------------------
 
@@ -1082,7 +1003,7 @@ check(
     fromUrl.collection.variables?.[0]?.value === `${origin}/api/v3`,
   `import from a URL resolves the relative server (${fromUrl?.collection?.variables?.[0]?.value})`,
 );
-check(exitCode === null, 'program still running after importing');
+check(driver.running(), 'program still running after importing');
 
 // --- 14. Large responses -----------------------------------------------------------
 
@@ -1136,7 +1057,7 @@ for (const [size, minimum, formatted] of [
 }
 await evaluate(`document.querySelectorAll('.response__tab')[1].click()`);
 await waitFor(`!!document.querySelector('.response__headers')`, 'headers after a large response');
-check(exitCode === null, 'program still running after large responses');
+check(driver.running(), 'program still running after large responses');
 
 // --- 15. Scripts -------------------------------------------------------------------
 
@@ -1272,33 +1193,12 @@ check(
   runtimeFailure.includes('line 4'),
   `runtime error of the pre-request script names its line (${JSON.stringify(runtimeFailure)})`,
 );
-check(exitCode === null, 'program still running after scripts');
+check(driver.running(), 'program still running after scripts');
 
 // --- 16. Keyboard shortcuts -----------------------------------------------------------
 
-/** Presses Ctrl + `key` as a real key press (not a synthetic DOM event). */
-async function pressCtrl(key, code) {
-  for (const type of ['rawKeyDown', 'keyUp']) {
-    await new Promise((resolve) => {
-      const id = ++nextId;
-      waiting.set(id, resolve);
-      socket.send(
-        JSON.stringify({
-          id,
-          method: 'Input.dispatchKeyEvent',
-          // Modifier 2 = Ctrl.
-          params: {
-            type,
-            modifiers: 2,
-            key,
-            code,
-            windowsVirtualKeyCode: key === 'Enter' ? 13 : key.toUpperCase().charCodeAt(0),
-          },
-        }),
-      );
-    });
-  }
-}
+// Real key presses, not synthetic DOM events.
+const { pressCtrl } = driver;
 
 // Ctrl+Enter in the script editor sends instead of adding a line.
 await evaluate(setValue('.url-bar__input', `${echoUrl}?keys=1`));
