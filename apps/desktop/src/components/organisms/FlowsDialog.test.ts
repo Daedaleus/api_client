@@ -4,13 +4,20 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { i18n } from '../../lib/i18n/i18n.svelte';
-import type { CollectionView, FlowResult } from '../../lib/types';
+import type { CollectionView, FlowResult, FlowTimelineEntry } from '../../lib/types';
 import { Workspace } from '../../lib/workspace/workspace.svelte';
-import { changed, FakeApi, memoryStorage, shop } from '../../test/fake-api';
+import { changed, FakeApi, memoryStorage, OK, shop } from '../../test/fake-api';
 import FlowsDialog from './FlowsDialog.svelte';
 
 const withFlows = (...flows: string[]): CollectionView => ({ ...shop(), flows });
 const source = (text: string) => ({ type: 'flow', source: text }) as const;
+
+const at = (depth: number, event: FlowTimelineEntry['event']): FlowTimelineEntry => ({
+  depth,
+  startMs: 2,
+  elapsedMs: 7,
+  event,
+});
 
 const order: FlowResult = {
   name: 'order',
@@ -21,27 +28,38 @@ const order: FlowResult = {
       failure: null,
       retried: ['timeout (line 2)'],
       elapsedMs: 5,
-      requests: [],
-      logs: [],
+      timeline: [],
     },
     {
       name: 'creates',
       failure: 'expected 500 to be 201 (line 4)',
       retried: [],
       elapsedMs: 9,
-      requests: [
-        {
-          path: 'Auth/Login',
-          method: 'POST',
-          outcome: { kind: 'response', status: 500, elapsedMs: 7 },
-        },
-        {
-          path: 'Health',
-          method: 'GET',
-          outcome: { kind: 'failed', error: { key: 'error.empty_url', args: {} } },
-        },
+      timeline: [
+        at(0, { kind: 'step', name: 'orders', failure: 'expected 500 to be 201 (line 4)' }),
+        at(1, {
+          kind: 'request',
+          request: {
+            path: 'Auth/Login',
+            method: 'POST',
+            outcome: { kind: 'response', status: 500, elapsedMs: 7 },
+            runId: 7,
+          },
+        }),
+        at(2, { kind: 'log', text: 'token t0k' }),
+        at(1, { kind: 'check', text: 'expected 500 to be 201', passed: false }),
+        at(1, { kind: 'check', text: 'expected 1 to be 1', passed: true }),
+        at(0, { kind: 'retry', attempt: 2 }),
+        at(0, {
+          kind: 'request',
+          request: {
+            path: 'Health',
+            method: 'GET',
+            outcome: { kind: 'failed', error: { key: 'error.empty_url', args: {} } },
+            runId: null,
+          },
+        }),
       ],
-      logs: ['token t0k'],
     },
   ],
 };
@@ -121,6 +139,11 @@ describe('FlowsDialog', () => {
     api.handler?.({ type: 'collectionRunFinished', collectionRunId: 4, stopped: null });
     const results = await screen.findByRole('list', { name: 'Results' });
     expect(within(results).getByText('expected 500 to be 201 (line 4)')).toBeInTheDocument();
+    const timeline = within(results).getByRole('list', { name: 'Timeline' });
+    expect(timeline).toHaveTextContent('✗ orders');
+    expect(timeline).toHaveTextContent('✓ expected 1 to be 1');
+    expect(timeline).toHaveTextContent('Attempt 2');
+    expect(timeline.querySelectorAll('.flow-timeline__bar')).toHaveLength(3);
     expect(results).toHaveTextContent('POST Auth/Login – 500');
     expect(results).toHaveTextContent('token t0k');
     expect(results).toHaveTextContent('retried 1×');
@@ -144,6 +167,27 @@ describe('FlowsDialog', () => {
     expect(await screen.findByText('Flow broke off: cancelled')).toBeInTheDocument();
     expect(flows.running).toBeNull();
     expect(flows.cancelled).toBe(true);
+  });
+
+  it('opens a sent request with its response', async () => {
+    const { api, workspace, flows } = await setup('order');
+    api.answers.push({ type: 'collectionRunStarted', collectionRunId: 4, total: 1 });
+    await flows.run('all');
+    api.handler?.({
+      type: 'flowRequestSent',
+      collectionRunId: 4,
+      runId: 7,
+      requestId: 'r-login',
+      outcome: OK,
+    });
+    api.handler?.({ type: 'flowFinished', collectionRunId: 4, result: order });
+    await userEvent.click(await screen.findByRole('button', { name: 'POST Auth/Login' }));
+    await waitFor(() => expect(flows.shown).toBeNull());
+    expect(workspace.tabs.active?.outcome).toEqual(OK);
+    expect(workspace.tabs.active?.outcomeRun).toBe(7);
+    // Nothing is known about other sendings.
+    await flows.openRequest(99);
+    expect(flows.error).toBeNull();
   });
 
   it('asks before unsaved changes are lost', async () => {

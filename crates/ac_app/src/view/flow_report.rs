@@ -2,6 +2,7 @@
 
 use serde::Serialize;
 
+use crate::command::RunId;
 use crate::text::UserText;
 use crate::view::RunResultOutcome;
 
@@ -40,10 +41,60 @@ pub struct FlowTestResult {
     pub retried: Vec<String>,
     /// How long it took.
     pub elapsed_ms: u64,
-    /// The requests it sent, in order.
-    pub requests: Vec<FlowRequestResult>,
-    /// Lines the flow and the scripts of its requests logged.
-    pub logs: Vec<String>,
+    /// What happened, in order.
+    pub timeline: Vec<FlowTimelineEntry>,
+}
+
+/// Something that happened in a test.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub struct FlowTimelineEntry {
+    /// How many steps (or, for a line a script logged, requests) are around
+    /// it.
+    pub depth: u32,
+    /// When it began, counted from the start of the test.
+    pub start_ms: u64,
+    /// How long it took.
+    pub elapsed_ms: u64,
+    /// What it was.
+    pub event: FlowTimelineEvent,
+}
+
+/// See [`FlowTimelineEntry`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum FlowTimelineEvent {
+    /// A named part of the test.
+    Step {
+        /// Its name.
+        name: String,
+        /// Why it failed; `None` if it passed.
+        failure: Option<String>,
+    },
+    /// A request was sent.
+    Request {
+        /// Which, and what came back.
+        request: FlowRequestResult,
+    },
+    /// Something was checked.
+    Check {
+        /// What was expected.
+        text: String,
+        /// Whether it was so.
+        passed: bool,
+    },
+    /// The flow or a script of its requests logged a line.
+    Log {
+        /// The line.
+        text: String,
+    },
+    /// The test failed and ran again.
+    Retry {
+        /// Number of the attempt that began, from 2.
+        attempt: u32,
+    },
 }
 
 /// A request a flow sent.
@@ -57,6 +108,9 @@ pub struct FlowRequestResult {
     pub method: String,
     /// What happened.
     pub outcome: RunResultOutcome,
+    /// This sending in [`crate::AppEvent::FlowRequestSent`]; only in the
+    /// app, not on the command line.
+    pub run_id: Option<RunId>,
 }
 
 impl FlowTestResult {

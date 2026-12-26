@@ -7,7 +7,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use ac_app::ports::{
-    FlowHost, FlowJob, FlowOverrides, FlowReply, FlowRow, FlowSend, FlowTest, ScriptError,
+    FlowEntry, FlowEvent, FlowHost, FlowJob, FlowOverrides, FlowReply, FlowRow, FlowSend, FlowTest,
+    ScriptError,
 };
 use rquickjs::{Ctx, Exception, Function, Object};
 use serde::Deserialize;
@@ -41,9 +42,39 @@ struct FinishedInput {
     name: String,
     failure: Option<FailureInput>,
     retried: Vec<FailureInput>,
-    logs: Vec<String>,
+    timeline: Vec<EntryInput>,
     set: Vec<(String, String)>,
     elapsed_ms: u64,
+}
+
+/// An entry of the timeline.
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct EntryInput {
+    depth: u32,
+    start_ms: u64,
+    elapsed_ms: u64,
+    event: EventInput,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+enum EventInput {
+    Step {
+        name: String,
+        failure: Option<FailureInput>,
+    },
+    Request,
+    Check {
+        text: String,
+        passed: bool,
+    },
+    Log {
+        text: String,
+    },
+    Retry {
+        attempt: u32,
+    },
 }
 
 #[derive(Debug, Deserialize)]
@@ -200,7 +231,25 @@ fn flow_test(input: FinishedInput, stripped: &Stripped) -> FlowTest {
         name: input.name,
         failure: input.failure.map(message),
         retried: input.retried.into_iter().map(message).collect(),
-        logs: input.logs,
+        timeline: input
+            .timeline
+            .into_iter()
+            .map(|entry| FlowEntry {
+                depth: entry.depth,
+                start_ms: entry.start_ms,
+                elapsed_ms: entry.elapsed_ms,
+                event: match entry.event {
+                    EventInput::Step { name, failure } => FlowEvent::Step {
+                        name,
+                        failure: failure.map(message),
+                    },
+                    EventInput::Request => FlowEvent::Request,
+                    EventInput::Check { text, passed } => FlowEvent::Check { text, passed },
+                    EventInput::Log { text } => FlowEvent::Log { text },
+                    EventInput::Retry { attempt } => FlowEvent::Retry { attempt },
+                },
+            })
+            .collect(),
         set: input.set,
         elapsed_ms: input.elapsed_ms,
     }

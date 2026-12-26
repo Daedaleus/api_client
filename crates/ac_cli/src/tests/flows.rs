@@ -15,9 +15,11 @@ test('creates an order', async () => {
   expect(order.status).toBe(201);
 });
 test('is <wrong>', async () => {
-  log('checking');
-  const order = await send('Order');
-  expect(order.status).toBe(201);
+  await step('orders', async () => {
+    log('checking');
+    const order = await send('Order');
+    expect(order.status).toBe(201);
+  });
 });
 ";
 
@@ -113,9 +115,13 @@ async fn flows_run_with_real_files_scripts_and_http() {
     );
     assert!(out.contains("✗ Flow broke off: "), "{out}");
     assert!(out.contains("✓ creates an order  ("), "{out}");
-    assert!(out.contains("expected 404 to be 201 (line 11)"), "{out}");
-    assert!(out.contains("      404 GET  Order  ("), "{out}");
-    assert!(out.contains("      > checking\n"), "{out}");
+    assert!(out.contains("expected 404 to be 201 (line 12)"), "{out}");
+    assert!(out.contains("\n      ✗ orders  ("), "{out}");
+    assert!(
+        out.contains("        > checking\n        404 GET  Order  ("),
+        "{out}"
+    );
+    assert!(out.contains("        ✗ expected 404 to be 201\n"), "{out}");
     assert!(out.ends_with("2 tests: 1 passed, 1 failed\n"), "{out}");
 
     let (_, out, _) = run(temp.path(), None, Format::Json).await;
@@ -123,7 +129,11 @@ async fn flows_run_with_real_files_scripts_and_http() {
     assert_eq!(json["flows"][1]["name"], "order");
     assert_eq!(json["flows"][1]["passed"], false);
     assert_eq!(json["flows"][1]["tests"][0]["passed"], true);
-    assert_eq!(json["flows"][1]["tests"][0]["requests"][0]["path"], "Login");
+    let first = &json["flows"][1]["tests"][0]["timeline"][0]["event"];
+    assert_eq!(
+        (&first["kind"], &first["request"]["path"]),
+        (&"request".into(), &"Login".into())
+    );
 
     let (_, out, _) = run(temp.path(), None, Format::Junit).await;
     assert!(
@@ -143,7 +153,14 @@ test.each(dataFile('users.csv'))('greets $name', (user) => {
   expect(attempts).toBeGreaterThan(1);
   expect(user.age).toMatch(/^\d+$/);
 });";
-    collection(temp.path(), "http://127.0.0.1:9", &[("users", source)]);
+    collection(
+        temp.path(),
+        "http://127.0.0.1:9",
+        &[
+            ("users", source),
+            ("hopeless", "test('a', () => { throw 1; });"),
+        ],
+    );
     std::fs::write(
         temp.path().join("flows/users.csv"),
         "name,age\nAda,36\nBob,41\n",
@@ -151,6 +168,9 @@ test.each(dataFile('users.csv'))('greets $name', (user) => {
     .unwrap();
     let (outcome, out, _) = run(temp.path(), None, Format::Text).await;
     assert_eq!(outcome, Outcome::Failed, "{out}");
+    let (_, out, _) = run_retrying(temp.path(), Some("hopeless"), Format::Text, 1).await;
+    assert!(out.contains("\n      Attempt 2\n"), "{out}");
+    std::fs::remove_file(temp.path().join("flows/hopeless.flow.ts")).unwrap();
     let (outcome, out, _) = run_retrying(temp.path(), None, Format::Text, 1).await;
     assert_eq!(outcome, Outcome::Passed, "{out}");
     assert!(out.contains("✓ greets Ada  ("), "{out}");

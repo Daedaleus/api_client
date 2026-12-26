@@ -223,7 +223,8 @@ async fn flows_have_their_own_api() {
             .collect::<Vec<_>>()
     };
     let good = "test('a', async () => { const res = await send('Login', { body: {} });\n\
-                expect(res.status).toBe(200); env.set('a', res.text()); });";
+                expect(res.status).toBe(200); env.set('a', res.text());\n\
+                const n = await step('b', () => 1); n.toFixed(); });";
     assert_eq!(check(good).await, [] as [String; 0]);
     let rows = "test.each(dataFile('users.csv'))('greets $name', { retries: 2 }, async (user) => {
                 expect(user.name.length).toBeGreaterThan(0); });

@@ -9,6 +9,7 @@
 //! - `secrets`: secret variable values (decrypt for sending, encrypt on save).
 //! - `recipients`: who secrets are encrypted for, re-encrypting on change.
 //! - `runner`: running a collection's requests one after another (CLI).
+//! - `flow_host`: what a running flow can do with the app.
 //! - `flow_files`: reading and writing flows for the editor.
 //! - `flows`: running flows, tests that send several requests.
 //! - `interchange`: cURL export and import.
@@ -27,6 +28,7 @@ mod defaults;
 mod environments;
 mod examples;
 mod flow_files;
+mod flow_host;
 mod flows;
 mod history;
 mod interchange;

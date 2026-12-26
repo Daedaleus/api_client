@@ -90,11 +90,13 @@ async fn the_runner_runs_flows() {
 #[test]
 fn flow_declarations_and_implementation_match() {
     let implementation = include_str!("../flow.js");
-    for global in ["send", "test"] {
-        assert!(
-            FLOW_DECLARATIONS.contains(&format!("declare function {global}("))
-                || FLOW_DECLARATIONS.contains(&format!("declare const {global}:"))
-        );
+    for global in ["send", "test", "step", "dataFile"] {
+        let declared = [
+            format!("declare function {global}("),
+            format!("declare function {global}<"),
+            format!("declare const {global}:"),
+        ];
+        assert!(declared.iter().any(|text| FLOW_DECLARATIONS.contains(text)));
         assert!(implementation.contains(&format!("define('{global}'")));
     }
     for option in ["variables", "headers", "body"] {

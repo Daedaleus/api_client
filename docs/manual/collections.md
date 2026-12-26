@@ -81,8 +81,10 @@ responses, e.g. sign in, create an order, delete it again
 - **New flow …** creates one with an example that sends the first request.
   The editor marks mistakes and suggests names while you type.
 - **Run flow** and **Run all** save first, then run with the chosen
-  environment. Every test is listed with its time; open one to see the
-  requests it sent and what it logged. Failed tests are open already.
+  environment. Every test is listed with its time; open one to see its
+  timeline: steps, requests, checks and log lines in order, with a bar for
+  when they happened. Click a request to open it with the response it got.
+  Failed tests are open already.
 - **Delete** moves the file to the trash.
 
 Flows are files in the collection's `flows` folder, so they go into git with
