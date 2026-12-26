@@ -1,4 +1,5 @@
-import { render, screen, within } from '@testing-library/svelte';
+import { EditorView } from '@codemirror/view';
+import { render, screen, waitFor, within } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -74,13 +75,15 @@ describe('RequestEditor', () => {
     expect(screen.getByText('This request sends no body.')).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('radio', { name: 'JSON' }));
-    const text = screen.getByLabelText('Body');
-    await userEvent.type(text, '{{"a": 1');
-    expect(screen.getByRole('status')).toHaveTextContent('Not valid JSON');
+    const text = screen.getByRole('textbox', { name: 'Body' });
+    const view = EditorView.findFromDOM(text)!;
+    view.dispatch({ changes: { from: 0, insert: '{"a": 1' } });
+    expect(await screen.findByRole('status')).toHaveTextContent('Not valid JSON');
     expect(text).toHaveAttribute('aria-invalid', 'true');
 
-    await userEvent.type(text, '}');
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    view.dispatch({ changes: { from: view.state.doc.length, insert: '}' } });
+    await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument());
+    expect(text).toHaveAttribute('aria-invalid', 'false');
     expect(tab.draft.body).toEqual({ kind: 'json', content: '{"a": 1}' });
     expect(screen.getByRole('tab', { name: /Body/ })).toHaveTextContent('JSON');
 

@@ -1,6 +1,9 @@
 <script lang="ts">
   import { BODY_KINDS, type BodyKind, bodyContent, jsonProblem, withKind } from '../../lib/body';
+  import { languageOf } from '../../lib/code-language';
+  import { fitsCodeView } from '../../lib/format';
   import Button from '../atoms/Button.svelte';
+  import CodeEditor from './CodeEditor.svelte';
   import MultipartEditor from './MultipartEditor.svelte';
   import RowsEditor, { type RowLabels } from './RowsEditor.svelte';
   import { i18n } from '../../lib/i18n/i18n.svelte';
@@ -34,8 +37,7 @@
     body = withKind(body, kind);
   }
 
-  function edit(event: Event) {
-    const content = (event.currentTarget as HTMLTextAreaElement).value;
+  function edit(content: string) {
     if (body.kind === 'json' || body.kind === 'text') body = { kind: body.kind, content };
   }
 </script>
@@ -80,13 +82,22 @@
     </div>
     <p class="body-editor__note">{i18n.t('editor.file_note')}</p>
   {:else}
-    <textarea
-      class="body-editor__text"
-      spellcheck="false"
-      aria-label={i18n.t('editor.body')}
-      aria-invalid={problem !== null}
-      value={bodyContent(body)}
-      oninput={edit}></textarea>
+    {#if fitsCodeView(body.content)}
+      <CodeEditor
+        label={i18n.t('editor.body')}
+        language={body.kind === 'json' ? 'json' : languageOf(body.content)}
+        invalid={problem !== null}
+        bind:value={() => bodyContent(body), edit}
+      />
+    {:else}
+      <!-- The code editor would freeze on lines this long. -->
+      <textarea
+        class="body-editor__text"
+        spellcheck="false"
+        aria-label={i18n.t('editor.body')}
+        aria-invalid={problem !== null}
+        bind:value={() => bodyContent(body), edit}></textarea>
+    {/if}
     {#if problem}
       <p class="body-editor__problem" role="status">
         {i18n.t('editor.body_invalid_json', { detail: problem })}
@@ -161,12 +172,12 @@
     min-height: 160px;
     padding: var(--space-m);
     border: 1px solid var(--color-border);
-    border-radius: var(--radius);
+    border-radius: 6px;
     background: var(--color-code-bg);
     color: var(--color-text);
     font-family: var(--font-mono);
-    font-size: var(--font-size-m);
-    line-height: 1.6;
+    font-size: var(--font-size-s);
+    line-height: 1.5;
     resize: vertical;
   }
 

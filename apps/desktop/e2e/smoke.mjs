@@ -418,8 +418,17 @@ await evaluate(`(() => {
 await evaluate(`document.querySelectorAll('.request-editor__section')[2].click()`);
 await waitFor(`!!document.querySelector('input[name=body-kind][value=json]')`, 'body section');
 await evaluate(`document.querySelector('input[name=body-kind][value=json]').click()`);
-await waitFor(`!!document.querySelector('.body-editor__text')`, 'body text field');
-await evaluate(setValue('.body-editor__text', jsonBody));
+await waitFor(`!!document.querySelector('.body-editor .cm-content')`, 'body editor');
+await evaluate(`(() => {
+  document.querySelector('.body-editor .cm-content').focus();
+  document.execCommand('selectAll');
+  document.execCommand('insertText', false, ${JSON.stringify(jsonBody)});
+})()`);
+// Every token colour is a class of its own; plain text would have one.
+await waitFor(
+  `new Set([...document.querySelectorAll('.body-editor .cm-line span')].map((token) => getComputedStyle(token).color)).size >= 3`,
+  'syntax colours in the request body',
+);
 steps.push('method, header and JSON body entered');
 
 await evaluate(`document.querySelector('.request-editor__header .button').click()`);
@@ -441,6 +450,12 @@ const echoed = await waitFor(
     return body.includes('"method": "POST"') ? body : null;
   })()`,
   'echo of the sent request',
+);
+check(
+  await evaluate(
+    `new Set([...document.querySelectorAll('.response-body .cm-line span')].map((token) => getComputedStyle(token).color)).size >= 3`,
+  ),
+  'syntax colours in the response body',
 );
 check(echoed.includes('"xClient": "e2e"'), 'header received by the server');
 check(echoed.includes('"contentType": "application/json"'), 'Content-Type set for the JSON body');

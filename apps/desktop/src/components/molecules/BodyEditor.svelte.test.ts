@@ -1,4 +1,6 @@
-import { render, screen } from '@testing-library/svelte';
+import { language } from '@codemirror/language';
+import { EditorView } from '@codemirror/view';
+import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -72,6 +74,31 @@ describe('BodyEditor', () => {
     pick.mockResolvedValueOnce(null);
     await userEvent.click(screen.getByRole('button', { name: 'Choose …' }));
     expect(state.body).toEqual({ kind: 'binary', file: '/data/payload.bin' });
+  });
+
+  it('colours the syntax and variables of a text body', async () => {
+    const state = setup({ kind: 'text', content: '<order id="{{id}}"/>' });
+    const content = screen.getByRole('textbox', { name: 'Body' });
+    const view = EditorView.findFromDOM(content)!;
+    const parser = () => view.state.facet(language)?.name;
+    expect(parser()).toBe('xml');
+    expect(content.querySelector('.cm-variable')).toHaveTextContent('{{id}}');
+    view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: 'plain' } });
+    expect(state.body).toEqual({ kind: 'text', content: 'plain' });
+    await waitFor(() => expect(parser()).toBeUndefined());
+    expect(content.querySelector('.cm-variable')).toBeNull();
+    // Another draft from outside.
+    state.body = { kind: 'json', content: '{"a": 1}' };
+    await waitFor(() => expect(view.state.doc.toString()).toBe('{"a": 1}'));
+    expect(parser()).toBe('json');
+  });
+
+  it('edits very long lines as plain text', async () => {
+    const state = setup({ kind: 'text', content: 'x'.repeat(30_000) });
+    const text = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Body' });
+    expect(text.tagName).toBe('TEXTAREA');
+    await fireEvent.input(text, { target: { value: 'y'.repeat(30_000) } });
+    expect(state.body).toEqual({ kind: 'text', content: 'y'.repeat(30_000) });
   });
 
   it('offers no picker without one', () => {

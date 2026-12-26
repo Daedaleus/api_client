@@ -41,6 +41,9 @@ parameters and form fields.
 | Multipart | Text fields and files (`multipart/form-data`). |
 | File | The contents of a file, as they are. |
 
+JSON and text bodies have syntax colours; a text body is recognised as XML,
+HTML or JSON by how it starts. `{{variables}}` stand out in their own colour.
+
 File paths can be relative: they start at the collection folder, so the
 request works for everyone on the team who has the files in the same place.
 

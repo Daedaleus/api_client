@@ -1,4 +1,4 @@
-// The look of every CodeMirror view (script editor, response body): colours
+// The look of every CodeMirror view (scripts, request and response body): colours
 // and fonts from the design tokens, so light and dark theme both work.
 
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
@@ -27,6 +27,7 @@ const frame = EditorView.theme({
   },
   '.cm-searchMatch': { backgroundColor: 'var(--color-code-selection)' },
   '.cm-panels': { backgroundColor: 'var(--color-raised)', color: 'var(--color-text)' },
+  '.cm-variable, .cm-variable *': { color: 'var(--color-accent)', fontWeight: '500' },
   '.cm-panels input, .cm-panels button': { color: 'inherit' },
 });
 
@@ -34,7 +35,13 @@ const colours = HighlightStyle.define([
   { tag: [tags.string, tags.special(tags.string)], color: 'var(--color-syntax-string)' },
   { tag: [tags.number, tags.bool, tags.null], color: 'var(--color-syntax-number)' },
   {
-    tag: [tags.keyword, tags.operatorKeyword, tags.controlKeyword, tags.definitionKeyword],
+    tag: [
+      tags.keyword,
+      tags.operatorKeyword,
+      tags.controlKeyword,
+      tags.definitionKeyword,
+      tags.tagName,
+    ],
     color: 'var(--color-syntax-keyword)',
   },
   { tag: [tags.propertyName, tags.typeName], color: 'var(--color-syntax-property)' },

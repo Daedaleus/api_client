@@ -1,5 +1,6 @@
 <script lang="ts">
   import Button from '../atoms/Button.svelte';
+  import { languageOf } from '../../lib/code-language';
   import { fitsCodeView, formatBytes } from '../../lib/format';
   import { i18n } from '../../lib/i18n/i18n.svelte';
   import { JsonPathError, queryJson } from '../../lib/jsonpath';
@@ -9,11 +10,13 @@
   interface Props {
     body: BodyView;
     sizeBytes: number;
+    /** The response's `Content-Type`, for the syntax colours. */
+    contentType?: string | undefined;
     /** Saves the whole body (as received) to a file; missing if it cannot be. */
     onsave?: (() => void) | undefined;
   }
 
-  let { body, sizeBytes, onsave }: Props = $props();
+  let { body, sizeBytes, contentType, onsave }: Props = $props();
 
   let filter = $state('');
   let copied = $state(false);
@@ -40,6 +43,8 @@
 
   /** What the code view shows and the copy button copies. */
   let shown = $derived(filtered !== null && 'text' in filtered ? filtered.text : body.text);
+
+  let language = $derived(body.pretty ? 'json' : languageOf(shown, contentType));
 
   async function copy() {
     try {
@@ -98,7 +103,7 @@
       <div class="response-body__text response-body__text--code">
         <CodeViewer
           text={shown}
-          isJson={body.pretty}
+          {language}
           label={i18n.t(
             filtered !== null && 'text' in filtered ? 'response.filter_result' : 'response.body',
           )}
