@@ -5,10 +5,9 @@
 |---|---|
 | Windows | `…-setup.exe` (installer) or `….msi` |
 | Linux | `….AppImage` (runs directly) or `….deb` (Debian, Ubuntu) |
-| macOS | `….dmg` (Apple silicon and Intel) |
 
-The programs are not code-signed yet, so Windows and macOS warn on the first
-start.
+There is no installer for macOS yet. The programs are not code-signed yet, so
+Windows warns on the first start.
 
 ## Verify
 

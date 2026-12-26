@@ -1,4 +1,5 @@
-# Builds the installers for Windows, Linux and macOS, scans them for viruses
+# Builds the installers for Windows and Linux (macOS is switched off for now,
+# see below), scans them for viruses
 # and adds checksums. A version tag (vX.Y.Z) also publishes them as a GitHub
 # release with signed build provenance. Pull requests that change the bundling
 # and manual runs do everything except publishing, so a release does not fail
@@ -58,10 +59,12 @@ jobs:
             os: ubuntu-22.04
             args: -- --bundles deb,appimage
             folder: target/release/bundle
-          - name: macOS
-            os: macos-latest
-            args: -- --target universal-apple-darwin --bundles dmg
-            folder: target/universal-apple-darwin/release/bundle
+          # Off for now: GitHub often assigns no macOS runner, and one missing
+          # installer would block the whole release.
+          # - name: macOS
+          #   os: macos-latest
+          #   args: -- --target universal-apple-darwin --bundles dmg
+          #   folder: target/universal-apple-darwin/release/bundle
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
