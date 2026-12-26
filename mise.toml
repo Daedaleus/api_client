@@ -46,15 +46,15 @@ description = "Check formatting, clippy (warnings are errors), bindings, types a
 depends = ["web:build"]
 run = [
     "cargo fmt --all -- --check",
-    "cargo clippy --workspace --all-targets --locked -- -D warnings",
-    "cargo run -q -p ac_desktop --bin bindings --locked -- --check",
+    "cargo clippy --workspace --all-targets --features ac_desktop/bindings --locked -- -D warnings",
+    "cargo run -q -p ac_desktop --features bindings --bin bindings --locked -- --check",
     "npm --prefix apps/desktop run check",
     "npm --prefix apps/desktop run lint",
 ]
 
 [tasks.bindings]
 description = "Regenerate the TypeScript bindings from the Rust types (apps/desktop/src/lib/bindings.ts)"
-run = "cargo run -q -p ac_desktop --bin bindings -- --write"
+run = "cargo run -q -p ac_desktop --features bindings --bin bindings -- --write"
 
 [tasks.test]
 description = "Run all tests (Rust and frontend)"
@@ -81,6 +81,12 @@ description = "Build the release version of the desktop app (no installer)"
 depends = ["web:install"]
 dir = "apps/desktop"
 run = "npm run tauri build -- --no-bundle"
+
+[tasks.bundle]
+description = "Build the installers for this system (target/release/bundle)"
+depends = ["web:install"]
+dir = "apps/desktop"
+run = "npm run tauri build --"
 
 [tasks.install]
 description = "Windows: release build, copy to dist and create a desktop shortcut"

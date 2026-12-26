@@ -10,11 +10,17 @@ publish.workspace = true
 default-run = "ac_desktop"
 
 # Checks or writes the TypeScript bindings. No test harness: test binaries
-# linking Tauri cannot start on Windows (see src/lib.rs).
+# linking Tauri cannot start on Windows (see src/lib.rs). Behind a feature
+# because Tauri packs every program of the crate into the installers.
 [[bin]]
 name = "bindings"
 path = "src/bin/bindings.rs"
 test = false
+required-features = ["bindings"]
+
+[features]
+# Builds the helper program `bindings`.
+bindings = []
 
 [build-dependencies]
 # miniz_oxide: packs the TypeScript compiler for the script checker (build.rs).
