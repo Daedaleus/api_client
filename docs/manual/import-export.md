@@ -96,6 +96,11 @@ it with Playwright's `request` fixture, the way this app does:
   above fails the test, as in the runner (`ALLOW_ERROR_STATUS` at the top
   of the file changes that).
 
+- **Flows** become tests of their own below `Flows`; run only them with
+  `npx playwright test --grep Flows`. `send`, `step`, `test.each`, `retries`
+  and `dataFile` work as here. Data files are not copied: they are read from
+  the `flows` folder in `COLLECTION_DIR`, so point that to the collection.
+
 **Secrets are never written.** A secret is read from an environment
 variable of the process instead (`apiToken` → `API_TOKEN`), and a
 `.env.example` next to the file names them all (an existing one is kept).
@@ -103,7 +108,8 @@ Set them in CI or in a `.env` you do not commit.
 
 Limits, listed after the export: OAuth 2, Digest and AWS auth are not sent;
 scripts written for Postman's or Bruno's API (`pm`, `bru`) stay in the file
-only as a comment. Variables set by scripts carry over to the later tests
+only as a comment, and so do flows with a syntax error or an `await` outside
+their tests. Variables set by scripts carry over to the later tests
 of the file while they pass – Playwright starts over after a failed test.
 Run the tests with `npx playwright test` (needs `@playwright/test`; no
 browser is needed for API tests).

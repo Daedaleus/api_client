@@ -59,6 +59,8 @@ pub enum SkippedKind {
     RelativeServer(String),
     /// Export: a secret variable written without its value, e.g. `token`.
     SecretValue(String),
+    /// Export: a flow with a syntax error or an `await` outside its tests.
+    Flow,
     /// Export: a setting the other tool has no place for.
     Setting(ItemSetting),
     /// Export: a secret variable read from an environment variable of the

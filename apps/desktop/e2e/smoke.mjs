@@ -1518,6 +1518,9 @@ check(true, 'run result opened with its response');
 const playwrightDir = path.join(collections, 'playwright');
 mkdirSync(playwrightDir);
 const specFile = path.join(playwrightDir, 'shop.spec.ts');
+const exportedFlow = path.join(collectionDir, 'flows', 'exported.flow.ts');
+mkdirSync(path.dirname(exportedFlow), { recursive: true });
+writeFileSync(exportedFlow, "test('from a flow', async () => { await send('Health'); });\n");
 const exportAck = await evaluate(`(async () => {
   const opened = await window.__TAURI_INTERNALS__.invoke('execute', {
     command: { type: 'openCollection', path: ${JSON.stringify(collectionDir)} },
@@ -1543,6 +1546,13 @@ check(
     !spec.includes(secretValue),
   'Playwright tests written, the secret read from TOKEN',
 );
+check(
+  spec.includes('test.describe("exported"') &&
+    spec.includes("test('from a flow'") &&
+    spec.includes('requests["Health"] ??='),
+  'flows are part of the Playwright tests',
+);
+rmSync(exportedFlow);
 check(
   readFileSync(path.join(playwrightDir, '.env.example'), 'utf8').includes('TOKEN='),
   '.env.example names the secret',

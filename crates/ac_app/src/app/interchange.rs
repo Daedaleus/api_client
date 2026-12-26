@@ -8,7 +8,7 @@ use ac_domain::exchange::{Header, ResolvedRequest};
 use ac_domain::protocol::{HttpMethod, StatusClass, header};
 use ac_interchange::bruno::{self, BrunoFile};
 use ac_interchange::curl::{DigestCredentials, from_curl, to_curl};
-use ac_interchange::export::playwright::to_playwright;
+use ac_interchange::export::playwright::{Flow, to_playwright};
 use ac_interchange::export::postman::to_postman;
 use ac_interchange::snippet::to_snippet;
 use ac_interchange::{
@@ -156,7 +156,14 @@ impl<
                             .ok_or(AppError::UnknownItem)?,
                     ),
                 };
-                let exported = to_playwright(&opened.collection, environment);
+                let flows = opened.flows.iter().map(|flow| {
+                    Ok(Flow {
+                        name: flow.name.clone(),
+                        source: store.read_text(&flow.path)?,
+                    })
+                });
+                let flows = flows.collect::<Result<Vec<_>, AppError>>()?;
+                let exported = to_playwright(&opened.collection, environment, &flows);
                 store.write_file(file, exported.spec.as_bytes())?;
                 let mut left_out: Vec<UserText> =
                     exported.left_out.iter().map(skipped_text).collect();
@@ -264,6 +271,7 @@ fn skipped_text(skipped: &Skipped) -> UserText {
         SkippedKind::Auth(kind) => {
             UserText::new(keys::IMPORT_SKIPPED_AUTH).with("kind", kind.clone())
         }
+        SkippedKind::Flow => UserText::new(keys::EXPORT_FLOW),
         SkippedKind::Headers => UserText::new(keys::IMPORT_SKIPPED_HEADERS),
         SkippedKind::Body(mode) => {
             UserText::new(keys::IMPORT_SKIPPED_BODY).with("mode", mode.clone())

@@ -175,6 +175,10 @@
     "de": "„{item}“: Ein Script für die API eines anderen Tools (pm, bru) bleibt nur als Kommentar erhalten",
     "en": "“{item}”: a script for another tool's API (pm, bru) is kept only as a comment"
   },
+  "export.flow": {
+    "de": "{item}: Flow nur als Kommentar übernommen – er enthält einen Syntaxfehler oder ein await außerhalb seiner Tests.",
+    "en": "{item}: flow kept only as a comment – it has a syntax error or an await outside its tests."
+  },
   "export.kept_file": {
     "de": "„{item}“ gibt es schon und wurde nicht ersetzt",
     "en": "“{item}” already exists and was not replaced"

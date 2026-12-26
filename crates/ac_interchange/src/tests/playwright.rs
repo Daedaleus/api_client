@@ -168,7 +168,7 @@ fn syntax_errors(source: &str) -> Vec<String> {
 
 #[test]
 fn the_file_is_valid_typescript_with_one_test_per_request() {
-    let exported = to_playwright(&sample(), Some(&environment()));
+    let exported = to_playwright(&sample(), Some(&environment()), &[]);
     let spec = &exported.spec;
     assert_eq!(syntax_errors(spec), Vec::<String>::new(), "{spec}");
     assert!(
@@ -196,7 +196,7 @@ fn the_file_is_valid_typescript_with_one_test_per_request() {
 
 #[test]
 fn secrets_are_read_from_the_process_environment_and_never_written() {
-    let exported = to_playwright(&sample(), Some(&environment()));
+    let exported = to_playwright(&sample(), Some(&environment()), &[]);
     assert!(!exported.spec.contains("hunter2"));
     assert!(!exported.spec.contains("k3y"));
     assert!(
@@ -241,7 +241,7 @@ fn secrets_are_read_from_the_process_environment_and_never_written() {
 #[test]
 fn without_secrets_there_is_no_env_example() {
     let collection = empty("Plain", vec![Item::Request(Request::new("Ping"))]);
-    let exported = to_playwright(&collection, None);
+    let exported = to_playwright(&collection, None, &[]);
     assert_eq!(exported.env_example, None);
     assert_eq!(exported.left_out, []);
     assert!(
@@ -255,7 +255,7 @@ fn without_secrets_there_is_no_env_example() {
 
 #[test]
 fn requests_carry_method_url_params_headers_bodies_and_settings() {
-    let spec = to_playwright(&sample(), None).spec;
+    let spec = to_playwright(&sample(), None, &[]).spec;
     assert!(spec.contains("method: \"POST\""));
     assert!(spec.contains("url: \"{{baseUrl}}/users/:id?verbose=1\""));
     assert!(spec.contains("pathParams: [[\"id\", \"{{userId}}\"]]"));
@@ -274,16 +274,18 @@ fn requests_carry_method_url_params_headers_bodies_and_settings() {
     assert!(spec.contains("body: { kind: 'file', path: \"data.bin\" }"));
     // Login stops at redirects with 5 s; inside "Users" certificates are not checked.
     assert!(spec.contains(
-        "followRedirects: false,\n        ignoreHTTPSErrors: true,\n        timeoutMs: 5000"
+        "followRedirects: false,\n      ignoreHTTPSErrors: true,\n      timeoutMs: 5000"
     ));
-    assert!(spec.contains(
-        "followRedirects: true,\n      ignoreHTTPSErrors: false,\n      timeoutMs: 30000"
-    ));
+    assert!(
+        spec.contains(
+            "followRedirects: true,\n    ignoreHTTPSErrors: false,\n    timeoutMs: 30000"
+        )
+    );
 }
 
 #[test]
 fn auth_is_inherited_and_unsupported_kinds_are_reported() {
-    let exported = to_playwright(&sample(), None);
+    let exported = to_playwright(&sample(), None, &[]);
     let spec = &exported.spec;
     // Login and Form inherit the collection's bearer token.
     assert_eq!(
@@ -306,7 +308,7 @@ fn auth_is_inherited_and_unsupported_kinds_are_reported() {
 
 #[test]
 fn scripts_become_functions_of_the_script_api() {
-    let exported = to_playwright(&sample(), None);
+    let exported = to_playwright(&sample(), None, &[]);
     let spec = &exported.spec;
     assert!(spec.contains(
         "before: async ({ req, res, env, log, console, test, expect }) => {\nreq.setHeader('X-Trace', '1');\n}"
@@ -329,7 +331,7 @@ fn other_tools_apis_are_recognised_by_name_only() {
     request.scripts.pre_request = "const npm = 1; npm.x; obj.pm.y; $bru.z;".into();
     request.scripts.post_response = "bru.setVar('a', 1);".into();
     let collection = empty("C", vec![Item::Request(request)]);
-    let exported = to_playwright(&collection, None);
+    let exported = to_playwright(&collection, None, &[]);
     assert!(exported.spec.contains("const npm = 1; npm.x;"));
     assert_eq!(
         exported.left_out,
@@ -348,4 +350,51 @@ fn secret_names_become_environment_variable_names() {
     assert_eq!(env_name("OAuthToken"), "OAUTH_TOKEN");
     assert_eq!(env_name("2fa"), "SECRET_2FA");
     assert_eq!(env_name("--"), "SECRET");
+}
+
+fn flow(name: &str, source: &str) -> Flow {
+    Flow {
+        name: name.into(),
+        source: source.into(),
+    }
+}
+
+#[test]
+fn flows_become_tests_that_find_requests_by_path() {
+    let source = "interface A { id: string }\n\
+        test.each(dataFile('users.csv'))('is $name', { retries: 1 }, async (user) => {\n  \
+        const res = await step('signs in', () => send('Users/Login', { variables: user }));\n  \
+        expect(res.json<A>().id).toBe('1');\n});";
+    let exported = to_playwright(&sample(), None, &[flow("sign \"in\"", source)]);
+    let spec = &exported.spec;
+    assert_eq!(syntax_errors(spec), Vec::<String>::new(), "{spec}");
+    assert!(spec.contains("const requests: Record<string, Call> = {};"));
+    assert!(spec.contains("    requests[\"Users/Login\"] ??= request1;\n    test(\"Login\""));
+    assert!(spec.contains("  requests[\"Text\"] ??= request5;"));
+    assert!(spec.contains("test.describe('Flows', () => {"));
+    assert!(spec.contains("  test.describe(\"sign \\\"in\\\"\", () => {\n    (({ test, step"));
+    assert!(spec.contains(source));
+
+    // Without flows the file has nothing of them.
+    let plain = to_playwright(&sample(), None, &[]).spec;
+    assert!(!plain.contains("flowApi") && !plain.contains("requests["));
+}
+
+#[test]
+fn flows_that_would_break_the_file_stay_as_a_comment() {
+    let flows = [
+        flow("open", "test('a', () => {"),
+        flow("waits", "await Promise.resolve();\ntest('a', () => {});"),
+        flow("fine", "test('a', async () => { await send('Form'); });"),
+    ];
+    let exported = to_playwright(&sample(), None, &flows);
+    assert_eq!(syntax_errors(&exported.spec), Vec::<String>::new());
+    assert!(exported.spec.contains("\n// await Promise.resolve();\n"));
+    let left_out: Vec<_> = exported
+        .left_out
+        .iter()
+        .filter(|skipped| skipped.what == SkippedKind::Flow)
+        .map(|skipped| skipped.item.as_str())
+        .collect();
+    assert_eq!(left_out, ["open", "waits"]);
 }

@@ -7,6 +7,9 @@ use ac_domain::auth::{Auth, KeyPlacement};
 use ac_domain::collection::{Body, Request};
 use ac_domain::environment::Variable;
 use ac_domain::protocol::media_type;
+use oxc_allocator::Allocator;
+use oxc_parser::Parser;
+use oxc_span::SourceType;
 
 use crate::import::{Skipped, SkippedKind};
 
@@ -118,6 +121,27 @@ fn uses_foreign_api(script: &str) -> bool {
     })
 }
 
+/// `text` with every line commented out.
+pub(super) fn commented(text: &str) -> String {
+    text.lines().fold(String::new(), |mut out, line| {
+        let _ = writeln!(out, "// {line}");
+        out
+    })
+}
+
+/// A flow as a function of the runtime's flow API. `None` if it is not valid
+/// there: with a syntax error, or an `await` outside its tests, which
+/// Playwright cannot wait for. It would break the whole file.
+pub(super) fn flow(source: &str) -> Option<String> {
+    let function = format!(
+        "({{ test, step, send, dataFile, env, log, console, expect }}: typeof flowApi) => {{\n{}\n}}",
+        source.trim_end()
+    );
+    let allocator = Allocator::default();
+    let parsed = Parser::new(&allocator, &function, SourceType::ts()).parse();
+    parsed.diagnostics.is_empty().then_some(function)
+}
+
 /// A script as a function of the runtime's script API, `null` without one.
 /// Scripts for another tool's API stay in the file as a comment (reported).
 pub(super) fn script(item: &str, text: &str, left_out: &mut Vec<Skipped>) -> String {
@@ -129,13 +153,9 @@ pub(super) fn script(item: &str, text: &str, left_out: &mut Vec<Skipped>) -> Str
             item: item.to_owned(),
             what: SkippedKind::ForeignScript,
         });
-        let commented = text.lines().fold(String::new(), |mut out, line| {
-            let _ = writeln!(out, "// {line}");
-            out
-        });
         return format!(
             "null /* uses another tool's script API, left out:\n{}*/",
-            commented.replace("*/", "* /")
+            commented(text).replace("*/", "* /")
         );
     }
     format!(

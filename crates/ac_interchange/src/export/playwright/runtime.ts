@@ -62,17 +62,30 @@ function text(value: unknown): string {
   return typeof value === 'string' ? value : JSON.stringify(value);
 }
 
-async function send(request: APIRequestContext, call: Call): Promise<void> {
-  const values = (): Layer =>
-    Object.assign({}, ...call.scopes.map((scope) => scope.variables), scriptVariables);
-  const env = {
-    get: (name: string) => values()[name],
+function log(...items: unknown[]): void {
+  console.log(items.map(text).join(' '));
+}
+
+/** `env` of scripts: what they set is stronger than `defined`. */
+function scriptEnv(defined: () => Layer) {
+  const values = (): Layer => ({ ...defined(), ...scriptVariables });
+  return {
+    get: (name: string): string | undefined => values()[name],
     has: (name: string) => name in values(),
     set: (name: string, value: string | number | boolean) => {
       scriptVariables[name] = String(value);
     },
   };
-  const log = (...items: unknown[]) => console.log(items.map(text).join(' '));
+}
+
+/**
+ * Sends `call` with its scripts; `strongest` are variables that win over all
+ * others. Returns the response and which tests of the scripts failed.
+ */
+async function perform(request: APIRequestContext, call: Call, strongest: Layer = {}) {
+  const defined = (): Layer => Object.assign({}, ...call.scopes.map((scope) => scope.variables));
+  const values = (): Layer => ({ ...defined(), ...scriptVariables, ...strongest });
+  const env = scriptEnv(defined);
   const failures: string[] = [];
   const check = (name: string, run: () => unknown) => {
     try {
@@ -123,7 +136,8 @@ async function send(request: APIRequestContext, call: Call): Promise<void> {
   if (body.kind === 'text') {
     const hasType = Object.keys(sent).some((name) => name.toLowerCase() === 'content-type');
     if (!hasType) sent['Content-Type'] = body.contentType;
-    options.data = fill(req.body ?? '', now);
+    // As bytes: Playwright would encode a text that is not valid JSON again.
+    options.data = Buffer.from(fill(req.body ?? '', now));
   } else if (body.kind === 'form') {
     options.form = Object.fromEntries(body.fields.map(([name, value]) => [name, fill(value, now)]));
   } else if (body.kind === 'multipart') {
@@ -149,10 +163,16 @@ async function send(request: APIRequestContext, call: Call): Promise<void> {
     getHeader: (name: string) => response.headers()[name.toLowerCase()],
     headers: () => response.headers(),
     text: () => received.toString('utf8'),
-    json: () => JSON.parse(received.toString('utf8')),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    json: <T = any>(): T => JSON.parse(received.toString('utf8')) as T,
   };
   for (const scope of [...call.scopes].reverse()) await scope.after?.({ ...api, res });
+  return { res, failures };
+}
 
+/** The test of a request: sends it; its status and scripts decide. */
+async function send(request: APIRequestContext, call: Call): Promise<void> {
+  const { res, failures } = await perform(request, call);
   if (!ALLOW_ERROR_STATUS) expect(res.status, 'status').toBeLessThan(400);
   expect(failures, 'failed script tests').toEqual([]);
 }

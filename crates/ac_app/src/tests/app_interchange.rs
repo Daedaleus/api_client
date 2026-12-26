@@ -682,6 +682,12 @@ async fn collections_export_as_playwright_tests_with_an_env_example() {
         collection_id: fixture.collection.clone(),
         environment: dev,
     });
+    for (name, source) in [("order", "test('a', () => {});"), ("broken", "test(")] {
+        fixture.store.add_flow(&fixture.root, name, source);
+    }
+    fixture.run(Command::OpenCollection {
+        path: "shop".into(),
+    });
     let export = |environment_id: Option<&str>| {
         fixture.app.execute(Command::ExportCollection {
             collection_id: fixture.collection.clone(),
@@ -703,7 +709,10 @@ async fn collections_export_as_playwright_tests_with_an_env_example() {
 API_TOKEN=
 "
     ));
-    assert_eq!(left_out.len(), 1);
+    assert!(spec.contains("test.describe(\"order\""));
+    assert_eq!(left_out.len(), 2);
+    assert_eq!(left_out[1].key, keys::EXPORT_FLOW);
+    assert_eq!(left_out[1].args["item"], "broken");
     assert_eq!(left_out[0].key, keys::EXPORT_SECRET_FROM_ENVIRONMENT);
     assert_eq!(left_out[0].args["variable"], "API_TOKEN");
 
@@ -722,7 +731,8 @@ API_TOKEN=
     let CommandAck::CollectionExported { left_out } = export(None).unwrap() else {
         panic!("expected an export");
     };
-    assert_eq!(left_out, []);
+    // Only the broken flow; without the environment there is no secret.
+    assert_eq!(left_out.len(), 1);
 
     let foreign = skipped_text(&Skipped {
         item: "Login".into(),

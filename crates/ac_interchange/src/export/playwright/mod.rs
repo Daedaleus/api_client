@@ -3,6 +3,8 @@
 //!
 //! - this file: [`to_playwright`], walking the tree and the file's frame.
 //! - `code`: the pieces of TypeScript – variables, scripts, auth, bodies.
+//! - `flows.ts`: copied into the file if there are flows; gives them `test`,
+//!   `step`, `send` and `dataFile`.
 //! - `runtime.ts`: copied into the file; sends a request the way the client
 //!   does (variables, path variables, auth, scripts with `req`, `res`,
 //!   `env`, `test` and `expect`).
@@ -27,6 +29,18 @@ use code::{Secrets, literal};
 
 /// The runtime part of every exported file.
 const RUNTIME: &str = include_str!("runtime.ts");
+
+/// The runtime part for flows, after [`RUNTIME`].
+const FLOW_RUNTIME: &str = include_str!("flows.ts");
+
+/// A flow to export: a test file over several requests.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Flow {
+    /// Its name.
+    pub name: String,
+    /// TypeScript.
+    pub source: String,
+}
 
 /// A collection as Playwright tests.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -79,17 +93,21 @@ impl Around<'_> {
     }
 }
 
-/// `collection` as Playwright tests, with the variables of `environment`.
+/// `collection` and its `flows` as Playwright tests, with the variables of
+/// `environment`.
 #[must_use]
 pub fn to_playwright(
     collection: &Collection,
     environment: Option<&Environment>,
+    flows: &[Flow],
 ) -> PlaywrightExport {
     let mut out = Writer {
         text: String::new(),
         secrets: Secrets::default(),
         left_out: Vec::new(),
         folders: 0,
+        requests: 0,
+        has_flows: !flows.is_empty(),
     };
     out.frame(collection, environment);
     out.check_auth(&collection.name, &collection.auth);
@@ -108,6 +126,10 @@ pub fn to_playwright(
         out.text,
         "const environment: Scope = {environment_scope};\n"
     );
+    if out.has_flows {
+        out.text.push_str(FLOW_RUNTIME.trim_start());
+        out.text.push('\n');
+    }
     let around = Around {
         collection,
         folders: Vec::new(),
@@ -124,6 +146,7 @@ pub fn to_playwright(
         1,
     );
     out.text.push_str("});\n");
+    out.flows(flows);
 
     let env_example = out.secrets.env_example(&collection.name);
     PlaywrightExport {
@@ -139,6 +162,10 @@ struct Writer {
     left_out: Vec<Skipped>,
     /// Folders written so far (for unique constant names).
     folders: usize,
+    /// Requests written so far (likewise).
+    requests: usize,
+    /// Whether requests have to be found by their path.
+    has_flows: bool,
 }
 
 impl Writer {
@@ -202,6 +229,8 @@ impl Writer {
     fn request(&mut self, request: &Request, around: &Around<'_>, scopes: &[&str], depth: usize) {
         let indent = "  ".repeat(depth);
         self.check_auth(&request.name, &request.auth);
+        self.requests += 1;
+        let constant = format!("request{}", self.requests);
         let own = self.scope(&request.name, &request.variables, &request.scripts);
         let effective = transport::effective(around.transport(request));
         let ignore_tls = !checks_certificates(around.certificate_checks(request));
@@ -219,10 +248,52 @@ impl Writer {
         ];
         let _ = writeln!(
             self.text,
-            "{indent}test({}, async ({{ request }}) => {{\n{indent}  await send(request, {{\n{indent}    {},\n{indent}  }});\n{indent}}});",
-            literal(&request.name),
-            call.join(&format!(",\n{indent}    ")),
+            "{indent}const {constant}: Call = {{\n{indent}  {},\n{indent}}};",
+            call.join(&format!(",\n{indent}  ")),
         );
+        if self.has_flows {
+            let folders = around.folders.iter().map(|folder| folder.name.as_str());
+            let path: Vec<_> = folders.chain([request.name.as_str()]).collect();
+            // Of several with the same path flows take the first.
+            let path = literal(&path.join("/"));
+            let _ = writeln!(self.text, "{indent}requests[{path}] ??= {constant};");
+        }
+        let _ = writeln!(
+            self.text,
+            "{indent}test({}, async ({{ request }}) => {{\n{indent}  await send(request, {constant});\n{indent}}});",
+            literal(&request.name),
+        );
+    }
+
+    /// The flows, each as a `describe` with its source as written.
+    fn flows(&mut self, flows: &[Flow]) {
+        if flows.is_empty() {
+            return;
+        }
+        self.text.push_str(
+            "\n// Only these: npx playwright test --grep Flows\n\
+             test.describe('Flows', () => {\n  \
+             // Tests of a flow build on each other, so they run in order.\n  \
+             test.describe.configure({ mode: 'default' });\n",
+        );
+        for flow in flows {
+            let _ = writeln!(
+                self.text,
+                "  test.describe({}, () => {{",
+                literal(&flow.name)
+            );
+            if let Some(code) = code::flow(&flow.source) {
+                let _ = writeln!(self.text, "    ({code})(flowApi);");
+            } else {
+                self.left_out.push(Skipped {
+                    item: flow.name.clone(),
+                    what: SkippedKind::Flow,
+                });
+                self.text.push_str(&code::commented(&flow.source));
+            }
+            self.text.push_str("  });\n");
+        }
+        self.text.push_str("});\n");
     }
 
     /// Variables and scripts of one place as a `Scope` literal.
