@@ -1568,7 +1568,11 @@ check(
   readFileSync(flowFile, 'utf8').includes('await send('),
   'new flow written with an example that sends a request',
 );
-const flowSource = `test('echoes', async () => {
+writeFileSync(path.join(collectionDir, 'flows', 'users.csv'), 'name\nAda\nBob\n');
+const flowSource = `test.each(dataFile('users.csv'))('greets $name', { retries: 1 }, (user) => {
+  expect(user.name).toHaveLength(3);
+});
+test('echoes', async () => {
   const res = await send(${JSON.stringify(`Products/${copyFile}`)});
   expect(res.status).toBe(200);
 });
@@ -1596,8 +1600,12 @@ check(
   'flow sent a request of the collection',
 );
 check(
-  flowResults.includes('expected 1 to be 2 (line 7)') && flowResults.includes('from the flow'),
+  flowResults.includes('expected 1 to be 2 (line 10)') && flowResults.includes('from the flow'),
   'failed flow test shown with its line and log',
+);
+check(
+  flowResults.includes('greets Ada') && flowResults.includes('greets Bob'),
+  'one test per row of a data file',
 );
 check(readFileSync(flowFile, 'utf8').includes('from the flow'), 'flow saved before it ran');
 await evaluate(

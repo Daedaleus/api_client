@@ -64,6 +64,9 @@ pub struct FlowsArgs {
     /// Only the flow of this name, e.g. `order` for `flows/order.flow.ts`.
     #[arg(long)]
     pub only: Option<String>,
+    /// Run a failing test again up to this often (0 to 10).
+    #[arg(long, default_value_t = 0, value_parser = clap::value_parser!(u32).range(0..=10))]
+    pub retries: u32,
     /// How to report.
     #[arg(long, value_enum, default_value_t = Format::Text)]
     pub format: Format,

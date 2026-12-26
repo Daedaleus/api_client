@@ -34,6 +34,14 @@ impl FlowHost for Host {
         })
     }
 
+    fn data_file(&self, name: &str) -> Result<Vec<FlowRow>, String> {
+        if name != "users.csv" {
+            return Err(format!("no file {name}"));
+        }
+        let row = |user: &str| vec![("user".into(), user.into()), ("age".into(), "7".into())];
+        Ok(vec![row("ada"), row("bob")])
+    }
+
     fn test_finished(&self, test: FlowTest) {
         self.tests.lock().unwrap().push(test);
     }
@@ -59,6 +67,7 @@ fn job(source: &str) -> FlowJob {
     FlowJob {
         source: source.into(),
         variables: vec![("user".into(), "alice".into())],
+        retries: 0,
         cancel: Arc::default(),
     }
 }
@@ -186,13 +195,84 @@ test('nested', () => { test('inner', () => {}); });")
     assert!(matches!(result, Err(ScriptError::Syntax { .. })));
 }
 
+#[tokio::test]
+async fn a_test_runs_for_every_row() {
+    let (host, result) = run("
+const users = dataFile('users.csv');
+test.each(users)('greets $user of $age, $nobody', (row) => {
+  expect(Object.keys(row)).toEqual(['user', 'age']);
+  expect(row.user).toBe('ada');
+});
+test.each([1, 'two'])('takes %s', () => {});
+test.each([{ a: { b: 1 } }, null])('no value', () => {});
+test.each([{ a: { b: 1 } }])('is $a', { retries: 1 }, () => {});")
+    .await;
+    assert_eq!(result, Ok(()));
+    let failed = "expected \"bob\" to be \"ada\" (line 5)".to_owned();
+    assert_eq!(
+        host.results(),
+        [
+            ("greets ada of 7, $nobody".into(), None),
+            ("greets bob of 7, $nobody".into(), Some(failed)),
+            ("takes 1".into(), None),
+            ("takes two".into(), None),
+            ("no value (1)".into(), None),
+            ("no value (2)".into(), None),
+            (r#"is {"b":1}"#.into(), None),
+        ]
+    );
+}
+
+#[tokio::test]
+async fn failing_tests_run_again_as_often_as_allowed() {
+    let source = "
+let count = 0;
+test('second time', { retries: 3 }, () => { count += 1; expect(count).toBe(2); });
+test('never', () => { throw new Error('no'); });
+test('not again', { retries: 0 }, () => { throw new Error('no'); });";
+    let host = Host::default();
+    let job = FlowJob {
+        retries: 1,
+        ..job(source)
+    };
+    assert_eq!(run_with(&host, job, LIMITS).await, Ok(()));
+    let tests = host.tests.lock().unwrap();
+    assert_eq!(tests[0].failure, None);
+    assert_eq!(tests[0].retried, ["expected 1 to be 2 (line 3)"]);
+    assert_eq!(tests[1].failure.as_deref(), Some("no (line 4)"));
+    assert_eq!(tests[1].retried, ["no (line 4)"]);
+    assert_eq!(tests[2].retried, [] as [String; 0]);
+}
+
+#[tokio::test]
+async fn wrong_rows_and_options_are_reported() {
+    for (source, message) in [
+        ("test.each([])('a', () => {});", "got no rows"),
+        (
+            "test.each({} as any)('a', () => {});",
+            "needs a list of rows",
+        ),
+        ("test.each([1])('a', 1 as any);", "needs a function"),
+        ("dataFile('other.csv');", "no file other.csv (line 1)"),
+        ("test('a', { retries: 11 }, () => {});", "from 0 to 10"),
+        (
+            "test('a', { retry: 1 } as any, () => {});",
+            "no option \"retry\"",
+        ),
+    ] {
+        let (_, result) = run(source).await;
+        let error = result.unwrap_err().to_string();
+        assert!(error.contains(message), "{error}");
+    }
+}
+
 /// Neither the request of a script nor Postman's `pm` exist in flows, and
 /// the host's functions are out of reach.
 #[tokio::test]
 async fn a_flow_reaches_only_its_api() {
     let (host, result) = run("
 test('globals', () => {
-  for (const name of ['req', 'res', 'pm', 'bru', '__send', '__finished', '__shared', 'fetch']) {
+  for (const name of ['req', 'res', 'pm', 'bru', '__send', '__finished', '__shared', '__flow', '__dataFile', 'fetch']) {
     expect(typeof (globalThis as any)[name]).toBe('undefined');
   }
 });")

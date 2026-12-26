@@ -31,6 +31,7 @@ fn plan(environment: Option<&str>) -> FlowPlan {
     FlowPlan {
         environment: environment.map(Into::into),
         only: None,
+        retries: 0,
     }
 }
 
@@ -173,6 +174,49 @@ async fn a_failing_script_of_a_request_is_an_error_in_the_flow() {
         fixture.scripts.replies(),
         [Err("\"Health\" failed: script_post_response (boom)".into())]
     );
+}
+
+#[tokio::test]
+async fn data_files_are_read_only_next_to_the_flow() {
+    let names = [
+        "users.csv",
+        "../users.csv",
+        "a/users.csv",
+        "C:users.csv",
+        "..",
+        "",
+        "users.txt",
+    ];
+    let steps = names.map(|name| FakeFlowStep::DataFile(name.into()));
+    let retried = FakeFlowStep::Finish(FlowTest {
+        retried: vec!["first".into()],
+        ..FlowTest::default()
+    });
+    let scripts =
+        FakeScriptRunner::new().flow(steps.into_iter().chain([retried]).collect(), Ok(()));
+    let fixture = fixture(FakeHttpSender::new(), scripts);
+    let folder = fixture.root.join("flows");
+    fixture
+        .store
+        .add_file(folder.join("users.csv"), "name,age\nAda,36\n");
+    let plan = FlowPlan {
+        retries: 2,
+        ..plan(None)
+    };
+    let report = fixture.app.run_flows(&fixture.collection, &plan).await;
+    assert_eq!(report.unwrap().flows[0].tests[0].retried, ["first"]);
+    assert_eq!(fixture.scripts.flow_jobs()[0].retries, 2);
+
+    let data = fixture.scripts.data();
+    assert_eq!(
+        data[0],
+        Ok(vec![vec![pair("name", "Ada"), pair("age", "36")]])
+    );
+    for refused in &data[1..6] {
+        let message = refused.as_ref().unwrap_err();
+        assert!(message.contains("is not the name of a file"), "{message}");
+    }
+    assert!(data[6].as_ref().unwrap_err().starts_with("\"users.txt\": "));
 }
 
 /// What one flow sets, scripts and the next flow see.

@@ -19,8 +19,31 @@ interface SendOverrides {
  */
 declare function send(path: string, overrides?: SendOverrides): Promise<ScriptResponse>;
 
+interface TestOptions {
+  /** How often to run the test again if it fails (0 to 10). The last attempt decides. */
+  retries?: number;
+}
+
+interface Test {
+  /**
+   * A test of the flow. Tests run one after another in the order of the file;
+   * a failing one does not stop the next.
+   */
+  (name: string, run: () => unknown): void;
+  (name: string, options: TestOptions, run: () => unknown): void;
+  /**
+   * One test per row: `test.each(rows)('creates $name', async (row) => { … })`.
+   * In the name, `$column` stands for a value of the row and `%s` for the row.
+   */
+  each<Row>(rows: readonly Row[]): {
+    (name: string, run: (row: Row) => unknown): void;
+    (name: string, options: TestOptions, run: (row: Row) => unknown): void;
+  };
+}
+declare const test: Test;
+
 /**
- * A test of the flow. Tests run one after another in the order of the file;
- * a failing one does not stop the next.
+ * The rows of a CSV or JSON file next to the flow, e.g. `"users.csv"`. The
+ * first line of a CSV file names the columns. All values are text.
  */
-declare function test(name: string, run: () => unknown): void;
+declare function dataFile(name: string): Record<string, string>[];

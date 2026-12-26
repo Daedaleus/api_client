@@ -152,6 +152,13 @@ test('creates and deletes an order', async () => {
 });
 ```
 
+```ts
+test.each(dataFile('users.csv'))('signs in $name', { retries: 1 }, async (user) => {
+  const login = await send('Auth/Login', { variables: { user: user.name } });
+  expect(login.status).toBe(200);
+});
+```
+
 - `test(name, run)` adds a test. The tests of a file run one after another; a
   failing one does not stop the next. A flow needs at least one.
 - `send(path, overrides?)` sends a saved request of the collection and returns
@@ -161,6 +168,14 @@ test('creates and deletes an order', async () => {
 - `overrides` change the request for this sending only: `variables` (stronger
   than all others), `headers` (replace those of the same name) and `body`
   (text, or a value sent as JSON).
+- `test.each(rows)(name, run)` adds one test per row and passes the row to
+  `run`. In the name, `$column` stands for a value of the row and `%s` for the
+  whole row.
+- `dataFile(name)` reads the rows of a CSV or JSON file from the `flows` folder,
+  in the same format as the [runner's data files](cli.md). Paths to other
+  folders are refused. All values are text.
+- `test(name, { retries: 2 }, run)` runs a failing test again, up to 10 times;
+  the last attempt decides. Variables set by a failed attempt stay set.
 - An error status such as 404 is a normal response – check it with `expect`.
   `send` throws if the request does not exist, cannot be sent, or one of its
   scripts fails.

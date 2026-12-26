@@ -10,7 +10,7 @@ use ac_secrets::KeyConfig;
 
 use crate::args::{FlowsArgs, Format};
 use crate::report::{FAILED, NO_STATUS, PASSED, escape, heading, millis, tests_summary};
-use crate::texts::Texts;
+use crate::texts::{Texts, keys};
 use crate::{Outcome, Session};
 
 /// Runs the flows as `args` says and writes the report to `out`, errors to
@@ -28,6 +28,7 @@ pub fn run_flows(
     let plan = FlowPlan {
         environment: args.env.clone(),
         only: args.only.clone(),
+        retries: args.retries,
     };
     let running = session.app.run_flows(&session.collection.id, &plan);
     let report = match session.runtime.block_on(running) {
@@ -73,6 +74,9 @@ fn text(report: &FlowReport, collection: &str, environment: Option<&str>, texts:
 fn write_test(out: &mut String, test: &FlowTestResult, texts: &Texts) {
     let mark = mark(test.passed());
     let _ = write!(out, "  {mark} {}  ({} ms)", test.name, test.elapsed_ms);
+    if !test.retried.is_empty() {
+        let _ = write!(out, "  – {}", retried(test, texts));
+    }
     let Some(failure) = &test.failure else {
         out.push('\n');
         return;
@@ -96,6 +100,11 @@ fn write_test(out: &mut String, test: &FlowTestResult, texts: &Texts) {
     for line in &test.logs {
         let _ = writeln!(out, "      > {line}");
     }
+}
+
+fn retried(test: &FlowTestResult, texts: &Texts) -> String {
+    let count = test.retried.len().to_string();
+    texts.get(keys::FLOW_RETRIED, &[("count", &count)])
 }
 
 /// The report as JSON, each flow and test with `passed`.

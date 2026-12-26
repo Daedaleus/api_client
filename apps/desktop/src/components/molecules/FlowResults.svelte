@@ -29,7 +29,15 @@
               {@render mark(test.failure === null)}
               {test.name}
               <span class="flow-results__muted">{test.elapsedMs} ms</span>
+              {#if test.retried.length > 0}
+                <span class="flow-results__retried">
+                  {i18n.t('flows.retried', { count: String(test.retried.length) })}
+                </span>
+              {/if}
             </summary>
+            {#each test.retried as failure, attempt (attempt)}
+              <p class="flow-results__muted">{failure}</p>
+            {/each}
             {#if test.failure !== null}
               <p class="flow-results__failure">{test.failure}</p>
             {/if}
@@ -91,6 +99,10 @@
   .flow-results__failure {
     margin: var(--space-xs) 0;
     overflow-wrap: anywhere;
+  }
+
+  .flow-results__retried {
+    color: var(--color-warning);
   }
 
   .flow-results__muted {

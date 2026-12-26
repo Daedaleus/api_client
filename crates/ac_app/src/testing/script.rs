@@ -5,8 +5,8 @@ use std::sync::Mutex;
 
 use super::lock;
 use crate::ports::{
-    FlowHost, FlowJob, FlowReply, FlowSend, FlowTest, ScriptError, ScriptJob, ScriptOutcome,
-    ScriptRunner,
+    FlowHost, FlowJob, FlowReply, FlowRow, FlowSend, FlowTest, ScriptError, ScriptJob,
+    ScriptOutcome, ScriptRunner,
 };
 
 /// A [`ScriptRunner`] that answers with queued results and records the jobs.
@@ -18,6 +18,7 @@ pub struct FakeScriptRunner {
     flows: Mutex<VecDeque<FakeFlow>>,
     flow_jobs: Mutex<Vec<FlowJob>>,
     replies: Mutex<Vec<Result<FlowReply, String>>>,
+    data: Mutex<Vec<Result<Vec<FlowRow>, String>>>,
 }
 
 /// What a flow does when the fake runs it.
@@ -34,6 +35,8 @@ pub struct FakeFlow {
 pub enum FakeFlowStep {
     /// Sends a request.
     Send(FlowSend),
+    /// Reads a data file.
+    DataFile(String),
     /// Finishes a test.
     Finish(FlowTest),
 }
@@ -63,6 +66,12 @@ impl FakeScriptRunner {
     #[must_use]
     pub fn flow_jobs(&self) -> Vec<FlowJob> {
         lock(&self.flow_jobs).clone()
+    }
+
+    /// What the flows read from data files, in order.
+    #[must_use]
+    pub fn data(&self) -> Vec<Result<Vec<FlowRow>, String>> {
+        lock(&self.data).clone()
     }
 
     /// What the flows got back for their requests, in order.
@@ -103,6 +112,10 @@ impl ScriptRunner for FakeScriptRunner {
                 FakeFlowStep::Send(send) => {
                     let reply = host.send(send).await;
                     lock(&self.replies).push(reply);
+                }
+                FakeFlowStep::DataFile(name) => {
+                    let rows = host.data_file(&name);
+                    lock(&self.data).push(rows);
                 }
                 FakeFlowStep::Finish(test) => host.test_finished(test),
             }
