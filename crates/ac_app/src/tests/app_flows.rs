@@ -269,3 +269,58 @@ fn a_body_replaces_the_saved_one() {
     assert_eq!(outgoing.headers[0].value, "new");
     assert_eq!(technical(&UserText::new("error.timeout")), "timeout");
 }
+
+#[tokio::test]
+async fn a_run_in_the_app_reports_each_flow_and_its_end() {
+    let scripts = FakeScriptRunner::new().flow(vec![finish("a", None)], Ok(()));
+    let fixture = fixture(FakeHttpSender::new(), scripts);
+    fixture.store.add_flow(&fixture.root, "second", "");
+    let mut events = fixture.app.subscribe();
+    let ack = fixture.run(crate::Command::StartFlowRun {
+        collection_id: fixture.collection.clone(),
+        environment_id: Some(fixture.dev.clone()),
+        name: None,
+    });
+    let CommandAck::CollectionRunStarted {
+        collection_run_id: id,
+        total: 2,
+    } = ack
+    else {
+        panic!("expected a run of two flows, got {ack:?}");
+    };
+    for name in ["order", "second"] {
+        let event = events.recv().await.unwrap();
+        assert!(
+            matches!(&event, AppEvent::FlowFinished { collection_run_id, result }
+                if *collection_run_id == id && result.name == name && result.passed()),
+            "{event:?}"
+        );
+    }
+    assert_eq!(
+        events.recv().await.unwrap(),
+        AppEvent::CollectionRunFinished {
+            collection_run_id: id,
+            stopped: None
+        }
+    );
+    // Cancelled before the first flow could start.
+    let ack = fixture.run(crate::Command::StartFlowRun {
+        collection_id: fixture.collection.clone(),
+        environment_id: None,
+        name: Some("second".into()),
+    });
+    let CommandAck::CollectionRunStarted {
+        collection_run_id, ..
+    } = ack
+    else {
+        panic!("expected a run, got {ack:?}");
+    };
+    fixture.run(crate::Command::CancelCollectionRun { collection_run_id });
+    assert_eq!(
+        events.recv().await.unwrap(),
+        AppEvent::CollectionRunFinished {
+            collection_run_id,
+            stopped: Some(RunStop::Cancelled)
+        }
+    );
+}

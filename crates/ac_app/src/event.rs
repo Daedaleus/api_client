@@ -6,7 +6,7 @@ use serde::Serialize;
 
 use crate::command::{CollectionRunId, RunId};
 use crate::text::UserText;
-use crate::view::{RunOutcomeView, RunResult, RunStop};
+use crate::view::{FlowResult, RunOutcomeView, RunResult, RunStop};
 
 /// Something happened that a UI may want to show.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -37,7 +37,14 @@ pub enum AppEvent {
         /// The response as a tab shows it.
         outcome: RunOutcomeView,
     },
-    /// A collection run ended.
+    /// A flow of a run is done.
+    FlowFinished {
+        /// The run from [`crate::CommandAck::CollectionRunStarted`].
+        collection_run_id: CollectionRunId,
+        /// Its tests.
+        result: FlowResult,
+    },
+    /// A run of a collection or of flows ended.
     CollectionRunFinished {
         /// The run from [`crate::CommandAck::CollectionRunStarted`].
         collection_run_id: CollectionRunId,

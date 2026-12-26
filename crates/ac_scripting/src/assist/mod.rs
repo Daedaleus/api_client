@@ -24,13 +24,13 @@ use std::time::{Duration, Instant};
 
 use ac_app::ports::{
     AssistError, CompletionKind, ScriptAssist, ScriptCheck, ScriptCompletion, ScriptDiagnostic,
-    Severity,
+    ScriptKind, Severity,
 };
 use rquickjs::{Context, Function, Object, Runtime, Value};
 use serde::Deserialize;
 use tokio::sync::oneshot;
 
-use crate::API_DECLARATIONS;
+use crate::{API_DECLARATIONS, FLOW_DECLARATIONS};
 
 /// The service set-up, see `service.js`.
 const SERVICE: &str = include_str!("service.js");
@@ -69,10 +69,12 @@ enum Job {
     /// Start the service, nothing else.
     Start,
     Check(
+        ScriptKind,
         String,
         oneshot::Sender<Result<Vec<ScriptDiagnostic>, AssistError>>,
     ),
     Complete(
+        ScriptKind,
         String,
         usize,
         oneshot::Sender<Result<Vec<ScriptCompletion>, AssistError>>,
@@ -136,25 +138,34 @@ impl TsAssist {
 }
 
 impl ScriptAssist for TsAssist {
-    async fn check(&self, source: String) -> Result<ScriptCheck, AssistError> {
+    async fn check(&self, kind: ScriptKind, source: String) -> Result<ScriptCheck, AssistError> {
         if !self.is_started() {
             self.warm_up();
             return Ok(ScriptCheck::syntax_only(syntax::diagnostics(&source)));
         }
         let (answer, receiver) = oneshot::channel();
-        self.send(Job::Check(source, answer));
+        self.send(Job::Check(kind, source, answer));
         let diagnostics = receiver.await.unwrap_or_else(|_| Err(stopped()))?;
         Ok(ScriptCheck::complete(diagnostics))
     }
 
     async fn complete(
         &self,
+        kind: ScriptKind,
         source: String,
         offset: usize,
     ) -> Result<Vec<ScriptCompletion>, AssistError> {
         let (answer, receiver) = oneshot::channel();
-        self.send(Job::Complete(source, offset, answer));
+        self.send(Job::Complete(kind, source, offset, answer));
         receiver.await.unwrap_or_else(|_| Err(stopped()))
+    }
+}
+
+/// The file with the API of a kind of script (see `service.js`).
+fn api_file(kind: ScriptKind) -> &'static str {
+    match kind {
+        ScriptKind::Request => "/api.d.ts",
+        ScriptKind::Flow => "/flow-api.d.ts",
     }
 }
 
@@ -175,16 +186,16 @@ fn serve(jobs: &mpsc::Receiver<Job>, load: Loader, state: &AtomicU8) {
         });
         match (job, started) {
             (Job::Start, _) => {}
-            (Job::Check(source, answer), Ok(service)) => {
-                let _ = answer.send(service.check(&source));
+            (Job::Check(kind, source, answer), Ok(service)) => {
+                let _ = answer.send(service.check(kind, &source));
             }
-            (Job::Complete(source, offset, answer), Ok(service)) => {
-                let _ = answer.send(service.complete(&source, offset));
+            (Job::Complete(kind, source, offset, answer), Ok(service)) => {
+                let _ = answer.send(service.complete(kind, &source, offset));
             }
-            (Job::Check(_, answer), Err(error)) => {
+            (Job::Check(_, _, answer), Err(error)) => {
                 let _ = answer.send(Err(error.clone()));
             }
-            (Job::Complete(_, _, answer), Err(error)) => {
+            (Job::Complete(_, _, _, answer), Err(error)) => {
                 let _ = answer.send(Err(error.clone()));
             }
         }
@@ -232,9 +243,12 @@ impl Service {
             };
             ctx.eval::<Value, _>(files.compiler).map_err(thrown)?;
             let declarations = Object::new(ctx.clone()).map_err(thrown)?;
-            declarations
-                .set("/api.d.ts", API_DECLARATIONS)
-                .map_err(thrown)?;
+            for (kind, text) in [
+                (ScriptKind::Request, API_DECLARATIONS),
+                (ScriptKind::Flow, FLOW_DECLARATIONS),
+            ] {
+                declarations.set(api_file(kind), text).map_err(thrown)?;
+            }
             for (name, text) in files.libraries {
                 declarations.set(format!("/{name}"), text).map_err(thrown)?;
             }
@@ -253,6 +267,7 @@ impl Service {
     fn call<T: for<'de> Deserialize<'de>>(
         &self,
         function: &str,
+        kind: ScriptKind,
         source: &str,
         offset: Option<usize>,
     ) -> Result<T, AssistError> {
@@ -260,17 +275,18 @@ impl Service {
             Instant::now() + ANSWER_LIMIT;
         let text = self.context.with(|ctx| -> rquickjs::Result<String> {
             let call: Function = ctx.globals().get(function)?;
+            let api = api_file(kind);
             match offset {
-                Some(offset) => call.call((source, offset)),
-                None => call.call((source,)),
+                Some(offset) => call.call((api, source, offset)),
+                None => call.call((api, source)),
             }
         });
         let text = text.map_err(|error| AssistError(error.to_string()))?;
         serde_json::from_str(&text).map_err(|error| AssistError(error.to_string()))
     }
 
-    fn check(&self, source: &str) -> Result<Vec<ScriptDiagnostic>, AssistError> {
-        let raw: Vec<RawDiagnostic> = self.call("__check", source, None)?;
+    fn check(&self, kind: ScriptKind, source: &str) -> Result<Vec<ScriptDiagnostic>, AssistError> {
+        let raw: Vec<RawDiagnostic> = self.call("__check", kind, source, None)?;
         Ok(raw
             .into_iter()
             .map(|diagnostic| ScriptDiagnostic {
@@ -286,8 +302,13 @@ impl Service {
             .collect())
     }
 
-    fn complete(&self, source: &str, offset: usize) -> Result<Vec<ScriptCompletion>, AssistError> {
-        let raw: Vec<RawCompletion> = self.call("__complete", source, Some(offset))?;
+    fn complete(
+        &self,
+        kind: ScriptKind,
+        source: &str,
+        offset: usize,
+    ) -> Result<Vec<ScriptCompletion>, AssistError> {
+        let raw: Vec<RawCompletion> = self.call("__complete", kind, source, Some(offset))?;
         Ok(raw
             .into_iter()
             .map(|completion| ScriptCompletion {

@@ -47,6 +47,7 @@ export function shop(): CollectionView {
     transport: { redirects: 'inherit', timeoutSeconds: null, cookies: 'inherit' },
     scripts: { preRequest: '', postResponse: '' },
     docs: '',
+    flows: [],
     environments: [
       {
         id: 'e1',

@@ -1,8 +1,8 @@
 // The TypeScript language service for the script editor (ADR S2), set up
 // once per app in its own QuickJS runtime. `typescript.js` has defined the
 // global `ts`; the host passes the declaration files in `__files` (name →
-// text) and calls `__check(source)` and `__complete(source, offset)`, both
-// returning JSON. Offsets are JavaScript string offsets.
+// text) and calls `__check(api, source)` and `__complete(api, source, offset)`,
+// both returning JSON; `api` names the declarations the script sees. Offsets are JavaScript string offsets.
 (() => {
   // QuickJS has no Intl; the service sorts completions with Intl.Collator.
   // A plain comparison is enough for API names.
@@ -16,11 +16,12 @@
   const files = globalThis.__files;
   delete globalThis.__files;
   const SCRIPT = '/script.ts';
+  let api = '/api.d.ts';
   let script = '';
   let version = 0;
 
   // A module (so top-level `await` is fine, as at run time) that sees the
-  // script API from `/api.d.ts` and the ES2024 library – no DOM, so `fetch`
+  // script API from `api` and the ES2024 library – no DOM, so `fetch`
   // and friends are unknown, as when the script runs.
   const options = {
     target: ts.ScriptTarget.ES2022,
@@ -33,7 +34,7 @@
   };
   const read = (name) => (name === SCRIPT ? script : files[name]);
   const host = {
-    getScriptFileNames: () => ['/api.d.ts', SCRIPT],
+    getScriptFileNames: () => [api, SCRIPT],
     getScriptVersion: (name) => (name === SCRIPT ? String(version) : '1'),
     getScriptSnapshot: (name) => {
       const text = read(name);
@@ -48,7 +49,8 @@
   };
   const service = ts.createLanguageService(host, ts.createDocumentRegistry());
 
-  const update = (source) => {
+  const update = (declarations, source) => {
+    api = declarations;
     if (source !== script) {
       script = source;
       version += 1;
@@ -61,8 +63,8 @@
         ? 'warning'
         : 'hint';
 
-  globalThis.__check = (source) => {
-    update(source);
+  globalThis.__check = (declarations, source) => {
+    update(declarations, source);
     const found = [
       ...service.getSyntacticDiagnostics(SCRIPT),
       ...service.getSemanticDiagnostics(SCRIPT),
@@ -102,8 +104,8 @@
   /** More would only be scrolled past. */
   const MAX_COMPLETIONS = 300;
 
-  globalThis.__complete = (source, offset) => {
-    update(source);
+  globalThis.__complete = (declarations, source, offset) => {
+    update(declarations, source);
     const result = service.getCompletionsAtPosition(SCRIPT, offset, {});
     const entries = [...(result?.entries ?? [])].sort(
       (a, b) => a.sortText.localeCompare(b.sortText) || a.name.localeCompare(b.name),
@@ -116,5 +118,5 @@
   };
 
   // Parses the library files now, so the first check is quick.
-  globalThis.__check('');
+  globalThis.__check(api, '');
 })();

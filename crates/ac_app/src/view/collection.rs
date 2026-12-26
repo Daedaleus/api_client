@@ -27,6 +27,8 @@ pub struct CollectionView {
     pub items: Vec<TreeItemView>,
     /// Environments, sorted by name.
     pub environments: Vec<EnvironmentDraft>,
+    /// Names of its flows, sorted.
+    pub flows: Vec<String>,
     /// Variables for every request of the collection.
     pub variables: Vec<VariableDraft>,
     /// Authentication for its requests.
@@ -118,6 +120,7 @@ impl CollectionView {
                     EnvironmentDraft::from_environment(environment, read_only)
                 })
                 .collect(),
+            flows: opened.flows.iter().map(|flow| flow.name.clone()).collect(),
             variables: VariableDraft::list(&collection.variables),
             auth: AuthDraft::from_auth(&collection.auth),
             certificate_check: CertificateCheckView::from_check(collection.certificate_check),

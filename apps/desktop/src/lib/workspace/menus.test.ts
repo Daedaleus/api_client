@@ -28,6 +28,7 @@ function workspace() {
     saveCollectionAs: vi.fn(),
     exportCollection: vi.fn(),
     openRunner: vi.fn(),
+    openFlows: vi.fn(),
   };
 }
 
@@ -80,6 +81,7 @@ describe('sidebar menus', () => {
       'new-request',
       'new-folder',
       'run',
+      'flows',
       'settings',
       'cookies',
       'export-postman',
@@ -87,6 +89,7 @@ describe('sidebar menus', () => {
       'close',
     ]);
     expect(fake.openRunner).toHaveBeenCalledWith('c1', 'c1', 'Shop');
+    expect(fake.openFlows).toHaveBeenCalledWith('c1', 'Shop');
     expect(fake.newRequest).toHaveBeenCalledWith('c1', 'c1');
     expect(fake.newFolder).toHaveBeenCalledWith('c1', 'c1');
     expect(fake.defaults.open).toHaveBeenCalledWith('c1', 'c1');

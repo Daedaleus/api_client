@@ -5,6 +5,7 @@ use crate::ports::{
 use crate::test_support::Fixture;
 use crate::testing::FakeScriptAssist;
 use crate::text::keys;
+use crate::view::ScriptKindView;
 use crate::view::{CompletionKindView, SeverityView};
 
 #[tokio::test]
@@ -25,6 +26,7 @@ async fn checks_and_completions_pass_through_as_views() {
     let AssistResult::Diagnostics { items, partial } = fixture
         .app
         .assist(AssistRequest::Check {
+            kind: ScriptKindView::Flow,
             source: "req.methd".into(),
         })
         .await
@@ -39,6 +41,7 @@ async fn checks_and_completions_pass_through_as_views() {
     let AssistResult::Completions { items } = fixture
         .app
         .assist(AssistRequest::Complete {
+            kind: ScriptKindView::Flow,
             source: "req.".into(),
             offset: 4,
         })
@@ -49,6 +52,7 @@ async fn checks_and_completions_pass_through_as_views() {
     };
     assert_eq!(items[0].label, "setHeader");
     assert_eq!(items[0].kind, CompletionKindView::Function);
+    assert_eq!(fixture.assist.kinds(), [crate::ports::ScriptKind::Flow; 2]);
     assert_eq!(
         fixture.assist.asked(),
         [("req.methd".to_owned(), None), ("req.".to_owned(), Some(4))]
@@ -63,6 +67,7 @@ async fn a_checker_that_cannot_answer_says_why() {
     let error = fixture
         .app
         .assist(AssistRequest::Check {
+            kind: ScriptKindView::Flow,
             source: String::new(),
         })
         .await
@@ -74,10 +79,20 @@ async fn a_checker_that_cannot_answer_says_why() {
     // Without a checker nothing is wrong and nothing suggested.
     let none = crate::ports::NoAssist;
     assert_eq!(
-        none.check(String::new()).await.unwrap().diagnostics.len(),
+        none.check(crate::ports::ScriptKind::Request, String::new())
+            .await
+            .unwrap()
+            .diagnostics
+            .len(),
         0
     );
-    assert_eq!(none.complete(String::new(), 0).await.unwrap().len(), 0);
+    assert_eq!(
+        none.complete(crate::ports::ScriptKind::Request, String::new(), 0)
+            .await
+            .unwrap()
+            .len(),
+        0
+    );
 }
 
 #[tokio::test]
@@ -93,6 +108,7 @@ async fn a_starting_checker_answers_with_syntax_errors_only() {
     let result = fixture
         .app
         .assist(AssistRequest::Check {
+            kind: ScriptKindView::Flow,
             source: "const = ;".into(),
         })
         .await

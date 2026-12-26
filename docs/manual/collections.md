@@ -71,6 +71,23 @@ time, tests passed).
 tab with its response. The same runs work in CI with the
 [command line runner](../cli.md).
 
+## Flows: tests over several requests
+
+*Flows …* in the menu of a collection opens its flows. A flow is a small
+TypeScript file that sends several requests of the collection and checks the
+responses, e.g. sign in, create an order, delete it again
+([what flows can do](../scripting.md#flows)).
+
+- **New flow …** creates one with an example that sends the first request.
+  The editor marks mistakes and suggests names while you type.
+- **Run flow** and **Run all** save first, then run with the chosen
+  environment. Every test is listed with its time; open one to see the
+  requests it sent and what it logged. Failed tests are open already.
+- **Delete** moves the file to the trash.
+
+Flows are files in the collection's `flows` folder, so they go into git with
+it. They also run in CI with the [command line runner](../cli.md#flows).
+
 ## What folders and the collection pass on
 
 *Collection variables & auth* (collection menu) and *Folder variables &

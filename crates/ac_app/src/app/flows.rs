@@ -3,13 +3,15 @@
 //! editor would send it, with its scripts; what those set with `env.set`
 //! the flow sees, and the other way round.
 
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use super::App;
 use super::runner::{outcome_of, outgoing_of, request_at};
 use super::script_runs::script_response;
+use crate::command::{CollectionRunId, CommandAck};
 use crate::error::AppError;
+use crate::event::AppEvent;
 use crate::ports::{
     BrowserLogin, CollectionStore, FlowFile, FlowHost, FlowJob, FlowOverrides, FlowReply, FlowSend,
     FlowTest, HistoryStore, HttpSender, ScriptAssist, ScriptRunner, SecretVault, SettingsStore,
@@ -17,7 +19,7 @@ use crate::ports::{
 use crate::text::UserText;
 use crate::view::{
     BodyDraft, FlowReport, FlowRequestResult, FlowResult, FlowTestResult, HeaderDraft,
-    OutgoingRequest, SendContext,
+    OutgoingRequest, RunStop, SendContext,
 };
 
 /// Which flows to run, and with what.
@@ -57,23 +59,66 @@ where
             request_id: None,
             environment_id: super::runner::environment_id(&opened, plan.environment.as_deref())?,
         };
-        let mut flows = opened.flows;
-        if let Some(only) = &plan.only {
-            flows.retain(|flow| flow.name == *only);
-        }
-        if flows.is_empty() {
-            return Err(AppError::NoFlow(plan.only.clone()));
-        }
         let mut report = FlowReport::default();
-        for flow in flows {
-            report.flows.push(self.run_flow(&flow, &context).await);
+        for flow in chosen(opened.flows, plan.only.as_deref())? {
+            let result = self.run_flow(&flow, &context, &Arc::default()).await;
+            report.flows.push(result);
         }
         Ok(report)
     }
 
-    async fn run_flow(&self, flow: &FlowFile, context: &SendContext) -> FlowResult {
+    /// Starts flows in the background; it can be cancelled like the run of a
+    /// collection (see `collection_runs`).
+    pub(super) fn start_flow_run(
+        &self,
+        collection_id: &str,
+        environment_id: Option<String>,
+        only: Option<&str>,
+    ) -> Result<CommandAck, AppError> {
+        let flows = chosen(self.current(collection_id)?.flows, only)?;
+        let context = SendContext {
+            collection_id: collection_id.to_owned(),
+            request_id: None,
+            environment_id,
+        };
+        let total = u32::try_from(flows.len()).unwrap_or(u32::MAX);
+        let id = CollectionRunId(self.inner.next_run.fetch_add(1, Ordering::Relaxed));
+        let cancel = Arc::new(AtomicBool::new(false));
+        self.collection_runs().insert(id, Arc::clone(&cancel));
+        let app = self.clone();
+        self.inner.runtime.spawn(async move {
+            for flow in flows {
+                if cancel.load(Ordering::Relaxed) {
+                    break;
+                }
+                let result = app.run_flow(&flow, &context, &cancel).await;
+                // Nobody listening is fine: then nobody wants it.
+                let _ = app.inner.events.send(AppEvent::FlowFinished {
+                    collection_run_id: id,
+                    result,
+                });
+            }
+            app.collection_runs().remove(&id);
+            let cancelled = cancel.load(Ordering::Relaxed);
+            let _ = app.inner.events.send(AppEvent::CollectionRunFinished {
+                collection_run_id: id,
+                stopped: cancelled.then_some(RunStop::Cancelled),
+            });
+        });
+        Ok(CommandAck::CollectionRunStarted {
+            collection_run_id: id,
+            total,
+        })
+    }
+
+    async fn run_flow(
+        &self,
+        flow: &FlowFile,
+        context: &SendContext,
+        cancel: &Arc<AtomicBool>,
+    ) -> FlowResult {
         let done = Arc::new(Mutex::new(Done::default()));
-        let error = match self.flow_job(flow, context) {
+        let error = match self.flow_job(flow, context, cancel) {
             Err(error) => Some(error.user_text()),
             Ok(job) => {
                 let host = Host {
@@ -93,13 +138,29 @@ where
         }
     }
 
-    fn flow_job(&self, flow: &FlowFile, context: &SendContext) -> Result<FlowJob, AppError> {
+    fn flow_job(
+        &self,
+        flow: &FlowFile,
+        context: &SendContext,
+        cancel: &Arc<AtomicBool>,
+    ) -> Result<FlowJob, AppError> {
         Ok(FlowJob {
             source: self.inner.store.read_text(&flow.path)?,
             variables: self.script_variables(&without_request(context))?,
-            cancel: Arc::new(AtomicBool::new(false)),
+            cancel: Arc::clone(cancel),
         })
     }
+}
+
+/// All `flows`, or the one called `only`; an error if there is none.
+fn chosen(mut flows: Vec<FlowFile>, only: Option<&str>) -> Result<Vec<FlowFile>, AppError> {
+    if let Some(only) = only {
+        flows.retain(|flow| flow.name == only);
+    }
+    if flows.is_empty() {
+        return Err(AppError::NoFlow(only.map(ToOwned::to_owned)));
+    }
+    Ok(flows)
 }
 
 /// What a flow has done so far.

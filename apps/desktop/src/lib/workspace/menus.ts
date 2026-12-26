@@ -50,6 +50,7 @@ export function collectionMenu(workspace: Workspace, collection: CollectionView)
     entry('new-request', i18n.t('collection.new_request'), () => workspace.newRequest(id, id)),
     entry('new-folder', i18n.t('collection.new_folder'), () => workspace.newFolder(id, id)),
     entry('run', i18n.t('collection.run'), () => workspace.openRunner(id, id, collection.name)),
+    entry('flows', i18n.t('collection.flows'), () => workspace.openFlows(id, collection.name)),
     entry('settings', i18n.t('collection.variables'), () => workspace.defaults.open(id, id)),
     entry('cookies', i18n.t('collection.cookies'), () =>
       workspace.cookies.open(id, collection.name),

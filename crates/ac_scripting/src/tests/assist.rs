@@ -16,7 +16,7 @@ static ASSIST: LazyLock<TsAssist> = LazyLock::new(|| {
 /// A full check of `source` (waits until the service has started).
 async fn full_check(assist: &TsAssist, source: &str) -> Result<ScriptCheck, AssistError> {
     loop {
-        let check = assist.check(source.into()).await?;
+        let check = assist.check(ScriptKind::Request, source.into()).await?;
         if !check.partial {
             return Ok(check);
         }
@@ -37,7 +37,7 @@ async fn messages(source: &str) -> Vec<(String, usize, usize)> {
 async fn labels(source: &str) -> Vec<String> {
     let offset = source.find('|').unwrap();
     ASSIST
-        .complete(source.replace('|', ""), offset)
+        .complete(ScriptKind::Request, source.replace('|', ""), offset)
         .await
         .unwrap()
         .into_iter()
@@ -108,13 +108,19 @@ async fn completions_offer_the_api_and_what_types_say() {
         "{matchers:?}"
     );
 
-    let kinds = ASSIST.complete("env.".into(), 4).await.unwrap();
+    let kinds = ASSIST
+        .complete(ScriptKind::Request, "env.".into(), 4)
+        .await
+        .unwrap();
     let get = kinds
         .iter()
         .find(|completion| completion.label == "get")
         .unwrap();
     assert_eq!(get.kind, CompletionKind::Function);
-    let globals = ASSIST.complete("e".into(), 1).await.unwrap();
+    let globals = ASSIST
+        .complete(ScriptKind::Request, "e".into(), 1)
+        .await
+        .unwrap();
     let env = globals
         .iter()
         .find(|completion| completion.label == "env")
@@ -132,7 +138,10 @@ async fn a_checker_that_cannot_load_says_so_every_time() {
         );
     }
     assert_eq!(
-        broken.complete(String::new(), 0).await.unwrap_err(),
+        broken
+            .complete(ScriptKind::Request, String::new(), 0)
+            .await
+            .unwrap_err(),
         AssistError("no TypeScript here".into())
     );
     let invalid = TsAssist::new(|| {
@@ -155,12 +164,20 @@ async fn syntax_errors_come_at_once_while_the_service_starts() {
         Err("stopped on purpose".into())
     });
     assert!(!slow.is_started());
-    let first = slow.check("const ä = 1;\nconst = ;".into()).await.unwrap();
+    let first = slow
+        .check(ScriptKind::Request, "const ä = 1;\nconst = ;".into())
+        .await
+        .unwrap();
     assert!(first.partial);
     assert_eq!(first.diagnostics.len(), 1, "{first:?}");
     assert!(first.diagnostics[0].from >= 13, "{first:?}");
     // Still starting: again at once.
-    assert!(slow.check("1;".into()).await.unwrap().partial);
+    assert!(
+        slow.check(ScriptKind::Request, "1;".into())
+            .await
+            .unwrap()
+            .partial
+    );
     release.send(()).unwrap();
     assert_eq!(
         full_check(&slow, "1;").await.unwrap_err(),
@@ -192,4 +209,28 @@ async fn postman_and_bruno_scripts_check_without_errors() {
     assert_eq!(messages(insomnia).await, []);
     let wrong = messages("pm.expect(1).to.equl(1);").await;
     assert!(wrong[0].0.contains("equl"), "{wrong:?}");
+}
+
+#[tokio::test]
+async fn flows_have_their_own_api() {
+    full_check(&ASSIST, "").await.unwrap();
+    let check = async |source: &str| {
+        let check = ASSIST.check(ScriptKind::Flow, source.into()).await.unwrap();
+        check
+            .diagnostics
+            .into_iter()
+            .map(|diagnostic| diagnostic.message)
+            .collect::<Vec<_>>()
+    };
+    let good = "test('a', async () => { const res = await send('Login', { body: {} });\n\
+                expect(res.status).toBe(200); env.set('a', res.text()); });";
+    assert_eq!(check(good).await, [] as [String; 0]);
+    let bad = check("req.url; send('Login', { url: 'x' });").await;
+    assert_eq!(bad.len(), 2, "{bad:?}");
+    assert!(
+        bad[0].contains("'req'") && bad[1].contains("'url'"),
+        "{bad:?}"
+    );
+    // And scripts of requests know no `send`.
+    assert_eq!(messages("send('Login');").await.len(), 1);
 }

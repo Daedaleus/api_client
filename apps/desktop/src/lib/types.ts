@@ -23,6 +23,7 @@ import type {
   ClientCertificateView_Serialize,
   CollectionRunSettings_Deserialize,
   RunResult_Serialize,
+  FlowResult_Serialize,
   TreeItemView_Serialize,
   UserText,
   VariableDraft_Serialize,
@@ -48,6 +49,7 @@ export type {
   ProxyView,
   RedirectsView,
   RunStop,
+  ScriptKindView as ScriptKind,
   CookiesView,
   CookieKeyView,
   Query,
@@ -84,6 +86,8 @@ export type SettingsView = SettingsView_Serialize;
 export type ClientCertificateView = ClientCertificateView_Serialize;
 /** One request's result in a collection run. */
 export type RunResult = RunResult_Serialize;
+/** The tests of one flow in a run. */
+export type FlowResult = FlowResult_Serialize;
 /** How a run of a collection or folder should go. */
 export type CollectionRunSettings = CollectionRunSettings_Deserialize;
 

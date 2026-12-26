@@ -1,4 +1,4 @@
-// Implements `api/script-api.d.ts` in plain JavaScript. The host passes the
+// Implements `api/shared-api.d.ts` and `api/script-api.d.ts` in plain JavaScript. The host passes the
 // input as JSON in `__input` and reads the result with `__output()` – no
 // host functions, so a script can reach nothing but this API.
 (() => {

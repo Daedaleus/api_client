@@ -36,7 +36,8 @@ pub mod transport;
 pub mod variable;
 
 pub use assist::{
-    AssistRequest, AssistResult, CompletionKindView, CompletionView, DiagnosticView, SeverityView,
+    AssistRequest, AssistResult, CompletionKindView, CompletionView, DiagnosticView,
+    ScriptKindView, SeverityView,
 };
 pub use auth::{AuthDraft, CertificateCheckView, KeyPlacementView, OAuth2GrantView};
 pub use body::BodyView;

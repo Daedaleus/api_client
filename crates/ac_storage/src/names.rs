@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-use crate::format::EXTENSION;
+use crate::format::{EXTENSION, FLOW_SUFFIX};
 
 /// Longest name stem created from a display name.
 const MAX_SLUG: usize = 60;
@@ -50,6 +50,11 @@ pub(crate) fn unique_file(dir: &Path, stem: &str) -> PathBuf {
 /// `dir/stem`, or `stem-2`, `stem-3` … if taken.
 pub(crate) fn unique_dir(dir: &Path, stem: &str) -> PathBuf {
     unique(dir, stem, "")
+}
+
+/// `dir/stem.flow.ts`, or `stem-2.flow.ts` … if taken.
+pub(crate) fn unique_flow(dir: &Path, stem: &str) -> PathBuf {
+    unique(dir, stem, FLOW_SUFFIX)
 }
 
 fn unique(dir: &Path, stem: &str, suffix: &str) -> PathBuf {

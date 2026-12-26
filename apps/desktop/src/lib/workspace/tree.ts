@@ -17,6 +17,19 @@ export function requestIds(collection: CollectionView): Set<string> {
   return ids;
 }
 
+/** The path of the first request as flows name it, e.g. `Auth/Login`. */
+export function firstRequestPath(collection: CollectionView): string | null {
+  const walk = (items: TreeItemView[]): string | null => {
+    for (const item of items) {
+      if (item.kind === 'request') return item.name;
+      const inside = walk(item.items);
+      if (inside !== null) return `${item.name}/${inside}`;
+    }
+    return null;
+  };
+  return walk(collection.items);
+}
+
 /** The folders around the item `id`, outermost first. */
 export function foldersAround(collection: CollectionView, id: string): FolderView[] {
   const walk = (items: TreeItemView[], path: FolderView[]): FolderView[] | null => {

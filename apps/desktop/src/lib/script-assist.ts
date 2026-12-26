@@ -8,7 +8,7 @@ import type { Diagnostic } from '@codemirror/lint';
 import type { Api } from './api';
 import { toUserText } from './errors';
 import { i18n } from './i18n/i18n.svelte';
-import type { CompletionView, DiagnosticView } from './types';
+import type { CompletionView, DiagnosticView, ScriptKind } from './types';
 
 /** The answer to a check. */
 export interface Checked {
@@ -24,11 +24,11 @@ export interface ScriptAssist {
 }
 
 /** The backend's checker. A checker that cannot answer is reported as a note at the start. */
-export function apiAssist(api: Api): ScriptAssist {
+export function apiAssist(api: Api, kind: ScriptKind = 'request'): ScriptAssist {
   return {
     async check(source) {
       try {
-        const result = await api.assist({ type: 'check', source });
+        const result = await api.assist({ type: 'check', kind, source });
         return result.type === 'diagnostics'
           ? { items: result.items, partial: result.partial }
           : { items: [], partial: false };
@@ -39,7 +39,7 @@ export function apiAssist(api: Api): ScriptAssist {
     },
     async complete(source, offset) {
       try {
-        const result = await api.assist({ type: 'complete', source, offset });
+        const result = await api.assist({ type: 'complete', kind, source, offset });
         return result.type === 'completions' ? result.items : [];
       } catch {
         return [];

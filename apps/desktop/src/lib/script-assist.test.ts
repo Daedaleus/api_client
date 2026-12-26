@@ -52,7 +52,12 @@ describe('script assist', () => {
     expect(await assist.complete('req.', 4)).toEqual([]);
     api.assistAnswers.push({ type: 'diagnostics', items: [], partial: false });
     expect(await assist.complete('x', 1)).toEqual([]);
-    expect(api.assisted.at(-1)).toEqual({ type: 'complete', source: 'x', offset: 1 });
+    expect(api.assisted.at(-1)).toEqual({
+      type: 'complete',
+      kind: 'request',
+      source: 'x',
+      offset: 1,
+    });
   });
 
   it('keeps diagnostics inside the document', () => {

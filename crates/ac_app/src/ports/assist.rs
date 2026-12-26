@@ -9,18 +9,30 @@ use std::sync::Arc;
 
 use crate::text::{UserText, keys};
 
+/// What a script is for; it decides which API the checker knows.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ScriptKind {
+    /// Before a request or after its response.
+    #[default]
+    Request,
+    /// A flow, see [`crate::ports::flow`].
+    Flow,
+}
+
 /// Checks scripts and suggests completions.
 pub trait ScriptAssist: Send + Sync + 'static {
     /// Problems in `source`; while the checker starts, only its syntax
     /// errors ([`ScriptCheck::partial`]).
     fn check(
         &self,
+        kind: ScriptKind,
         source: String,
     ) -> impl Future<Output = Result<ScriptCheck, AssistError>> + Send;
 
     /// What may be written at `offset` in `source`.
     fn complete(
         &self,
+        kind: ScriptKind,
         source: String,
         offset: usize,
     ) -> impl Future<Output = Result<Vec<ScriptCompletion>, AssistError>> + Send;
@@ -29,17 +41,19 @@ pub trait ScriptAssist: Send + Sync + 'static {
 impl<T: ScriptAssist> ScriptAssist for Arc<T> {
     fn check(
         &self,
+        kind: ScriptKind,
         source: String,
     ) -> impl Future<Output = Result<ScriptCheck, AssistError>> + Send {
-        T::check(self, source)
+        T::check(self, kind, source)
     }
 
     fn complete(
         &self,
+        kind: ScriptKind,
         source: String,
         offset: usize,
     ) -> impl Future<Output = Result<Vec<ScriptCompletion>, AssistError>> + Send {
-        T::complete(self, source, offset)
+        T::complete(self, kind, source, offset)
     }
 }
 
@@ -143,6 +157,7 @@ pub struct NoAssist;
 impl ScriptAssist for NoAssist {
     fn check(
         &self,
+        _kind: ScriptKind,
         _source: String,
     ) -> impl Future<Output = Result<ScriptCheck, AssistError>> + Send {
         std::future::ready(Ok(ScriptCheck::default()))
@@ -150,6 +165,7 @@ impl ScriptAssist for NoAssist {
 
     fn complete(
         &self,
+        _kind: ScriptKind,
         _source: String,
         _offset: usize,
     ) -> impl Future<Output = Result<Vec<ScriptCompletion>, AssistError>> + Send {

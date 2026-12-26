@@ -27,8 +27,8 @@ where
     /// [`AppError::Assist`] if the checker cannot answer.
     pub async fn assist(&self, request: AssistRequest) -> Result<AssistResult, AppError> {
         Ok(match request {
-            AssistRequest::Check { source } => {
-                let check = self.inner.assist.check(source).await?;
+            AssistRequest::Check { kind, source } => {
+                let check = self.inner.assist.check(kind.to_kind(), source).await?;
                 AssistResult::Diagnostics {
                     items: check
                         .diagnostics
@@ -38,11 +38,15 @@ where
                     partial: check.partial,
                 }
             }
-            AssistRequest::Complete { source, offset } => AssistResult::Completions {
+            AssistRequest::Complete {
+                kind,
+                source,
+                offset,
+            } => AssistResult::Completions {
                 items: self
                     .inner
                     .assist
-                    .complete(source, offset)
+                    .complete(kind.to_kind(), source, offset)
                     .await?
                     .iter()
                     .map(CompletionView::from_completion)

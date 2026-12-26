@@ -4,7 +4,9 @@ use std::collections::VecDeque;
 use std::sync::Mutex;
 
 use super::lock;
-use crate::ports::{AssistError, ScriptAssist, ScriptCheck, ScriptCompletion, ScriptDiagnostic};
+use crate::ports::{
+    AssistError, ScriptAssist, ScriptCheck, ScriptCompletion, ScriptDiagnostic, ScriptKind,
+};
 
 /// A [`ScriptAssist`] with queued answers; records what it was asked.
 /// Without a queued answer it finds nothing and suggests nothing.
@@ -13,6 +15,7 @@ pub struct FakeScriptAssist {
     checks: Mutex<VecDeque<Result<ScriptCheck, AssistError>>>,
     completions: Mutex<VecDeque<Result<Vec<ScriptCompletion>, AssistError>>>,
     asked: Mutex<Vec<(String, Option<usize>)>>,
+    kinds: Mutex<Vec<ScriptKind>>,
 }
 
 impl FakeScriptAssist {
@@ -42,6 +45,12 @@ impl FakeScriptAssist {
         self
     }
 
+    /// The kinds of the scripts asked about.
+    #[must_use]
+    pub fn kinds(&self) -> Vec<ScriptKind> {
+        lock(&self.kinds).clone()
+    }
+
     /// Scripts asked about, with the offset for completions.
     #[must_use]
     pub fn asked(&self) -> Vec<(String, Option<usize>)> {
@@ -52,8 +61,10 @@ impl FakeScriptAssist {
 impl ScriptAssist for FakeScriptAssist {
     fn check(
         &self,
+        kind: ScriptKind,
         source: String,
     ) -> impl Future<Output = Result<ScriptCheck, AssistError>> + Send {
+        lock(&self.kinds).push(kind);
         lock(&self.asked).push((source, None));
         std::future::ready(
             lock(&self.checks)
@@ -64,9 +75,11 @@ impl ScriptAssist for FakeScriptAssist {
 
     fn complete(
         &self,
+        kind: ScriptKind,
         source: String,
         offset: usize,
     ) -> impl Future<Output = Result<Vec<ScriptCompletion>, AssistError>> + Send {
+        lock(&self.kinds).push(kind);
         lock(&self.asked).push((source, Some(offset)));
         std::future::ready(
             lock(&self.completions)

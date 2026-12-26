@@ -3,7 +3,30 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::ports::{CompletionKind, ScriptCompletion, ScriptDiagnostic, Severity};
+use crate::ports::{CompletionKind, ScriptCompletion, ScriptDiagnostic, ScriptKind, Severity};
+
+/// What the script in the editor is for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub enum ScriptKindView {
+    /// Before a request or after its response.
+    #[default]
+    Request,
+    /// A flow.
+    Flow,
+}
+
+impl ScriptKindView {
+    /// As the checker takes it.
+    #[must_use]
+    pub fn to_kind(self) -> ScriptKind {
+        match self {
+            Self::Request => ScriptKind::Request,
+            Self::Flow => ScriptKind::Flow,
+        }
+    }
+}
 
 /// A question of the script editor.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -16,11 +39,17 @@ use crate::ports::{CompletionKind, ScriptCompletion, ScriptDiagnostic, Severity}
 pub enum AssistRequest {
     /// Problems in the script.
     Check {
+        /// What it is for.
+        #[serde(default)]
+        kind: ScriptKindView,
         /// The script.
         source: String,
     },
     /// Suggestions at a position.
     Complete {
+        /// What it is for.
+        #[serde(default)]
+        kind: ScriptKindView,
         /// The script.
         source: String,
         /// Where the cursor is (JavaScript string offset).

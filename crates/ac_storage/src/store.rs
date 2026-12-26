@@ -159,6 +159,10 @@ impl CollectionStore for FileStore {
         Ok(files)
     }
 
+    fn create_flow(&self, root: &Path, name: &str, source: &str) -> Result<String, StoreError> {
+        crate::flows::create_flow(root, name, source).map_err(store_error)
+    }
+
     fn read_text(&self, file: &Path) -> Result<String, StoreError> {
         std::fs::read_to_string(file)
             .map_err(|error| store_error(crate::error::StorageError::io(file, error)))

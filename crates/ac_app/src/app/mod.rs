@@ -9,6 +9,7 @@
 //! - `secrets`: secret variable values (decrypt for sending, encrypt on save).
 //! - `recipients`: who secrets are encrypted for, re-encrypting on change.
 //! - `runner`: running a collection's requests one after another (CLI).
+//! - `flow_files`: reading and writing flows for the editor.
 //! - `flows`: running flows, tests that send several requests.
 //! - `interchange`: cURL export and import.
 //! - `defaults`: what the collection and its folders pass on to requests.
@@ -25,6 +26,7 @@ mod cookies;
 mod defaults;
 mod environments;
 mod examples;
+mod flow_files;
 mod flows;
 mod history;
 mod interchange;
@@ -311,6 +313,25 @@ impl<
                 collection_id,
                 settings,
             } => self.start_collection_run(&collection_id, &settings),
+            Command::StartFlowRun {
+                collection_id,
+                environment_id,
+                name,
+            } => self.start_flow_run(&collection_id, environment_id, name.as_deref()),
+            Command::CreateFlow {
+                collection_id,
+                name,
+                source,
+            } => self.create_flow(&collection_id, &name, &source),
+            Command::SaveFlow {
+                collection_id,
+                name,
+                source,
+            } => self.save_flow(&collection_id, &name, &source),
+            Command::DeleteFlow {
+                collection_id,
+                name,
+            } => self.delete_flow(&collection_id, &name),
             Command::CancelCollectionRun { collection_run_id } => {
                 Ok(self.cancel_collection_run(collection_run_id))
             }
@@ -336,6 +357,10 @@ impl<
                 collection_id,
                 request_id,
             } => self.query_examples(&collection_id, &request_id),
+            Query::Flow {
+                collection_id,
+                name,
+            } => self.query_flow(&collection_id, &name),
             Query::Cookies { collection_id } => self.query_cookies(collection_id.as_deref()),
             Query::Curl { request } => self.query_curl(&request),
             Query::Snippet { language, request } => self.query_snippet(&request, language),

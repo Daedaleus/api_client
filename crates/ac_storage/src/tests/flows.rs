@@ -57,3 +57,16 @@ fn a_new_folder_does_not_take_the_name() {
     let (path, _) = crate::create::create_folder(dir.path(), "Flows").unwrap();
     assert!(path.ends_with("flows-folder"));
 }
+
+#[test]
+fn created_flows_get_a_free_file_name_and_can_be_removed() {
+    let dir = tempfile::tempdir().unwrap();
+    crate::create::create_collection(dir.path(), "Shop").unwrap();
+    let create = |source: &str| create_flow(dir.path(), "Neue Bestellung/Ä", source).unwrap();
+    assert_eq!(create("a"), "neue-bestellung-ae");
+    assert_eq!(create("b"), "neue-bestellung-ae-2");
+    let flows = list_flows(dir.path()).unwrap();
+    assert_eq!(std::fs::read_to_string(&flows[1].path).unwrap(), "b");
+    crate::remove::remove_item(&flows[0].path, |path| std::fs::remove_file(path)).unwrap();
+    assert_eq!(list_flows(dir.path()).unwrap().len(), 1);
+}

@@ -9,6 +9,7 @@ fn requests_and_results_match_the_editor_contract() {
     assert_eq!(
         request,
         AssistRequest::Complete {
+            kind: ScriptKindView::Request,
             source: "req.".into(),
             offset: 4
         }

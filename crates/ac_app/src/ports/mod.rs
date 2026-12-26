@@ -23,7 +23,7 @@ pub mod store;
 
 pub use assist::{
     AssistError, CompletionKind, NoAssist, ScriptAssist, ScriptCheck, ScriptCompletion,
-    ScriptDiagnostic, Severity,
+    ScriptDiagnostic, ScriptKind, Severity,
 };
 pub use flow::{FlowHost, FlowJob, FlowOverrides, FlowReply, FlowSend, FlowTest};
 pub use history::{HistoryError, HistoryStore, NoHistory};
