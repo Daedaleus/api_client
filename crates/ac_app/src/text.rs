@@ -96,6 +96,8 @@ pub mod keys {
     pub const EXPORT_REDIRECTS: &str = "export.redirects";
     /// An export has no place for the certificate check. Argument: `item`.
     pub const EXPORT_CERTIFICATE_CHECK: &str = "export.certificate_check";
+    /// An export leaves out a flow. Argument: `item`.
+    pub const EXPORT_FLOW: &str = "export.flow";
     /// An export has no place for the cookie setting. Argument: `item`.
     pub const EXPORT_COOKIES: &str = "export.cookies";
     /// An export reads a secret from an environment variable. Arguments:
@@ -195,7 +197,7 @@ pub mod keys {
 
     /// All keys with the names of their placeholders, checked against the
     /// translation file by a test.
-    pub const ALL: [(&str, &[&str]); 71] = [
+    pub const ALL: [(&str, &[&str]); 72] = [
         (URL_EMPTY, &[]),
         (URL_INVALID, &["reason"]),
         (URL_SCHEME, &["scheme"]),
@@ -223,6 +225,7 @@ pub mod keys {
         (EXPORT_TIMEOUT, &["item"]),
         (EXPORT_REDIRECTS, &["item"]),
         (EXPORT_CERTIFICATE_CHECK, &["item"]),
+        (EXPORT_FLOW, &["item"]),
         (EXPORT_COOKIES, &["item"]),
         (
             EXPORT_SECRET_FROM_ENVIRONMENT,
