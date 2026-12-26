@@ -54,3 +54,44 @@ fn declarations_and_prelude_match() {
         assert!(prelude.contains(member), "{member} not implemented");
     }
 }
+
+/// Records the tests of a flow; there is nothing to send.
+#[derive(Clone, Default)]
+struct Tests(std::sync::Arc<std::sync::Mutex<Vec<String>>>);
+
+impl FlowHost for Tests {
+    fn send(
+        &self,
+        _: ac_app::ports::FlowSend,
+    ) -> impl Future<Output = Result<ac_app::ports::FlowReply, String>> + Send {
+        std::future::ready(Err("nothing to send".into()))
+    }
+    fn test_finished(&self, test: ac_app::ports::FlowTest) {
+        self.0.lock().unwrap().push(test.name);
+    }
+}
+
+#[tokio::test]
+async fn the_runner_runs_flows() {
+    let tests = Tests::default();
+    let job = FlowJob {
+        source: "test('a', () => {});".into(),
+        ..FlowJob::default()
+    };
+    let result = QuickJsRunner::default().run_flow(job, tests.clone()).await;
+    assert_eq!(result, Ok(()));
+    assert_eq!(*tests.0.lock().unwrap(), ["a"]);
+}
+
+#[test]
+fn flow_declarations_and_implementation_match() {
+    let implementation = include_str!("../flow.js");
+    for global in ["send", "test"] {
+        assert!(FLOW_DECLARATIONS.contains(&format!("declare function {global}(")));
+        assert!(implementation.contains(&format!("define('{global}'")));
+    }
+    for option in ["variables", "headers", "body"] {
+        assert!(FLOW_DECLARATIONS.contains(&format!("  {option}?:")));
+        assert!(implementation.contains(&format!("'{option}'")));
+    }
+}

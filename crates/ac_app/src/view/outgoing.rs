@@ -48,6 +48,10 @@ pub struct OutgoingRequest {
     /// environment. Without it only the request's own variables count.
     #[serde(default)]
     pub context: Option<SendContext>,
+    /// Variables a flow gives for this sending, stronger than all others.
+    #[serde(skip)]
+    #[cfg_attr(feature = "specta", specta(skip))]
+    pub(crate) overrides: Vec<(String, String)>,
 }
 
 impl OutgoingRequest {
@@ -66,6 +70,7 @@ impl OutgoingRequest {
             transport: TransportDraft::default(),
             path_params: Vec::new(),
             context: None,
+            overrides: Vec::new(),
         }
     }
 }

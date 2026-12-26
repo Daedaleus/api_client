@@ -24,15 +24,19 @@ pub const FOLDER_FILE: &str = "folder.toml";
 /// Extension of collection files.
 pub const EXTENSION: &str = "toml";
 
-/// Folder names in the collection root that belong to later milestones
-/// (environments and secrets, M3) and are not part of the request tree.
-pub const RESERVED_ROOT_FOLDERS: [&str; 2] = [ENVIRONMENTS_FOLDER, SECRETS_FOLDER];
+/// Folder names in the collection root that are not part of the request
+/// tree; new request folders get another name.
+pub const RESERVED_ROOT_FOLDERS: [&str; 3] = [ENVIRONMENTS_FOLDER, SECRETS_FOLDER, FLOWS_FOLDER];
 
 /// Folder in the collection root that holds the environment files.
 pub const ENVIRONMENTS_FOLDER: &str = "environments";
 /// Folder in the collection root with the encrypted secrets of each
 /// environment (`secrets/dev.age` belongs to `environments/dev.toml`).
 pub const SECRETS_FOLDER: &str = "secrets";
+/// Folder in the collection root that holds the flow files.
+pub const FLOWS_FOLDER: &str = "flows";
+/// End of the name of a flow file (`order.flow.ts`).
+pub const FLOW_SUFFIX: &str = ".flow.ts";
 /// Extension of encrypted secrets files.
 pub const SECRETS_EXTENSION: &str = "age";
 /// File in the collection root listing who secrets are encrypted for.

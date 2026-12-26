@@ -21,7 +21,7 @@ rquickjs.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 # rt: scripts run on Tokio's blocking pool (a QuickJS runtime is not Send).
-tokio = { workspace = true, features = ["rt", "sync"] }
+tokio = { workspace = true, features = ["rt", "sync", "time"] }
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["macros", "rt"] }

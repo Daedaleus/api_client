@@ -1,0 +1,240 @@
+//! Running flows: TypeScript files of a collection whose tests send several
+//! of its requests (see [`crate::ports::flow`]). Each request is sent as the
+//! editor would send it, with its scripts; what those set with `env.set`
+//! the flow sees, and the other way round.
+
+use std::sync::atomic::AtomicBool;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+
+use super::App;
+use super::runner::{outcome_of, outgoing_of, request_at};
+use super::script_runs::script_response;
+use crate::error::AppError;
+use crate::ports::{
+    BrowserLogin, CollectionStore, FlowFile, FlowHost, FlowJob, FlowOverrides, FlowReply, FlowSend,
+    FlowTest, HistoryStore, HttpSender, ScriptAssist, ScriptRunner, SecretVault, SettingsStore,
+};
+use crate::text::UserText;
+use crate::view::{
+    BodyDraft, FlowReport, FlowRequestResult, FlowResult, FlowTestResult, HeaderDraft,
+    OutgoingRequest, SendContext,
+};
+
+/// Which flows to run, and with what.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct FlowPlan {
+    /// Name of the environment to use, if any.
+    pub environment: Option<String>,
+    /// Only the flow of this name; all if `None`.
+    pub only: Option<String>,
+}
+
+impl<H, S, V, B, R, A, Y, Z> App<H, S, V, B, R, A, Y, Z>
+where
+    H: HttpSender,
+    S: CollectionStore,
+    V: SecretVault,
+    B: BrowserLogin,
+    R: ScriptRunner,
+    A: ScriptAssist,
+    Y: HistoryStore,
+    Z: SettingsStore,
+{
+    /// Runs the flows of an open collection one after another and reports
+    /// what happened. A flow that breaks off does not stop the next.
+    ///
+    /// # Errors
+    /// If the collection is not open, the environment does not exist or
+    /// there is no flow to run.
+    pub async fn run_flows(
+        &self,
+        collection_id: &str,
+        plan: &FlowPlan,
+    ) -> Result<FlowReport, AppError> {
+        let opened = self.current(collection_id)?;
+        let context = SendContext {
+            collection_id: collection_id.to_owned(),
+            request_id: None,
+            environment_id: super::runner::environment_id(&opened, plan.environment.as_deref())?,
+        };
+        let mut flows = opened.flows;
+        if let Some(only) = &plan.only {
+            flows.retain(|flow| flow.name == *only);
+        }
+        if flows.is_empty() {
+            return Err(AppError::NoFlow(plan.only.clone()));
+        }
+        let mut report = FlowReport::default();
+        for flow in flows {
+            report.flows.push(self.run_flow(&flow, &context).await);
+        }
+        Ok(report)
+    }
+
+    async fn run_flow(&self, flow: &FlowFile, context: &SendContext) -> FlowResult {
+        let done = Arc::new(Mutex::new(Done::default()));
+        let error = match self.flow_job(flow, context) {
+            Err(error) => Some(error.user_text()),
+            Ok(job) => {
+                let host = Host {
+                    app: self.clone(),
+                    context: context.clone(),
+                    done: Arc::clone(&done),
+                };
+                let result = self.inner.scripts.run_flow(job, host).await;
+                result.err().map(|error| error.flow_text())
+            }
+        };
+        let tests = std::mem::take(&mut lock(&done).tests);
+        FlowResult {
+            name: flow.name.clone(),
+            tests,
+            error,
+        }
+    }
+
+    fn flow_job(&self, flow: &FlowFile, context: &SendContext) -> Result<FlowJob, AppError> {
+        Ok(FlowJob {
+            source: self.inner.store.read_text(&flow.path)?,
+            variables: self.script_variables(&without_request(context))?,
+            cancel: Arc::new(AtomicBool::new(false)),
+        })
+    }
+}
+
+/// What a flow has done so far.
+#[derive(Debug, Default)]
+struct Done {
+    tests: Vec<FlowTestResult>,
+    /// Requests sent and lines logged by their scripts since the last test.
+    requests: Vec<FlowRequestResult>,
+    logs: Vec<String>,
+}
+
+fn lock(done: &Mutex<Done>) -> MutexGuard<'_, Done> {
+    // Lists that are only pushed to stay usable after a panic.
+    done.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// The app as a flow sees it: its collection's requests and variables.
+struct Host<H, S, V, B, R, A, Y, Z> {
+    app: App<H, S, V, B, R, A, Y, Z>,
+    context: SendContext,
+    done: Arc<Mutex<Done>>,
+}
+
+impl<H, S, V, B, R, A, Y, Z> FlowHost for Host<H, S, V, B, R, A, Y, Z>
+where
+    H: HttpSender,
+    S: CollectionStore,
+    V: SecretVault,
+    B: BrowserLogin,
+    R: ScriptRunner,
+    A: ScriptAssist,
+    Y: HistoryStore,
+    Z: SettingsStore,
+{
+    async fn send(&self, send: FlowSend) -> Result<FlowReply, String> {
+        let flow = without_request(&self.context);
+        self.app.set_runtime_variables(&flow, send.set);
+        let opened = self
+            .app
+            .current(&self.context.collection_id)
+            .map_err(|error| error.to_string())?;
+        let request = request_at(&opened.collection.items, &send.path)
+            .ok_or_else(|| format!("no request {:?} in this collection", send.path))?;
+        let mut outgoing = outgoing_of(
+            request,
+            SendContext {
+                request_id: Some(request.id.to_string()),
+                ..self.context.clone()
+            },
+        );
+        apply(&mut outgoing, send.overrides);
+        let execution = self.app.run_with_scripts(&outgoing).await;
+        let outcome = outcome_of(&execution);
+        {
+            let mut done = lock(&self.done);
+            done.requests.push(FlowRequestResult {
+                path: send.path.clone(),
+                method: outgoing.method,
+                outcome,
+            });
+            done.logs.extend(execution.logs);
+        }
+        let failed = |text: &UserText| format!("{:?} failed: {}", send.path, technical(text));
+        if let Some(error) = &execution.script_error {
+            return Err(failed(error));
+        }
+        let response = execution.response.map_err(|error| failed(&error))?;
+        Ok(FlowReply {
+            response: script_response(&response),
+            variables: self
+                .app
+                .script_variables(&flow)
+                .map_err(|error| error.to_string())?,
+        })
+    }
+
+    fn test_finished(&self, test: FlowTest) {
+        self.app
+            .set_runtime_variables(&without_request(&self.context), test.set);
+        let mut done = lock(&self.done);
+        let mut logs = std::mem::take(&mut done.logs);
+        logs.extend(test.logs);
+        let requests = std::mem::take(&mut done.requests);
+        done.tests.push(FlowTestResult {
+            name: test.name,
+            failure: test.failure,
+            elapsed_ms: test.elapsed_ms,
+            requests,
+            logs,
+        });
+    }
+}
+
+/// Stands for the flow itself where variables are looked up or set: the
+/// collection and the environment, but no request.
+fn without_request(context: &SendContext) -> OutgoingRequest {
+    OutgoingRequest {
+        context: Some(context.clone()),
+        ..OutgoingRequest::get("")
+    }
+}
+
+/// Changes a request for one sending.
+fn apply(outgoing: &mut OutgoingRequest, overrides: FlowOverrides) {
+    for (name, value) in overrides.headers {
+        outgoing
+            .headers
+            .retain(|header| !header.name.trim().eq_ignore_ascii_case(&name));
+        outgoing.headers.push(HeaderDraft {
+            name,
+            value,
+            enabled: true,
+        });
+    }
+    if let Some(text) = overrides.body {
+        match &mut outgoing.body {
+            BodyDraft::Json { content } | BodyDraft::Text { content } => *content = text,
+            body => *body = BodyDraft::Json { content: text },
+        }
+    }
+    outgoing.overrides = overrides.variables;
+}
+
+/// A display text as part of an error in a script, which is never
+/// translated: its details, or what it is about.
+fn technical(text: &UserText) -> String {
+    let kind = text.key.rsplit('.').next().unwrap_or(text.key);
+    let details: Vec<&str> = text.args.values().map(String::as_str).collect();
+    if details.is_empty() {
+        kind.to_owned()
+    } else {
+        format!("{kind} ({})", details.join(", "))
+    }
+}
+
+#[cfg(test)]
+#[path = "../tests/app_flows.rs"]
+mod tests;

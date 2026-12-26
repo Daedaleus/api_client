@@ -66,3 +66,24 @@ request passes only when it got a response (below 400 unless
 its tests passed. The text report lists each test under its request, JSON
 has them per result, and JUnit has one test case per request plus one per
 test.
+
+## Flows
+
+`api-client-cli flows` runs the [flows](scripting.md#flows) of a collection,
+its tests over several requests:
+
+```sh
+api-client-cli flows ./my-api --env Staging
+api-client-cli flows ./my-api --env Staging --only order --format junit > report.xml
+```
+
+| Option | Meaning |
+|---|---|
+| `--env <name>` | The environment to use (by its name). |
+| `--only <name>` | Only this flow, e.g. `order` for `flows/order.flow.ts`. |
+| `--format text\|json\|junit` | As above. JUnit has one suite per flow and one test case per test. |
+
+The text report shows the requests and log lines of a test only if it failed.
+Exit code: `0` when every test passed, `1` when a test failed or a flow broke
+off, `2` when the flows could not start (no collection, unknown environment,
+no flow to run).

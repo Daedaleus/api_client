@@ -6,11 +6,13 @@
 //! - [`secrets`]: encrypting secret values ([`SecretVault`]).
 //! - [`login`]: signing in in the browser ([`BrowserLogin`]).
 //! - [`script`]: running request scripts ([`ScriptRunner`]).
+//! - [`flow`]: running flows, which send several requests ([`FlowHost`]).
 //! - [`assist`]: checking and completing scripts ([`ScriptAssist`]).
 //! - [`history`]: keeping the request history ([`HistoryStore`]).
 //! - [`settings`]: keeping the app's own settings ([`SettingsStore`]).
 
 pub mod assist;
+pub mod flow;
 pub mod history;
 pub mod http;
 pub mod login;
@@ -23,6 +25,7 @@ pub use assist::{
     AssistError, CompletionKind, NoAssist, ScriptAssist, ScriptCheck, ScriptCompletion,
     ScriptDiagnostic, Severity,
 };
+pub use flow::{FlowHost, FlowJob, FlowOverrides, FlowReply, FlowSend, FlowTest};
 pub use history::{HistoryError, HistoryStore, NoHistory};
 pub use http::{HttpSender, SharedCookieJar, TransportError};
 pub use login::{BrowserLogin, LoginError, PendingLogin};
@@ -32,5 +35,5 @@ pub use script::{
 pub use secrets::{SecretError, SecretValues, SecretVault};
 pub use settings::{DefaultSettings, SettingsError, SettingsStore};
 pub use store::{
-    CollectionStore, Location, OpenedCollection, StoreError, StoreErrorKind, TextFile,
+    CollectionStore, FlowFile, Location, OpenedCollection, StoreError, StoreErrorKind, TextFile,
 };

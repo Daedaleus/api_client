@@ -6,6 +6,7 @@ use std::sync::Arc;
 
 use ac_domain::script::ScriptPhase;
 
+use super::flow::{FlowHost, FlowJob};
 use crate::text::{UserText, keys};
 
 /// Runs the scripts of requests.
@@ -15,6 +16,14 @@ pub trait ScriptRunner: Send + Sync + 'static {
         &self,
         job: ScriptJob,
     ) -> impl Future<Output = Result<ScriptOutcome, ScriptError>> + Send;
+
+    /// Runs a flow to its end; what it does goes through `host`. The error
+    /// is why the flow itself broke off – failed tests are no error.
+    fn run_flow(
+        &self,
+        job: FlowJob,
+        host: impl FlowHost,
+    ) -> impl Future<Output = Result<(), ScriptError>> + Send;
 }
 
 impl<T: ScriptRunner> ScriptRunner for Arc<T> {
@@ -23,6 +32,14 @@ impl<T: ScriptRunner> ScriptRunner for Arc<T> {
         job: ScriptJob,
     ) -> impl Future<Output = Result<ScriptOutcome, ScriptError>> + Send {
         T::run(self, job)
+    }
+
+    fn run_flow(
+        &self,
+        job: FlowJob,
+        host: impl FlowHost,
+    ) -> impl Future<Output = Result<(), ScriptError>> + Send {
+        T::run_flow(self, job, host)
     }
 }
 
@@ -127,6 +144,9 @@ pub enum ScriptError {
         /// The memory limit.
         megabytes: usize,
     },
+    /// The user stopped it (flows).
+    #[error("cancelled")]
+    Cancelled,
 }
 
 impl ScriptError {
@@ -138,6 +158,12 @@ impl ScriptError {
             ScriptPhase::PostResponse => keys::SCRIPT_POST_RESPONSE,
         };
         UserText::new(key).with("detail", self.to_string())
+    }
+
+    /// The text to show the user if a flow broke off.
+    #[must_use]
+    pub fn flow_text(&self) -> UserText {
+        UserText::new(keys::FLOW).with("detail", self.to_string())
     }
 
     /// The text to show the user for a script of the folder or collection

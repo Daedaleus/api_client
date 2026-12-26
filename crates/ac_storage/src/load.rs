@@ -6,6 +6,7 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
+use ac_app::ports::FlowFile;
 use ac_domain::collection::{Collection, Folder, Item, ItemId};
 use ac_domain::environment::Environment;
 
@@ -13,8 +14,8 @@ use crate::document;
 use crate::environment_file::read_environment;
 use crate::error::{LoadProblem, StorageError};
 use crate::format::{
-    COLLECTION_FILE, COLLECTION_FORMAT, ENVIRONMENTS_FOLDER, EXTENSION, FOLDER_FILE, FOLDER_FORMAT,
-    RESERVED_ROOT_FOLDERS, is_visible,
+    COLLECTION_FILE, COLLECTION_FORMAT, ENVIRONMENTS_FOLDER, EXTENSION, FLOWS_FOLDER, FOLDER_FILE,
+    FOLDER_FORMAT, RESERVED_ROOT_FOLDERS, is_visible,
 };
 use crate::names::file_stem;
 use crate::request_file::read_request;
@@ -29,6 +30,8 @@ pub struct LoadedCollection {
     pub collection: Collection,
     /// Environments, sorted by name.
     pub environments: Vec<Environment>,
+    /// Flows, sorted by name.
+    pub flows: Vec<FlowFile>,
     /// Where each item (collection, folder, request, environment) lives.
     pub entries: HashMap<ItemId, Entry>,
     /// Files and folders that could not be loaded.
@@ -95,6 +98,10 @@ pub fn load_collection(root: &Path) -> Result<LoadedCollection, StorageError> {
     );
     let items = loader.items(root, &order, true);
     let environments = loader.environments(&root.join(ENVIRONMENTS_FOLDER));
+    let flows = crate::flows::list_flows(root).unwrap_or_else(|error| {
+        loader.problem(error);
+        Vec::new()
+    });
     Ok(LoadedCollection {
         root: root.to_owned(),
         collection: Collection {
@@ -109,6 +116,7 @@ pub fn load_collection(root: &Path) -> Result<LoadedCollection, StorageError> {
             docs,
         },
         environments,
+        flows,
         entries: loader.entries,
         problems: loader.problems,
     })
@@ -351,7 +359,8 @@ pub(crate) fn entry_names(dir: &Path, is_root: bool) -> Result<Vec<String>, Stor
             FOLDER_FILE
         };
         let wanted = if path.is_dir() {
-            !(is_root && RESERVED_ROOT_FOLDERS.contains(&name.as_str()))
+            let reserved = is_root && RESERVED_ROOT_FOLDERS.contains(&name.as_str());
+            !reserved || (name == FLOWS_FOLDER && crate::flows::holds_requests(&path))
         } else {
             name != settings
                 && !crate::examples_file::is_examples_file(&name)

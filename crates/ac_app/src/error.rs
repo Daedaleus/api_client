@@ -66,6 +66,9 @@ pub enum AppError {
     /// Nothing in the collection matches what should be run.
     #[error("no folder or request at {0:?}")]
     NothingToRun(String),
+    /// The collection has no flow to run, or none of this name.
+    #[error("no flow {0:?}")]
+    NoFlow(Option<String>),
     /// A data file of a run cannot be read.
     #[error(transparent)]
     DataFile(#[from] ac_interchange::data_file::DataFileError),
@@ -171,6 +174,8 @@ impl AppError {
             Self::NothingToRun(path) => {
                 UserText::new(keys::NOTHING_TO_RUN).with("path", path.clone())
             }
+            Self::NoFlow(None) => UserText::new(keys::NO_FLOWS),
+            Self::NoFlow(Some(name)) => UserText::new(keys::UNKNOWN_FLOW).with("name", name),
             Self::DataFile(error) => {
                 UserText::new(keys::DATA_FILE_INVALID).with("detail", error.to_string())
             }

@@ -66,8 +66,8 @@ pub fn create_request(dir: &Path, request: &Request) -> Result<PathBuf, StorageE
 /// If the directory or a settings file cannot be written.
 pub fn create_folder(parent: &Path, name: &str) -> Result<(PathBuf, ItemId), StorageError> {
     let mut stem = slug(name, FOLDER_FALLBACK);
-    // `environments` and `secrets` in the collection root are no request
-    // folders: a folder of that name would vanish from the tree.
+    // `environments`, `secrets` and `flows` in the collection root are no
+    // request folders: a folder of that name would vanish from the tree.
     if parent.join(COLLECTION_FILE).is_file() && RESERVED_ROOT_FOLDERS.contains(&stem.as_str()) {
         stem.push_str("-folder");
     }

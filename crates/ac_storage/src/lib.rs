@@ -17,6 +17,7 @@
 //! - [`request_file`]: reading and writing one request file.
 //! - [`settings`]: folder settings (name, id).
 //! - [`environment_file`]: environment files (variables).
+//! - [`flows`]: the flow files of a collection.
 //! - [`secrets_file`]: encrypted secrets and their recipients (bytes only).
 //! - `rows`: name/value/enabled lists (headers, variables).
 //! - `variables`: variable lists in collection, folder, environment and
@@ -46,6 +47,7 @@ mod document;
 pub mod environment_file;
 pub mod error;
 pub mod examples_file;
+pub mod flows;
 pub mod format;
 pub mod history;
 pub mod load;

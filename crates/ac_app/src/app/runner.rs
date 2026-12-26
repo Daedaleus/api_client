@@ -17,7 +17,9 @@ use ac_interchange::data_file::{DataFormat, DataRow, parse_data_file};
 use super::App;
 use super::script_runs::Execution;
 use crate::error::AppError;
-use crate::ports::{BrowserLogin, CollectionStore, HttpSender, ScriptRunner, SecretVault};
+use crate::ports::{
+    BrowserLogin, CollectionStore, HttpSender, OpenedCollection, ScriptRunner, SecretVault,
+};
 use crate::ports::{HistoryStore, ScriptAssist, SettingsStore};
 use crate::view::{
     OutgoingRequest, RequestDraft, RunReport, RunResult, RunResultOutcome, RunStop, SendContext,
@@ -145,18 +147,7 @@ impl<
         plan: &RunPlan,
     ) -> Result<PreparedRun, AppError> {
         let opened = self.current(collection_id)?;
-        let environment_id = match &plan.environment {
-            None => None,
-            Some(name) => Some(
-                opened
-                    .environments
-                    .iter()
-                    .find(|environment| environment.name == *name)
-                    .ok_or_else(|| AppError::UnknownEnvironment(name.clone()))?
-                    .id
-                    .to_string(),
-            ),
-        };
+        let environment_id = environment_id(&opened, plan.environment.as_deref())?;
         let requests = selected(&opened.collection.items, plan)?
             .into_iter()
             .map(|(path, request)| (path, request.clone()))
@@ -216,41 +207,16 @@ impl<
         row: Option<&DataRow>,
         iteration: u32,
     ) -> (RunResult, Execution) {
-        let draft = RequestDraft::from_request(request, false);
-        let mut variables = draft.variables;
+        let mut outgoing = outgoing_of(request, context);
         if let Some(row) = row {
-            with_data(&mut variables, row);
+            with_data(&mut outgoing.variables, row);
         }
-        let outgoing = OutgoingRequest {
-            method: draft.method.clone(),
-            url: draft.url,
-            headers: draft.headers,
-            body: draft.body,
-            variables,
-            auth: draft.auth,
-            certificate_check: draft.certificate_check,
-            transport: draft.transport,
-            scripts: draft.scripts,
-            path_params: draft.path_params,
-            context: Some(context),
-        };
-        // A failing post-response script fails the request, as a failing
-        // test would.
         let execution = self.run_with_scripts(&outgoing).await;
-        let outcome = match (&execution.response, &execution.script_error) {
-            (Err(error), _) | (Ok(_), Some(error)) => RunResultOutcome::Failed {
-                error: error.clone(),
-            },
-            (Ok(response), None) => RunResultOutcome::Response {
-                status: response.status.as_u16(),
-                elapsed_ms: u64::try_from(response.elapsed.as_millis()).unwrap_or(u64::MAX),
-            },
-        };
         let result = RunResult {
             iteration,
             path: path.to_vec(),
-            method: draft.method,
-            outcome,
+            method: outgoing.method,
+            outcome: outcome_of(&execution),
             tests: execution
                 .tests
                 .iter()
@@ -259,6 +225,66 @@ impl<
         };
         (result, execution)
     }
+}
+
+/// The id of the environment `name`, if one is wanted.
+pub(super) fn environment_id(
+    opened: &OpenedCollection,
+    name: Option<&str>,
+) -> Result<Option<String>, AppError> {
+    let Some(name) = name else {
+        return Ok(None);
+    };
+    opened
+        .environments
+        .iter()
+        .find(|environment| environment.name == name)
+        .map(|environment| Some(environment.id.to_string()))
+        .ok_or_else(|| AppError::UnknownEnvironment(name.to_owned()))
+}
+
+/// The saved `request` as the editor would send it.
+pub(super) fn outgoing_of(request: &Request, context: SendContext) -> OutgoingRequest {
+    let draft = RequestDraft::from_request(request, false);
+    OutgoingRequest {
+        method: draft.method,
+        url: draft.url,
+        headers: draft.headers,
+        body: draft.body,
+        variables: draft.variables,
+        auth: draft.auth,
+        certificate_check: draft.certificate_check,
+        transport: draft.transport,
+        scripts: draft.scripts,
+        path_params: draft.path_params,
+        context: Some(context),
+        overrides: Vec::new(),
+    }
+}
+
+/// How a request ended. A failing post-response script fails it, as a
+/// failing test would.
+pub(super) fn outcome_of(execution: &Execution) -> RunResultOutcome {
+    match (&execution.response, &execution.script_error) {
+        (Err(error), _) | (Ok(_), Some(error)) => RunResultOutcome::Failed {
+            error: error.clone(),
+        },
+        (Ok(response), None) => RunResultOutcome::Response {
+            status: response.status.as_u16(),
+            elapsed_ms: u64::try_from(response.elapsed.as_millis()).unwrap_or(u64::MAX),
+        },
+    }
+}
+
+/// The request at `path` (names joined with `/`); the first in tree order
+/// if several have it.
+pub(super) fn request_at<'a>(items: &'a [Item], path: &str) -> Option<&'a Request> {
+    let mut requests = Vec::new();
+    collect(items, &mut Vec::new(), &mut requests);
+    requests
+        .into_iter()
+        .find(|(names, _)| names.join("/") == path)
+        .map(|(_, request)| request)
 }
 
 /// The requests of `items` to run, each with its path of names: all, or

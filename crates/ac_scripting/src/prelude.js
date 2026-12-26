@@ -64,11 +64,11 @@
 
   const define = (name, value) =>
     Object.defineProperty(globalThis, name, { value, writable: false, configurable: false });
-  define('req', req);
   define('env', env);
   define('log', log);
   define('console', { log, info: log, warn: log, error: log, debug: log });
 
+  if (!input.flow) define('req', req);
   if (input.response) {
     const response = input.response;
     define('res', {
@@ -199,8 +199,13 @@
       fail(error);
     }
   };
-  define('test', test);
   define('expect', expect);
+  // Flows have their own `test`, see `flow.js`.
+  if (input.flow) {
+    globalThis.__shared = { define, logs, headerApi, messageOf, variables, set };
+    return;
+  }
+  define('test', test);
   /** For `compat.js`: chai-style assertions, also about an HTTP response. */
   define('__chai', chai);
   /** Waits for async tests; the host calls it after the script. */
