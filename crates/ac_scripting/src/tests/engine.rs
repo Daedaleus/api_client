@@ -195,7 +195,12 @@ fn runaway_scripts_are_stopped() {
     );
     // QuickJS reports running out of memory as an error – or, if it cannot
     // even create that (macOS), by throwing `null`.
-    let error = run(&hog, limits).unwrap_err();
+    // Plenty of time: on a slow machine 200 ms can be over before the memory is.
+    let patient = Limits {
+        time: Duration::from_secs(60),
+        ..limits
+    };
+    let error = run(&hog, patient).unwrap_err();
     assert!(
         error == ScriptError::OutOfMemory { megabytes: 16 }
             || matches!(&error, ScriptError::Failed(message) if message.contains("16 MB")),
