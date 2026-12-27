@@ -5,9 +5,11 @@
 |---|---|
 | Windows | `…-setup.exe` (installer) or `….msi` |
 | Linux | `….AppImage` (make it executable, then run it) or `….deb` (Debian, Ubuntu) |
+| macOS 13.3 or later | `….dmg` (Apple Silicon and Intel) |
 
-There is no installer for macOS yet. The programs are not code-signed yet, so
-Windows warns on the first start. The licenses of all included libraries are
+The programs are not signed by a registered developer yet, so Windows warns
+on the first start and macOS blocks it: allow it there under System Settings →
+Privacy & Security → Open Anyway. The licenses of all included libraries are
 in the folder `licenses` of the installed app.
 
 ## Verify

@@ -13,7 +13,7 @@ collections stay on your machine.
 > the repository is still called `api_client`.
 
 **[Download](https://github.com/Daedaleus/api_client/releases/latest)** for
-Windows and Linux; the release notes say how to verify a file. On macOS, build
+Windows, Linux and macOS; the release notes say how to verify a file. Or build
 it from source ([CONTRIBUTING.md](CONTRIBUTING.md)).
 
 **[User manual](docs/manual/README.md)** – getting started, requests,
