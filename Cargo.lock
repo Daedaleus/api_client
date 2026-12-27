@@ -10,7 +10,7 @@ checksum = "fe438c63458706e03479442743baae6c88256498e6431708f6dfc520a26515d3"
 
 [[package]]
 name = "ac_app"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ac_domain",
  "ac_interchange",
@@ -29,7 +29,7 @@ dependencies = [
 
 [[package]]
 name = "ac_cli"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ac_app",
  "ac_domain",
@@ -46,7 +46,7 @@ dependencies = [
 
 [[package]]
 name = "ac_desktop"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ac_app",
  "ac_http",
@@ -66,7 +66,7 @@ dependencies = [
 
 [[package]]
 name = "ac_domain"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "thiserror 2.0.21",
  "url",
@@ -75,7 +75,7 @@ dependencies = [
 
 [[package]]
 name = "ac_http"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ac_app",
  "ac_domain",
@@ -93,7 +93,7 @@ dependencies = [
 
 [[package]]
 name = "ac_interchange"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ac_domain",
  "oxc_allocator",
@@ -108,7 +108,7 @@ dependencies = [
 
 [[package]]
 name = "ac_scripting"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ac_app",
  "ac_domain",
@@ -127,7 +127,7 @@ dependencies = [
 
 [[package]]
 name = "ac_secrets"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ac_app",
  "age",
@@ -137,7 +137,7 @@ dependencies = [
 
 [[package]]
 name = "ac_storage"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ac_app",
  "ac_domain",
