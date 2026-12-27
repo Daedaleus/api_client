@@ -30,6 +30,10 @@
     "publisher": "CDog contributors",
     "copyright": "Copyright (c) 2026 The api_client contributors",
     "homepage": "https://github.com/Daedaleus/api_client",
+    "macOS": {
+      "minimumSystemVersion": "13.3",
+      "signingIdentity": "-"
+    },
     "category": "DeveloperTool",
     "shortDescription": "Desktop API client with collections as plain files",
     "icon": [

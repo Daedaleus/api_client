@@ -1,5 +1,4 @@
-# Builds the installers for Windows and Linux (macOS is switched off for now,
-# see below), scans them for viruses
+# Builds the installers for Windows, Linux and macOS, scans them for viruses
 # and adds checksums. A version tag (vX.Y.Z) also publishes them as a GitHub
 # release with signed build provenance. Pull requests that change the bundling
 # and manual runs do everything except publishing, so a release does not fail
@@ -61,12 +60,12 @@ jobs:
             os: ubuntu-22.04
             args: -- --bundles deb,appimage
             folder: target/release/bundle
-          # Off for now: GitHub often assigns no macOS runner, and one missing
-          # installer would block the whole release.
-          # - name: macOS
-          #   os: macos-latest
-          #   args: -- --target universal-apple-darwin --bundles dmg
-          #   folder: target/universal-apple-darwin/release/bundle
+          # One file for Apple Silicon and Intel. GitHub sometimes assigns no
+          # macOS runner; then start the failed job again.
+          - name: macOS
+            os: macos-latest
+            args: -- --target universal-apple-darwin --bundles dmg
+            folder: target/universal-apple-darwin/release/bundle
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
@@ -100,6 +99,23 @@ jobs:
           test -n "$(ls installers)"
         env:
           FOLDER: ${{ matrix.folder }}
+      # The end-to-end test does not run on macOS, so at least: the installed
+      # app has a valid signature, both architectures and its licenses, and
+      # keeps running after the start.
+      - name: Check the app in the disk image
+        if: runner.os == 'macOS'
+        run: |
+          hdiutil attach installers/*.dmg -nobrowse -mountpoint "$RUNNER_TEMP/dmg"
+          cp -R "$RUNNER_TEMP/dmg/CDog.app" "$RUNNER_TEMP/"
+          hdiutil detach "$RUNNER_TEMP/dmg"
+          app="$RUNNER_TEMP/CDog.app"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          lipo "$app/Contents/MacOS/api-client" -verify_arch arm64 x86_64
+          test -s "$app/Contents/Resources/licenses/third-party-rust.txt"
+          "$app/Contents/MacOS/api-client" &
+          pid=$!
+          sleep 15
+          kill "$pid"
       - name: Virus scan (Microsoft Defender)
         if: runner.os == 'Windows'
         shell: pwsh

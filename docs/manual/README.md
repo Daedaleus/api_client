@@ -4,7 +4,7 @@ How to work with CDog (short for *Courierdog*), the desktop API client whose
 collections are plain files in a folder – made to live in git next to your
 code. No account, no cloud: everything stays on your machine.
 
-> The app is in early development. Downloads for Windows and Linux:
+> The app is in early development. Downloads for Windows, Linux and macOS:
 > [latest release](https://github.com/Daedaleus/api_client/releases/latest);
 > or build it from source ([CONTRIBUTING.md](../../CONTRIBUTING.md)).
 
