@@ -397,7 +397,7 @@ writeFileSync(
 );
 rmSync(path.join(collectionDir, 'products', 'wrong.toml'));
 writeFileSync(healthFile, saved.replace('saved=1', 'saved=2'));
-await evaluate(`window.dispatchEvent(new Event('focus')); true`);
+await evaluate(`window.dispatchEvent(new Event('focus'))`);
 await waitFor(
   `!document.querySelector('.sidebar__problems') && document.querySelector('.sidebar').textContent.includes('Repaired')`,
   'repaired files taken over',

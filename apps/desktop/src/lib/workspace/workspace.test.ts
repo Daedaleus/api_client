@@ -369,4 +369,17 @@ describe('Workspace', () => {
     expect(workspace.editing).toBeNull();
     expect(workspace.environments.of(shop())).toBeNull();
   });
+
+  it('reads collections once more if asked while reading them', async () => {
+    const api = new FakeApi();
+    const workspace = new Workspace(api, null);
+    workspace.collections.apply(shop());
+    api.answers.push(changed(shop()), changed({ ...shop(), name: 'Repaired' }));
+    const first = workspace.reloadCollections();
+    void workspace.reloadCollections();
+    void workspace.reloadCollections();
+    await first;
+    expect(api.commands).toHaveLength(2);
+    expect(workspace.collections.find('c1')?.name).toBe('Repaired');
+  });
 });
