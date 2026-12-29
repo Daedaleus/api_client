@@ -21,7 +21,7 @@ export const commands = {
 	 *  Imports a collection from a URL (downloads it first). Async: the
 	 *  download must not block the window.
 	 */
-	importUrl: (url: string, options?: InvokeOptions) => __TAURI_INVOKE<CommandAck_Serialize>("import_url", { url }, options),
+	importUrl: (url: string, login: LoginView | null, options?: InvokeOptions) => __TAURI_INVOKE<CommandAck_Serialize>("import_url", { url, login }, options),
 	/**
 	 *  Lists the methods of the gRPC server a request is for. Async: asking the
 	 *  server must not block the window.
@@ -1698,6 +1698,14 @@ export type KeyPlacementView =
 "header" | 
 /**  As a query parameter. */
 "query";
+
+/**  User name and password, used once and never stored. */
+export type LoginView = {
+	/**  User name. */
+	username: string,
+	/**  Password. */
+	password: string,
+};
 
 /**  A field of a multipart body: text, or a file. */
 export type MultipartFieldDraft = MultipartFieldDraft_Serialize | MultipartFieldDraft_Deserialize;

@@ -59,6 +59,10 @@ server becomes the collection variable `baseUrl`.
 (any of the file formats above) and imports it, e.g. `https://petstore3.swagger.io/api/v3/openapi.json`. A
 relative server (`/api/v3`) is resolved against that URL.
 
+If the server asks for a login (HTTP Basic), the app asks you for username
+and password. They are used for this import only and not stored; for the
+requests themselves put them into an environment.
+
 ## cURL
 
 - *Paste cURL command …* turns a cURL command – from API documentation or

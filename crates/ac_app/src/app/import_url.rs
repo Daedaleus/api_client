@@ -1,0 +1,121 @@
+//! Import from a URL: downloads a collection or description, with a login
+//! if the server asks for one.
+
+use ac_domain::exchange::{Header, ResolvedRequest, Response};
+use ac_domain::protocol::{HttpMethod, StatusClass, auth_scheme, header};
+use ac_interchange::import_collection_from;
+use url::Url;
+
+use super::App;
+use crate::command::CommandAck;
+use crate::error::AppError;
+use crate::ports::{BrowserLogin, CollectionStore, HttpSender, ScriptRunner, SecretVault};
+use crate::ports::{HistoryStore, ScriptAssist, SettingsStore};
+use crate::resolve::{basic_credentials, resolve_url};
+use crate::view::LoginView;
+
+/// What an import from a URL asks for: the formats it reads, JSON first.
+const IMPORT_ACCEPT: &str = "application/json, application/yaml;q=0.9, */*;q=0.5";
+
+/// The server wants to know who asks.
+const UNAUTHORIZED: u16 = 401;
+
+impl<
+    H: HttpSender,
+    S: CollectionStore,
+    V: SecretVault,
+    B: BrowserLogin,
+    R: ScriptRunner,
+    A: ScriptAssist,
+    Y: HistoryStore,
+    Z: SettingsStore,
+> App<H, S, V, B, R, A, Y, Z>
+{
+    /// Downloads a Postman collection or an `OpenAPI` description from
+    /// `url` and opens it as an unsaved collection. Relative servers of the
+    /// description are resolved against `url`. Nothing is sent but a plain
+    /// `GET` of the address the user entered, with `login` as HTTP Basic.
+    /// The login is used for this download only: it is neither kept nor
+    /// written into the collection, also not one that is part of `url`.
+    ///
+    /// # Errors
+    /// If the address is invalid, the server asks for a (different) login
+    /// ([`AppError::LoginRequired`]), nothing usable arrives or the text is
+    /// no known format.
+    pub async fn import_from_url(
+        &self,
+        url: &str,
+        login: Option<&LoginView>,
+    ) -> Result<CommandAck, AppError> {
+        let url = resolve_url(url)?;
+        let public_url = without_login(&url);
+        let mut headers = vec![Header::new(header::ACCEPT, IMPORT_ACCEPT)];
+        if let Some(login) = login {
+            let credentials = basic_credentials(&login.username, &login.password);
+            headers.push(Header::new(header::AUTHORIZATION, credentials));
+        }
+        let request = ResolvedRequest {
+            transport: ac_domain::transport::EffectiveTransport::default(),
+            method: HttpMethod::Get,
+            // A login in the address is sent by the HTTP adapter; an
+            // entered one replaces it.
+            url: if login.is_some() {
+                public_url.clone()
+            } else {
+                url
+            },
+            headers,
+            body: None,
+            verify_tls: true,
+            protos: None,
+        };
+        let response = self
+            .inner
+            .http
+            // An import is no request of a collection: no cookies.
+            .send(request, None)
+            .await
+            .map_err(|error| AppError::Download(error.to_string()))?;
+        if response.status.as_u16() == UNAUTHORIZED && accepts_basic(&response) {
+            let host = public_url.host_str().unwrap_or_default().to_owned();
+            return Err(AppError::LoginRequired(host));
+        }
+        if response.status.class() != StatusClass::Success {
+            return Err(AppError::Download(format!(
+                "status {}",
+                response.status.as_u16()
+            )));
+        }
+        let text = String::from_utf8_lossy(&response.body);
+        let imported = import_collection_from(&text, Some(&public_url))?;
+        self.store_import(&imported, None)
+    }
+}
+
+/// `url` without user name and password.
+fn without_login(url: &Url) -> Url {
+    let mut url = url.clone();
+    // Fails only for addresses without a host, which have no login either.
+    let _ = url.set_username("");
+    let _ = url.set_password(None);
+    url
+}
+
+/// Whether a user name and password can answer the 401: the server offers
+/// Basic, or does not say what it wants.
+fn accepts_basic(response: &Response) -> bool {
+    let mut challenges = response
+        .headers
+        .iter()
+        .filter(|header| header.name.eq_ignore_ascii_case(header::WWW_AUTHENTICATE))
+        .peekable();
+    challenges.peek().is_none()
+        || challenges
+            .flat_map(|header| header.value.split(','))
+            .filter_map(|part| part.split_whitespace().next())
+            .any(|scheme| scheme.eq_ignore_ascii_case(auth_scheme::BASIC))
+}
+
+#[cfg(test)]
+#[path = "../tests/app_import_url.rs"]
+mod tests;

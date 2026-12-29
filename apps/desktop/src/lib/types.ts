@@ -45,6 +45,7 @@ export type {
   ExportFormatView as ExportFormat,
   FormFieldDraft,
   GrpcMethodView as GrpcMethod,
+  LoginView as Login,
   MultipartFieldDraft,
   SendContext,
   SnippetLanguageView as SnippetLanguage,
@@ -102,6 +103,9 @@ export type CollectionRunSettings = CollectionRunSettings_Deserialize;
 
 /** A message of a WebSocket connection. */
 export type SocketMessage = SocketMessageView;
+
+/** The error of an import from a URL whose server asks for a (different) login. */
+export const LOGIN_REQUIRED = 'error.import_login';
 
 /** The collection in a `collectionChanged` acknowledgement. */
 export type ChangedCollection = { collection: CollectionView; createdId: string | null };

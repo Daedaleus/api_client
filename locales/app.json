@@ -229,6 +229,19 @@
     "de": "Herunterladen nicht möglich: {detail}",
     "en": "Cannot download: {detail}"
   },
+  "error.import_login": {
+    "de": "{host} verlangt eine Anmeldung.",
+    "en": "{host} asks for a login."
+  },
+  "import.title_login": { "de": "Anmeldung nötig", "en": "Login needed" },
+  "import.login_note": {
+    "de": "Die Zugangsdaten werden nur für diesen Import verwendet und nicht gespeichert.",
+    "en": "The login is used for this import only and not stored."
+  },
+  "import.login_rejected": {
+    "de": "{host} hat Benutzername oder Passwort nicht akzeptiert.",
+    "en": "{host} did not accept the username or password."
+  },
   "import.done": { "de": "Import abgeschlossen", "en": "Import finished" },
   "import.skipped_intro": {
     "de": "Die Collection ist angelegt. Bitte beachten:",

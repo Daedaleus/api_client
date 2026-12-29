@@ -143,6 +143,8 @@ function check(condition, message) {
 // --- Local test server -----------------------------------------------------
 
 /** Token requests (OAuth 2) received: Authorization header and form body. */
+/** What `/spec/private.json` wants: reader / e2e-only. */
+const SPEC_LOGIN = `Basic ${Buffer.from('reader:e2e-only').toString('base64')}`;
 const tokenRequests = [];
 /** Sign-in pages (OAuth 2 authorization code) opened, as query parameters. */
 const signIns = [];
@@ -188,7 +190,12 @@ server = http.createServer((request, response) => {
     response.end();
     return;
   }
-  if (request.url === '/spec/openapi.json') {
+  if (request.url === '/spec/private.json' && request.headers.authorization !== SPEC_LOGIN) {
+    response.writeHead(401, { 'www-authenticate': 'Basic realm="docs"' });
+    response.end();
+    return;
+  }
+  if (request.url === '/spec/openapi.json' || request.url === '/spec/private.json') {
     // A description with a relative server, as the Swagger Petstore has.
     response.end(
       JSON.stringify({
@@ -1090,6 +1097,29 @@ check(
     fromUrl.collection.temporary === true &&
     fromUrl.collection.variables?.[0]?.value === `${origin}/api/v3`,
   `import from a URL resolves the relative server (${fromUrl?.collection?.variables?.[0]?.value})`,
+);
+// The same behind HTTP Basic: the app asks for the login and tries again.
+const collectionCount = `document.querySelector('.sidebar').textContent.split('Pets from a URL').length`;
+const importedBefore = await evaluate(collectionCount);
+await chooseFromMenu('.sidebar__toolbar .menu-button', 'import', 'import-url');
+await waitFor(`!!document.querySelector('.dialog-host__input')`, 'question for the URL');
+await evaluate(setValue('.dialog-host__input', `${origin}/spec/private.json`));
+await evaluate(`document.querySelector('.dialog-host [type=submit]').click()`);
+await waitFor(`!!document.querySelector('.dialog-host [type=password]')`, 'question for the login');
+await evaluate(setValue('.dialog-host [type=text]', 'reader'));
+await evaluate(setValue('.dialog-host [type=password]', 'e2e-only'));
+await evaluate(`document.querySelector('.dialog-host [type=submit]').click()`);
+await waitFor(
+  `!document.querySelector('.dialog-host') && ${collectionCount} > ${importedBefore}`,
+  'collection imported with a login',
+);
+steps.push('description behind HTTP Basic imported after asking for the login');
+const loginInUrl = await evaluate(`window.__TAURI_INTERNALS__.invoke('import_url', {
+  url: ${JSON.stringify(`${origin.replace('://', '://reader:e2e-only@')}/spec/private.json`)},
+})`);
+check(
+  loginInUrl?.collection?.variables?.[0]?.value === `${origin}/api/v3`,
+  'login in the address is used, but not written into the collection',
 );
 check(driver.running(), 'program still running after importing');
 

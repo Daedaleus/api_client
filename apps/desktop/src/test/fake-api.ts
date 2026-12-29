@@ -10,6 +10,7 @@ import type {
   Command,
   CommandAck,
   GrpcMethod,
+  Login,
   OutgoingRequest,
   Query,
   QueryResult,
@@ -176,9 +177,12 @@ export class FakeApi implements Api {
 
   /** URLs imported from; answers come from `answers` like commands. */
   importedUrls: string[] = [];
+  /** The login of each of them. */
+  importLogins: (Login | null)[] = [];
 
-  async importUrl(url: string): Promise<CommandAck> {
+  async importUrl(url: string, login: Login | null): Promise<CommandAck> {
     this.importedUrls.push(url);
+    this.importLogins.push(login);
     const answer = this.answers.shift();
     if (!answer) throw new Error('no answer queued for importUrl');
     if ('fail' in answer) throw answer.fail;

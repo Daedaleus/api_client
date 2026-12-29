@@ -175,6 +175,50 @@ describe('collection import', () => {
     expect(workspace.collections.error?.key).toBe('error.import_download');
   });
 
+  it('asks for a login until the server accepts it', async () => {
+    const { api, workspace } = setup();
+    render(DialogHost, { dialogs: workspace.dialogs });
+    const url = 'https://example.com/openapi.json';
+    const refused = { fail: { key: 'error.import_login', args: { host: 'example.com' } } };
+    const enterUrl = async () =>
+      userEvent.type(
+        await screen.findByLabelText('Address of the OpenAPI description or Postman collection'),
+        `${url}{Enter}`,
+      );
+    api.answers.push(refused, refused, {
+      type: 'collectionImported',
+      collection: shop(),
+      skipped: [],
+    });
+    const importing = workspace.importFromUrl();
+    await enterUrl();
+    expect(await screen.findByText('example.com asks for a login.')).toBeInTheDocument();
+    await vi.waitFor(() => expect(screen.getByLabelText('Username')).toHaveFocus());
+    await userEvent.keyboard('alice{Tab}wrong{Enter}');
+
+    await screen.findByText('example.com did not accept the username or password.');
+    expect(screen.getByLabelText('Username')).toHaveValue('alice');
+    await vi.waitFor(() => expect(screen.getByLabelText('Password')).toHaveFocus());
+    expect(screen.getByLabelText('Password')).toHaveValue('');
+    await userEvent.keyboard(' right {Enter}');
+    await importing;
+    expect(api.importLogins).toEqual([
+      null,
+      { username: 'alice', password: 'wrong' },
+      { username: 'alice', password: ' right ' },
+    ]);
+    expect(workspace.collections.find('c1')?.name).toBe('Shop');
+
+    api.answers.push(refused);
+    const cancelled = workspace.importFromUrl();
+    await enterUrl();
+    await screen.findByText('example.com asks for a login.');
+    await userEvent.keyboard('{Escape}');
+    await cancelled;
+    expect(workspace.collections.error).toBeNull();
+    expect(api.importedUrls).toHaveLength(4);
+  });
+
   it('closes the note with Escape too', async () => {
     const { workspace } = setup();
     render(DialogHost, { dialogs: workspace.dialogs });

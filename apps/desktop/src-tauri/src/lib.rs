@@ -15,7 +15,7 @@
 
 use std::path::Path;
 
-use ac_app::view::{AssistRequest, AssistResult, GrpcMethodView, OutgoingRequest};
+use ac_app::view::{AssistRequest, AssistResult, GrpcMethodView, LoginView, OutgoingRequest};
 use ac_app::{App, AppEvent, Command, CommandAck, Ports, Query, QueryResult, UserText};
 use ac_http::{DEFAULT_TIMEOUT, LoopbackLogin, ReqwestSender};
 use ac_scripting::{QuickJsRunner, TsAssist, TypeScriptFiles};
@@ -93,8 +93,12 @@ async fn assist(
 /// download must not block the window.
 #[tauri::command]
 #[specta::specta]
-async fn import_url(app: State<'_, DesktopApp>, url: String) -> Result<CommandAck, UserText> {
-    app.import_from_url(&url)
+async fn import_url(
+    app: State<'_, DesktopApp>,
+    url: String,
+    login: Option<LoginView>,
+) -> Result<CommandAck, UserText> {
+    app.import_from_url(&url, login.as_ref())
         .await
         .map_err(|error| error.user_text())
 }

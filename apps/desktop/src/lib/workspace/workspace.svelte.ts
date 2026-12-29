@@ -6,16 +6,18 @@ import type { Api } from '../api';
 import { toUserText } from '../errors';
 import { i18n } from '../i18n/i18n.svelte';
 import { readJson, writeJson, type KeyValueStorage } from '../storage';
-import type {
-  CertificateCheckView,
-  CollectionView,
-  CommandAck,
-  EnvironmentDraft,
-  ExportFormat,
-  SendContext,
-  SnippetLanguage,
-  TreeItemView,
-  VariableDraft,
+import {
+  LOGIN_REQUIRED,
+  type CertificateCheckView,
+  type CollectionView,
+  type CommandAck,
+  type EnvironmentDraft,
+  type ExportFormat,
+  type Login,
+  type SendContext,
+  type SnippetLanguage,
+  type TreeItemView,
+  type VariableDraft,
 } from '../types';
 import { apiAssist, type ScriptAssist } from '../script-assist';
 import { scopeInfo, scopeValues, type VariableInfo, type VariableSource } from '../variables';
@@ -243,7 +245,8 @@ export class Workspace {
 
   /**
    * Downloads a collection or description from a URL the user enters and
-   * opens it unsaved; relative servers are resolved against the URL.
+   * opens it unsaved; relative servers are resolved against the URL. If the
+   * server asks for a login, the user is asked until it fits or they cancel.
    */
   async importFromUrl(): Promise<void> {
     const url = await this.dialogs.askText(
@@ -253,9 +256,30 @@ export class Workspace {
     if (!url) return;
     this.collections.error = null;
     try {
-      await this.#finishImport(await this.#api.importUrl(url));
+      const ack = await this.#downloadCollection(url);
+      if (ack) await this.#finishImport(ack);
     } catch (error) {
       this.collections.error = toUserText(error);
+    }
+  }
+
+  /** The import of `url`, or `null` if the user cancels the login it needs. */
+  async #downloadCollection(url: string): Promise<CommandAck | null> {
+    let login: Login | null = null;
+    for (;;) {
+      try {
+        return await this.#api.importUrl(url, login);
+      } catch (error) {
+        const reason = toUserText(error);
+        if (reason.key !== LOGIN_REQUIRED) throw error;
+        login = await this.dialogs.askLogin(
+          { key: 'import.title_login', args: {} },
+          login ? { key: 'import.login_rejected', args: reason.args } : reason,
+          { key: 'import.login_note', args: {} },
+          login?.username,
+        );
+        if (!login) return null;
+      }
     }
   }
 

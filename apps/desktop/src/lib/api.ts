@@ -5,6 +5,7 @@ import type {
   Command,
   CommandAck,
   GrpcMethod,
+  Login,
   OutgoingRequest,
   Query,
   QueryResult,
@@ -39,8 +40,12 @@ export interface Api {
   query(query: Query): Promise<QueryResult>;
   /** Calls `handler` for every application event; resolves to an unsubscribe function. */
   onEvent(handler: (event: AppEvent) => void): Promise<() => void>;
-  /** Downloads and imports a collection from `url`; rejects with a `UserText` if it cannot. */
-  importUrl(url: string): Promise<CommandAck>;
+  /**
+   * Downloads and imports a collection from `url`, signing in with `login`
+   * if there is one; rejects with a `UserText` if it cannot
+   * (`LOGIN_REQUIRED`: the server asks for a login or did not accept it).
+   */
+  importUrl(url: string, login: Login | null): Promise<CommandAck>;
   /** Lists the methods of the gRPC server `request` is for; rejects with a `UserText` if it cannot. */
   grpcMethods(request: OutgoingRequest): Promise<GrpcMethod[]>;
   /** Checks or completes a script for the editor; rejects with a `UserText` if it cannot. */

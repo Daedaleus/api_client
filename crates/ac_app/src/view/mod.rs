@@ -25,6 +25,7 @@ pub mod example;
 pub mod flow_report;
 pub mod grpc;
 pub mod history;
+pub mod login;
 pub mod outgoing;
 pub mod params;
 pub mod recipients;
@@ -54,6 +55,7 @@ pub use flow_report::{
 };
 pub use grpc::GrpcMethodView;
 pub use history::HistoryItemView;
+pub use login::LoginView;
 pub use outgoing::OutgoingRequest;
 pub use params::ParamDraft;
 pub use recipients::RecipientsView;

@@ -138,6 +138,9 @@ pub mod keys {
     pub const IMPORT_RELATIVE_SERVER: &str = "import.relative_server";
     /// An import from a URL got nothing usable. Placeholder: `detail`.
     pub const IMPORT_DOWNLOAD: &str = "error.import_download";
+    /// An import from a URL needs a login. The UI asks for one and tries
+    /// again. Placeholder: `host`.
+    pub const IMPORT_LOGIN: &str = "error.import_login";
     /// Any other transport failure. Argument: `detail`.
     pub const REQUEST: &str = "error.request";
     /// No OAuth 2 access token. Placeholder: `detail`.
