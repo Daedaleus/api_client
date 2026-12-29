@@ -58,7 +58,10 @@ A Cargo workspace; details and dependency rules in
 | `crates/ac_app` | Application layer: commands, events, view models, ports; test doubles behind the `testing` feature. |
 | `crates/ac_http` | HTTP adapter (reqwest). |
 | `crates/ac_storage` | Collections as folders of TOML files (format: `docs/format/v1.md`); test data in `src/tests/fixtures/`. |
-| `crates/…` | Further crates join with their milestone (secrets, scripting). |
+| `crates/ac_secrets` | Secrets encrypted with age, recipients, the user's own key. |
+| `crates/ac_scripting` | Scripts and flows in QuickJS, script checker and completion; script API as `.d.ts` in `api/`. |
+| `crates/ac_interchange` | Import, export, code snippets, data files. |
+| `crates/ac_cli` | Command line runner. |
 | `apps/desktop` | Desktop app: Svelte 5 + TypeScript frontend (`src/`), Tauri shell (`src-tauri/`, crate `ac_desktop`). Only wiring and presentation. |
 | `locales/app.json` | All display texts in German and English, shared by Rust and the frontend. |
 | `spikes/` | Time-boxed experiments, not part of the workspace. |

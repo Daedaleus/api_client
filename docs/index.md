@@ -14,7 +14,7 @@ account, no cloud, no premium tier – everything stays on your machine.
 
 ## For contributors
 
-- [Architecture](architecture.md) – crates, milestones, decisions.
+- [Architecture](architecture.md) – crates, ports, decisions.
 - Decisions: [script runtime](adr/s1-script-runtime.md),
   [script checker](adr/s2-script-assist.md), [Tauri](adr/s3-tauri.md),
   [age keys](adr/s4-age-keys.md).
