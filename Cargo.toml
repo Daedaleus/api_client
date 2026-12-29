@@ -56,6 +56,16 @@ clap = { version = "4", features = ["derive"] }
 # shell-words: splitting pasted cURL commands like a POSIX shell.
 shell-words = "1"
 serde_json = "1"
+# gRPC: messages described at run time, .proto files compiled in Rust, the
+# trailers of a response (which carry the gRPC status).
+prost = "0.14"
+prost-reflect = { version = "0.16", features = ["serde"] }
+protox = "0.10"
+http-body-util = "0.1"
+percent-encoding = "2"
+# h2: the gRPC server of the tests.
+h2 = "0.4"
+http = "1"
 # Specta and tauri-specta are release candidates: pin exact versions, as their
 # docs require, and upgrade them together.
 specta = { version = "=2.0.0-rc.28", features = ["derive"] }

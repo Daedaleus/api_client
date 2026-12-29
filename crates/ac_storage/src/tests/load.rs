@@ -183,3 +183,17 @@ fn invalid_values_in_folder_settings_are_problems() {
             .any(|problem| problem.error.to_string().contains("order"))
     );
 }
+
+#[test]
+fn proto_files_are_no_folder_of_the_tree() {
+    let dir = tempfile::tempdir().unwrap();
+    crate::create::create_collection(dir.path(), "Shop").unwrap();
+    let nested = dir.path().join("protos/common");
+    std::fs::create_dir_all(&nested).unwrap();
+    std::fs::write(nested.join("item.proto"), "").unwrap();
+    assert_eq!(load_collection(dir.path()).unwrap().collection.items, []);
+    // A folder of requests with that name stays.
+    std::fs::write(nested.join("folder.toml"), "").unwrap();
+    let loaded = load_collection(dir.path()).unwrap();
+    assert_eq!(loaded.collection.items.len(), 1);
+}

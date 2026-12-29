@@ -8,7 +8,7 @@ use ac_domain::collection::{Body, HeaderEntry};
 use ac_domain::environment::{UnresolvedVariable, interpolate};
 use ac_domain::exchange::{Header, ResolvedRequest};
 use ac_domain::params::{PathParam, fill_path_params};
-use ac_domain::protocol::{HttpMethod, auth_scheme, header, is_token};
+use ac_domain::protocol::{HttpMethod, auth_scheme, grpc, header, is_token};
 use ac_domain::transport::EffectiveTransport;
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD as BASE64;
@@ -17,7 +17,7 @@ use url::Url;
 use crate::error::AppError;
 use crate::history::Masking;
 use crate::oauth::OAuthClient;
-use crate::ports::SharedCookieJar;
+use crate::ports::{PROTOS_FOLDER, SharedCookieJar};
 use crate::resolve_body::resolve_body;
 use crate::signing::Signer;
 use crate::signing::aws::AwsCredentials;
@@ -29,17 +29,20 @@ const DEFAULT_SCHEME: &str = "http://";
 /// What a request is for; decides which schemes its URL may have.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Purpose {
-    /// Sent over HTTP.
-    Http,
+    /// Fetches something over plain HTTP.
+    Fetch,
+    /// Sent as a request: HTTP or gRPC.
+    Send,
     /// Opens a WebSocket connection.
     Socket,
 }
 
 impl Purpose {
-    const fn schemes(self) -> [&'static str; 2] {
+    const fn schemes(self) -> &'static [&'static str] {
         match self {
-            Self::Http => ["http", "https"],
-            Self::Socket => ["ws", "wss"],
+            Self::Fetch => &["http", "https"],
+            Self::Send => &["http", "https", grpc::SCHEME, grpc::SCHEME_TLS],
+            Self::Socket => &["ws", "wss"],
         }
     }
 }
@@ -136,15 +139,20 @@ pub(crate) fn resolve_request(
         })),
         _ => None,
     };
+    let request = ResolvedRequest {
+        transport: entered.transport,
+        method,
+        url,
+        headers,
+        body,
+        verify_tls: entered.verify_tls,
+        protos: entered.files_base.map(|base| base.join(PROTOS_FOLDER)),
+    };
+    if signer.is_some() && request.is_grpc() {
+        return Err(AppError::GrpcAuth);
+    }
     Ok(Prepared {
-        request: ResolvedRequest {
-            transport: entered.transport,
-            method,
-            url,
-            headers,
-            body,
-            verify_tls: entered.verify_tls,
-        },
+        request,
         oauth,
         signer,
         masking: Masking::default(),
@@ -153,7 +161,7 @@ pub(crate) fn resolve_request(
 }
 
 pub(crate) fn resolve_url(url: &str) -> Result<Url, AppError> {
-    resolve_url_for(url, Purpose::Http)
+    resolve_url_for(url, Purpose::Fetch)
 }
 
 fn resolve_url_for(url: &str, purpose: Purpose) -> Result<Url, AppError> {

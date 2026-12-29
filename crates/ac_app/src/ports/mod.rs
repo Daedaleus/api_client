@@ -43,5 +43,6 @@ pub use secrets::{SecretError, SecretValues, SecretVault};
 pub use settings::{DefaultSettings, SettingsError, SettingsStore};
 pub use socket::{SOCKET_BUFFER, SocketEvent, SocketIncoming, SocketOutgoing};
 pub use store::{
-    CollectionStore, FlowFile, Location, OpenedCollection, StoreError, StoreErrorKind, TextFile,
+    CollectionStore, FlowFile, Location, OpenedCollection, PROTOS_FOLDER, StoreError,
+    StoreErrorKind, TextFile,
 };

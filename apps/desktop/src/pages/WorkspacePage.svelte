@@ -105,6 +105,7 @@
             {tab}
             assist={workspace.scriptAssist}
             onsend={() => workspace.send(tab)}
+            isGrpc={workspace.isGrpc(tab)}
             isSocket={workspace.isSocket(tab)}
             ondisconnect={() => void workspace.tabs.sockets.close(tab)}
             onsave={() => workspace.save(tab)}

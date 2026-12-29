@@ -44,6 +44,29 @@ A WebSocket request is saved like any other; its body is the message.
 Scripts do not run, connections are not in the history, and collection runs
 and flows cannot use them. Closing the tab closes the connection.
 
+## gRPC
+
+A URL like `grpc://localhost:50051/shop.Orders/Get` calls the method `Get` of
+the service `shop.Orders`; `grpcs://` does so with TLS. The body (JSON) is the
+message, headers are sent as metadata.
+
+How the messages look, the app learns from
+
+1. the `.proto` files in the collection's folder `protos` (imports are
+   relative to it), else
+2. the server itself, if it has *server reflection* turned on. The app then
+   asks it before every call, with the same metadata.
+
+The answer is shown as JSON. The gRPC status is in the header `grpc-status`;
+the status shown is the HTTP status that means the same (`NOT_FOUND` → 404),
+so tests and collection runs work as usual. If a call fails without a message,
+the body says why.
+
+Streams: if the method takes several messages, write them as a list. If it
+returns several, they are shown as a list once the server has finished; a
+stream that does not end runs into the time limit. Digest and AWS
+authentication, cookies and exporting as cURL or code do not work for gRPC.
+
 ## Body
 
 | Type | What is sent |

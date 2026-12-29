@@ -17,6 +17,10 @@ pub type SharedCookieJar = Arc<Mutex<CookieJar>>;
 pub trait HttpSender: Send + Sync + 'static {
     /// Sends the request and reads the whole response.
     ///
+    /// A gRPC request ([`ResolvedRequest::is_grpc`]) has its message as JSON
+    /// in the body; its response is JSON too, with the HTTP status that
+    /// corresponds to the gRPC status (header `grpc-status`).
+    ///
     /// With a `cookies` jar, its matching cookies are sent and the cookies
     /// the server sets are kept in it – also on every redirect followed. A
     /// `Cookie` header of the request itself replaces the jar's cookies.
@@ -102,6 +106,16 @@ pub enum TransportError {
     /// of opening the connection.
     #[error("no WebSocket: the server answered {0}")]
     NoSocket(u16),
+    /// No schema (or no usable one) for the called gRPC method.
+    #[error("no gRPC schema: {0}")]
+    GrpcSchema(String),
+    /// What came back is no gRPC over HTTP/2, e.g. from an HTTP server or
+    /// from a proxy that cannot pass it on.
+    #[error("no gRPC answer: {0}")]
+    GrpcProtocol(String),
+    /// The body does not fit the schema of the called gRPC method.
+    #[error("not a valid gRPC message: {0}")]
+    GrpcMessage(String),
     /// Any other failure while sending or receiving.
     #[error("request failed: {0}")]
     Other(String),
@@ -119,6 +133,15 @@ impl TransportError {
                 .with("detail", detail.clone()),
             Self::NoSocket(status) => {
                 UserText::new(keys::SOCKET_REFUSED).with("status", status.to_string())
+            }
+            Self::GrpcSchema(detail) => {
+                UserText::new(keys::GRPC_SCHEMA).with("detail", detail.clone())
+            }
+            Self::GrpcProtocol(detail) => {
+                UserText::new(keys::GRPC_PROTOCOL).with("detail", detail.clone())
+            }
+            Self::GrpcMessage(detail) => {
+                UserText::new(keys::GRPC_MESSAGE).with("detail", detail.clone())
             }
             Self::Other(detail) => UserText::new(keys::REQUEST).with("detail", detail.clone()),
         }

@@ -8,6 +8,7 @@ use super::*;
 
 fn request(method: HttpMethod, url: &str, headers: Vec<Header>) -> ResolvedRequest {
     ResolvedRequest {
+        protos: None,
         transport: ac_domain::transport::EffectiveTransport::default(),
         verify_tls: true,
         method,

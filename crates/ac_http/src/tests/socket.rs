@@ -15,6 +15,7 @@ use crate::{DEFAULT_TIMEOUT, ReqwestSender};
 
 fn request(port: u16) -> ResolvedRequest {
     ResolvedRequest {
+        protos: None,
         method: HttpMethod::Get,
         url: Url::parse(&format!("ws://127.0.0.1:{port}/chat")).unwrap(),
         headers: vec![Header::new("Authorization", "Bearer abc")],

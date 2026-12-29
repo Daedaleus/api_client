@@ -34,6 +34,11 @@ export function isSocketUrl(url: string, values: ReadonlyMap<string, string>): b
   return /^\s*wss?:\/\//i.test(preview(url, values).text);
 }
 
+/** Whether `url` (filled likewise) is a gRPC call. */
+export function isGrpcUrl(url: string, values: ReadonlyMap<string, string>): boolean {
+  return /^\s*grpcs?:\/\//i.test(preview(url, values).text);
+}
+
 export class SocketConnection {
   status = $state<SocketStatus>('connecting');
   entries = $state<SocketEntry[]>([]);

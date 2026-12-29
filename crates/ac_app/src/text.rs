@@ -42,7 +42,7 @@ pub mod keys {
     pub const URL_EMPTY: &str = "error.url_empty";
     /// The URL cannot be parsed. Argument: `reason`.
     pub const URL_INVALID: &str = "error.url_invalid";
-    /// The URL scheme is not http or https. Argument: `scheme`.
+    /// The URL scheme does not work here. Argument: `scheme`.
     pub const URL_SCHEME: &str = "error.url_scheme";
     /// The method is not a valid token. Argument: `method`.
     pub const METHOD_INVALID: &str = "error.method_invalid";
@@ -83,6 +83,14 @@ pub mod keys {
     pub const SOCKET_NOT_OPEN: &str = "error.socket_not_open";
     /// The server did not open the WebSocket (`status`).
     pub const SOCKET_REFUSED: &str = "error.socket_refused";
+    /// Digest or AWS authentication chosen for gRPC.
+    pub const GRPC_AUTH: &str = "error.grpc_auth";
+    /// No usable schema for a gRPC method (`detail`).
+    pub const GRPC_SCHEMA: &str = "error.grpc_schema";
+    /// The answer is no gRPC (`detail`).
+    pub const GRPC_PROTOCOL: &str = "error.grpc_protocol";
+    /// The body is no message of the gRPC method (`detail`).
+    pub const GRPC_MESSAGE: &str = "error.grpc_message";
     /// GraphQL variables that are no JSON object (`detail`).
     pub const GRAPHQL_VARIABLES: &str = "error.graphql_variables";
     /// A pasted text is no usable cURL command. Argument: `detail`.
@@ -209,12 +217,16 @@ pub mod keys {
 
     /// All keys with the names of their placeholders, checked against the
     /// translation file by a test.
-    pub const ALL: [(&str, &[&str]); 78] = [
+    pub const ALL: [(&str, &[&str]); 82] = [
         (URL_EMPTY, &[]),
         (SOCKET_DIGEST, &[]),
         (SOCKET_MESSAGE_KIND, &[]),
         (SOCKET_NOT_OPEN, &[]),
         (SOCKET_REFUSED, &["status"]),
+        (GRPC_AUTH, &[]),
+        (GRPC_SCHEMA, &["detail"]),
+        (GRPC_PROTOCOL, &["detail"]),
+        (GRPC_MESSAGE, &["detail"]),
         (GRAPHQL_VARIABLES, &["detail"]),
         (URL_INVALID, &["reason"]),
         (URL_SCHEME, &["scheme"]),

@@ -8,10 +8,12 @@
 //! [`login`]: receiving the redirect of an OAuth 2 sign-in in the browser
 //! ([`LoopbackLogin`]). `cookies`: the collection's cookie jar inside
 //! reqwest. `clients`: the reqwest clients, one set per client
-//! certificate; `socket`: WebSocket connections; `identity`: client certificates read for reqwest.
+//! certificate; `grpc`: gRPC calls; `socket`: WebSocket connections;
+//! `identity`: client certificates read for reqwest.
 
 mod clients;
 mod cookies;
+mod grpc;
 mod identity;
 pub mod login;
 mod socket;
@@ -81,6 +83,9 @@ impl HttpSender for ReqwestSender {
         request: ResolvedRequest,
         cookies: Option<SharedCookieJar>,
     ) -> Result<Response, TransportError> {
+        if request.is_grpc() {
+            return self.call(request).await;
+        }
         cookies::with_jar(cookies, self.send_now(request)).await
     }
 
@@ -106,6 +111,16 @@ impl HttpSender for ReqwestSender {
 }
 
 impl ReqwestSender {
+    /// Makes a gRPC call (which knows no cookies).
+    async fn call(&self, request: ResolvedRequest) -> Result<Response, TransportError> {
+        let target = grpc::Target::of(&request.url)?;
+        let client = {
+            let clients = self.clients.read().unwrap_or_else(PoisonError::into_inner);
+            clients.pick_grpc(&target.origin, request.verify_tls)
+        };
+        grpc::call(&client, &target, request).await
+    }
+
     /// Sends with the cookie jar of the surrounding [`cookies::with_jar`].
     async fn send_now(&self, request: ResolvedRequest) -> Result<Response, TransportError> {
         let method = reqwest::Method::from_bytes(request.method.as_str().as_bytes())

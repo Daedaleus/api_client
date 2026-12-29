@@ -19,6 +19,7 @@ const ALL: [SnippetLanguage; 6] = [
 
 fn request(body: Option<RequestBody>) -> ResolvedRequest {
     ResolvedRequest {
+        protos: None,
         transport: EffectiveTransport::default(),
         method: HttpMethod::Post,
         url: Url::parse("https://api.example.com/items?q=tea").unwrap(),

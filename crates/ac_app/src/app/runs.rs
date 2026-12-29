@@ -73,7 +73,7 @@ impl<
     /// The request as it will be sent: variables filled in from every level,
     /// inherited auth and certificate check applied, file paths absolute.
     pub(super) fn prepare(&self, outgoing: &OutgoingRequest) -> Result<Prepared, AppError> {
-        self.prepare_for(outgoing, Purpose::Http)
+        self.prepare_for(outgoing, Purpose::Send)
     }
 
     /// The request that opens a WebSocket connection; its body is a message
@@ -94,7 +94,7 @@ impl<
         let headers: Vec<_> = outgoing.headers.iter().map(HeaderDraft::to_entry).collect();
         let path_params = ParamDraft::to_path(&outgoing.path_params);
         let body = match purpose {
-            Purpose::Http => outgoing.body.to_body(),
+            Purpose::Send | Purpose::Fetch => outgoing.body.to_body(),
             Purpose::Socket => Body::None,
         };
         let own_auth = outgoing.auth.to_auth();

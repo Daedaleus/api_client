@@ -23,6 +23,9 @@ struct ClientSet {
     /// For WebSocket connections, without and with certificate check: only
     /// HTTP/1.1, which can be upgraded, no redirects and no total timeout.
     socket: [reqwest::Client; 2],
+    /// For gRPC, likewise: only HTTP/2 from the first byte, no redirects;
+    /// a call sets its own time limit.
+    grpc: [reqwest::Client; 2],
 }
 
 /// Which client of a set fits a request.
@@ -82,6 +85,11 @@ impl Clients {
     /// The client that opens a WebSocket connection to `url`.
     pub(crate) fn pick_socket(&self, url: &Url, verify_tls: bool) -> reqwest::Client {
         self.set(url).socket[usize::from(verify_tls)].clone()
+    }
+
+    /// The client for a gRPC call to `url` (`http` or `https`).
+    pub(crate) fn pick_grpc(&self, url: &Url, verify_tls: bool) -> reqwest::Client {
+        self.set(url).grpc[usize::from(verify_tls)].clone()
     }
 
     fn set(&self, url: &Url) -> &ClientSet {
@@ -180,6 +188,7 @@ fn build_set(
             .build()
     };
     let socket = |verify_tls| builder(verify_tls, false).http1_only().build();
+    let grpc = |verify_tls| builder(verify_tls, false).http2_prior_knowledge().build();
     Ok(ClientSet {
         http: [
             http(false, false)?,
@@ -188,5 +197,6 @@ fn build_set(
             http(true, true)?,
         ],
         socket: [socket(false)?, socket(true)?],
+        grpc: [grpc(false)?, grpc(true)?],
     })
 }
