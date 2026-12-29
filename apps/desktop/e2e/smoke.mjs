@@ -143,6 +143,23 @@ function check(condition, message) {
 // --- Local test server -----------------------------------------------------
 
 /** Token requests (OAuth 2) received: Authorization header and form body. */
+/** A description that gets a newer version during the test. */
+let changingSpec = {
+  openapi: '3.0.4',
+  info: { title: 'Changing API', description: 'Version 1.' },
+  servers: [{ url: '/api' }],
+  paths: {
+    '/orders': {
+      post: {
+        summary: 'Create order',
+        description: 'Creates it.\n\n- fast\n- safe',
+        parameters: [{ name: 'X-Tenant', in: 'header', required: true, example: 'a' }],
+        requestBody: { content: { 'application/json': { example: { item: 1, note: 'ä' } } } },
+      },
+    },
+    '/orders/{id}': { get: { summary: 'Get order' } },
+  },
+};
 /** What `/spec/private.json` wants: reader / e2e-only. */
 const SPEC_LOGIN = `Basic ${Buffer.from('reader:e2e-only').toString('base64')}`;
 const tokenRequests = [];
@@ -193,6 +210,10 @@ server = http.createServer((request, response) => {
   if (request.url === '/spec/private.json' && request.headers.authorization !== SPEC_LOGIN) {
     response.writeHead(401, { 'www-authenticate': 'Basic realm="docs"' });
     response.end();
+    return;
+  }
+  if (request.url === '/spec/changing.json') {
+    response.end(JSON.stringify(changingSpec));
     return;
   }
   if (request.url === '/spec/openapi.json' || request.url === '/spec/private.json') {
@@ -1120,6 +1141,53 @@ const loginInUrl = await evaluate(`window.__TAURI_INTERNALS__.invoke('import_url
 check(
   loginInUrl?.collection?.variables?.[0]?.value === `${origin}/api/v3`,
   'login in the address is used, but not written into the collection',
+);
+// Updating: what the user changed stays, the rest follows the source.
+const specUrl = `${origin}/spec/changing.json`;
+const changing = await evaluate(`window.__TAURI_INTERNALS__.invoke('import_url', {
+  url: ${JSON.stringify(specUrl)},
+})`);
+const updateSpec = () =>
+  evaluate(`window.__TAURI_INTERNALS__.invoke('update_from_url', {
+    collectionId: ${JSON.stringify(changing.collection.id)},
+    url: ${JSON.stringify(specUrl)},
+  })`);
+check(
+  (await updateSpec()).notes.length === 0,
+  'an unchanged source updates nothing (files keep what was imported)',
+);
+const orderFile = path.join(changing.collection.root, 'create-order.toml');
+const orderBefore = readFileSync(orderFile, 'utf8');
+writeFileSync(
+  orderFile,
+  `${orderBefore}\n[request.auth]\ntype = "bearer"\ntoken = "{{mine}}"\n\n[request.scripts]\npost_response = "log('mine')"\n`,
+);
+changingSpec = {
+  ...changingSpec,
+  paths: {
+    '/orders': {
+      post: {
+        ...changingSpec.paths['/orders'].post,
+        requestBody: { content: { 'application/json': { example: { item: 2 } } } },
+      },
+    },
+    '/health': { get: { summary: 'Health check' } },
+  },
+};
+const updatedSpec = await updateSpec();
+const updateNotes = updatedSpec.notes.map((note) => `${note.key} ${note.args.item}`).join(', ');
+const orderAfter = readFileSync(orderFile, 'utf8');
+check(
+  updateNotes ===
+    'update.changed_body Create order, update.added Health check, update.gone Get order',
+  `update lists what happened (${updateNotes})`,
+);
+check(
+  orderAfter.includes('"item": 2') &&
+    orderAfter.includes('{{mine}}') &&
+    orderAfter.includes("log('mine')") &&
+    existsSync(path.join(changing.collection.root, 'health-check.toml')),
+  'update replaces the body and keeps auth and scripts',
 );
 check(driver.running(), 'program still running after importing');
 

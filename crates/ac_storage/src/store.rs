@@ -9,6 +9,7 @@ use ac_app::ports::{
 use ac_domain::collection::{Collection, ItemId, Request, RequestDefaults};
 use ac_domain::environment::Environment;
 use ac_domain::example::ResponseExample;
+use ac_domain::source::ImportSource;
 
 use crate::error::StorageError;
 use crate::format::ENVIRONMENTS_FOLDER;
@@ -207,6 +208,14 @@ impl CollectionStore for FileStore {
 
     fn write_recipients(&self, root: &Path, recipients: &[String]) -> Result<(), StoreError> {
         secrets_file::write_recipients(root, recipients).map_err(store_error)
+    }
+
+    fn import_source(&self, root: &Path) -> Result<Option<ImportSource>, StoreError> {
+        crate::import_source_file::read_import_source(root).map_err(store_error)
+    }
+
+    fn write_import_source(&self, root: &Path, source: &ImportSource) -> Result<(), StoreError> {
+        crate::import_source_file::write_import_source(root, source).map_err(store_error)
     }
 
     fn temporary_root(&self) -> Result<PathBuf, StoreError> {

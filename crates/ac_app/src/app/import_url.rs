@@ -3,7 +3,7 @@
 
 use ac_domain::exchange::{Header, ResolvedRequest, Response};
 use ac_domain::protocol::{HttpMethod, StatusClass, auth_scheme, header};
-use ac_interchange::import_collection_from;
+use ac_interchange::{Imported, import_collection_from};
 use url::Url;
 
 use super::App;
@@ -16,6 +16,17 @@ use crate::view::LoginView;
 
 /// What an import from a URL asks for: the formats it reads, JSON first.
 const IMPORT_ACCEPT: &str = "application/json, application/yaml;q=0.9, */*;q=0.5";
+
+/// Parts of query parameter names that suggest a secret value.
+const SECRET_NAMES: [&str; 7] = [
+    "token",
+    "key",
+    "secret",
+    "password",
+    "auth",
+    "sig",
+    "credential",
+];
 
 /// The server wants to know who asks.
 const UNAUTHORIZED: u16 = 401;
@@ -47,6 +58,16 @@ impl<
         url: &str,
         login: Option<&LoginView>,
     ) -> Result<CommandAck, AppError> {
+        let (imported, source_url) = self.download(url, login).await?;
+        self.store_import(&imported, None, Some(source_url))
+    }
+
+    /// What is at `url`, and the address to remember for updates.
+    pub(super) async fn download(
+        &self,
+        url: &str,
+        login: Option<&LoginView>,
+    ) -> Result<(Imported, String), AppError> {
         let url = resolve_url(url)?;
         let public_url = without_login(&url);
         let mut headers = vec![Header::new(header::ACCEPT, IMPORT_ACCEPT)];
@@ -88,7 +109,7 @@ impl<
         }
         let text = String::from_utf8_lossy(&response.body);
         let imported = import_collection_from(&text, Some(&public_url))?;
-        self.store_import(&imported, None)
+        Ok((imported, remembered(public_url)))
     }
 }
 
@@ -99,6 +120,21 @@ fn without_login(url: &Url) -> Url {
     let _ = url.set_username("");
     let _ = url.set_password(None);
     url
+}
+
+/// The address as it is stored in the collection, which may be shared:
+/// without fragment, and without the query if it looks like it holds a
+/// secret.
+fn remembered(mut url: Url) -> String {
+    url.set_fragment(None);
+    let secret = url.query_pairs().any(|(name, _)| {
+        let name = name.to_ascii_lowercase();
+        SECRET_NAMES.iter().any(|secret| name.contains(secret))
+    });
+    if secret {
+        url.set_query(None);
+    }
+    url.into()
 }
 
 /// Whether a user name and password can answer the 401: the server offers

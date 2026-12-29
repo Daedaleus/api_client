@@ -14,6 +14,8 @@
 //! - [`export`]: a collection in another tool's format (Postman v2.1).
 //! - [`snippet`]: a resolved request as code (cURL, JavaScript, Python, Go,
 //!   `HTTPie`).
+//! - [`update`]: a collection compared with a newer version of what it was
+//!   imported from.
 //! - [`data_file`]: CSV and JSON data files of a run, one row of variables
 //!   per iteration.
 
@@ -28,6 +30,7 @@ mod insomnia;
 mod openapi;
 mod postman;
 pub mod snippet;
+pub mod update;
 
 pub use import::{
     ImportError, Imported, ItemSetting, Skipped, SkippedKind, import_collection,

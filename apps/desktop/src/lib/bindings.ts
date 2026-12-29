@@ -22,6 +22,8 @@ export const commands = {
 	 *  download must not block the window.
 	 */
 	importUrl: (url: string, login: LoginView | null, options?: InvokeOptions) => __TAURI_INVOKE<CommandAck_Serialize>("import_url", { url, login }, options),
+	/**  Updates an open collection from a URL (downloads it first). */
+	updateFromUrl: (collectionId: string, url: string, login: LoginView | null, options?: InvokeOptions) => __TAURI_INVOKE<CommandAck_Serialize>("update_from_url", { collectionId, url, login }, options),
 	/**
 	 *  Lists the methods of the gRPC server a request is for. Async: asking the
 	 *  server must not block the window.
@@ -604,6 +606,15 @@ createdId?: string | null } |
 collection: CollectionView_Deserialize; 
 /**  What could not be taken over, to show the user. */
 skipped: UserText[] } | 
+/**  A collection was updated from its source. */
+{ type: "collectionUpdated"; 
+/**  The collection as it is now on disk. */
+collection: CollectionView_Deserialize; 
+/**
+ *  What changed and what was kept, to show the user; empty if the
+ *  collection was up to date.
+ */
+notes: UserText[] } | 
 /**  The examples of a request changed. */
 { type: "examplesChanged"; 
 /**  All of them now. */
@@ -665,6 +676,15 @@ createdId: string | null } |
 collection: CollectionView_Serialize; 
 /**  What could not be taken over, to show the user. */
 skipped: UserText[] } | 
+/**  A collection was updated from its source. */
+{ type: "collectionUpdated"; 
+/**  The collection as it is now on disk. */
+collection: CollectionView_Serialize; 
+/**
+ *  What changed and what was kept, to show the user; empty if the
+ *  collection was up to date.
+ */
+notes: UserText[] } | 
 /**  The examples of a request changed. */
 { type: "examplesChanged"; 
 /**  All of them now. */
@@ -847,6 +867,16 @@ file: string;
  *  one the collection stays unsaved until `SaveCollectionAs`.
  */
 path?: string | null }) & { auth?: never; certificateCheck?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; format?: never; index?: never; itemId?: never; name?: never; original?: never; parentId?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; transport?: never; variables?: never } | 
+/**
+ *  Update a collection from a newer version of what it was imported
+ *  from (any format `ImportCollection` reads). What the user changed
+ *  stays, nothing is deleted.
+ */
+({ type: "updateCollection"; 
+/**  The collection. */
+collectionId: string; 
+/**  The file with the newer version. */
+file: string }) & { auth?: never; certificateCheck?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; format?: never; index?: never; itemId?: never; name?: never; original?: never; parentId?: never; path?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; transport?: never; variables?: never } | 
 /**
  *  Write a collection in another tool's format to `file` (replacing
  *  it); what the format has no place for is listed.
@@ -1134,6 +1164,16 @@ file: string;
  *  one the collection stays unsaved until `SaveCollectionAs`.
  */
 path: string | null }) & { auth?: never; certificateCheck?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; format?: never; index?: never; itemId?: never; name?: never; original?: never; parentId?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; transport?: never; variables?: never } | 
+/**
+ *  Update a collection from a newer version of what it was imported
+ *  from (any format `ImportCollection` reads). What the user changed
+ *  stays, nothing is deleted.
+ */
+({ type: "updateCollection"; 
+/**  The collection. */
+collectionId: string; 
+/**  The file with the newer version. */
+file: string }) & { auth?: never; certificateCheck?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; format?: never; index?: never; itemId?: never; name?: never; original?: never; parentId?: never; path?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; transport?: never; variables?: never } | 
 /**
  *  Write a collection in another tool's format to `file` (replacing
  *  it); what the format has no place for is listed.
@@ -1868,6 +1908,10 @@ command: string } |
 { type: "snippet"; 
 /**  The code. */
 code: string } | 
+/**  Where a collection was imported from. */
+{ type: "importSource"; 
+/**  The address; `None` for a file or if it is not known. */
+url?: string | null } | 
 /**  The app's settings. */
 { type: "settings"; 
 /**  The settings. */
@@ -1925,6 +1969,10 @@ command: string } |
 { type: "snippet"; 
 /**  The code. */
 code: string } | 
+/**  Where a collection was imported from. */
+{ type: "importSource"; 
+/**  The address; `None` for a file or if it is not known. */
+url: string | null } | 
 /**  The app's settings. */
 { type: "settings"; 
 /**  The settings. */
@@ -1993,6 +2041,10 @@ requestId: string }) & { id?: never; name?: never; text?: never } |
 	/**  The language. */
 	language: SnippetLanguageView,
 } & OutgoingRequest_Deserialize | 
+/**  Where a collection was imported from. */
+({ type: "importSource"; 
+/**  The collection. */
+collectionId: string }) & { id?: never; name?: never; requestId?: never; text?: never } | 
 /**  The request history, newest first. */
 ({ type: "history" }) & { collectionId?: never; id?: never; name?: never; requestId?: never; text?: never } | 
 /**  The app's settings. */
@@ -2058,6 +2110,10 @@ requestId: string }) & { id?: never; name?: never; text?: never } |
 	/**  The language. */
 	language: SnippetLanguageView,
 } & OutgoingRequest_Serialize | 
+/**  Where a collection was imported from. */
+({ type: "importSource"; 
+/**  The collection. */
+collectionId: string }) & { id?: never; name?: never; requestId?: never; text?: never } | 
 /**  The request history, newest first. */
 ({ type: "history" }) & { collectionId?: never; id?: never; name?: never; requestId?: never; text?: never } | 
 /**  The app's settings. */

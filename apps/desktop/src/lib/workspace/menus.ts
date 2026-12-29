@@ -62,6 +62,10 @@ export function collectionMenu(workspace: Workspace, collection: CollectionView)
       workspace.exportCollection(id, 'playwright'),
     ),
     separator,
+    entry('update', i18n.t('update.menu'), [
+      entry('update-url', i18n.t('update.from_url'), () => workspace.updateFromUrl(id)),
+      entry('update-file', i18n.t('update.from_file'), () => workspace.updateFromFile(id)),
+    ]),
     entry('reload', i18n.t('collection.reload'), () => workspace.reloadCollection(id)),
     entry('close', i18n.t('collection.close'), () => workspace.closeCollection(id)),
   ];

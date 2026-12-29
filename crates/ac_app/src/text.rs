@@ -136,6 +136,33 @@ pub mod keys {
     pub const IMPORT_TEMPLATE_TAG: &str = "import.template_tag";
     /// A relative `OpenAPI` server. Placeholders: `item`, `url`.
     pub const IMPORT_RELATIVE_SERVER: &str = "import.relative_server";
+    // What an update of a collection did. Argument: `item`.
+    /// A request is new.
+    pub const UPDATE_ADDED: &str = "update.added";
+    /// A collection variable is new.
+    pub const UPDATE_VARIABLE_ADDED: &str = "update.variable_added";
+    /// A request is no longer in the source.
+    pub const UPDATE_GONE: &str = "update.gone";
+    /// An update replaced the name.
+    pub const UPDATE_CHANGED_NAME: &str = "update.changed_name";
+    /// An update kept the name the user changed.
+    pub const UPDATE_KEPT_NAME: &str = "update.kept_name";
+    /// An update replaced method and URL.
+    pub const UPDATE_CHANGED_URL: &str = "update.changed_url";
+    /// An update kept method and URL the user changed.
+    pub const UPDATE_KEPT_URL: &str = "update.kept_url";
+    /// An update replaced the headers.
+    pub const UPDATE_CHANGED_HEADERS: &str = "update.changed_headers";
+    /// An update kept the headers the user changed.
+    pub const UPDATE_KEPT_HEADERS: &str = "update.kept_headers";
+    /// An update replaced the body.
+    pub const UPDATE_CHANGED_BODY: &str = "update.changed_body";
+    /// An update kept the body the user changed.
+    pub const UPDATE_KEPT_BODY: &str = "update.kept_body";
+    /// An update replaced the documentation.
+    pub const UPDATE_CHANGED_DOCS: &str = "update.changed_docs";
+    /// An update kept the documentation the user changed.
+    pub const UPDATE_KEPT_DOCS: &str = "update.kept_docs";
     /// An import from a URL got nothing usable. Placeholder: `detail`.
     pub const IMPORT_DOWNLOAD: &str = "error.import_download";
     /// An import from a URL needs a login. The UI asks for one and tries

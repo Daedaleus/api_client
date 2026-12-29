@@ -26,6 +26,8 @@ function workspace() {
     remove: vi.fn(),
     closeCollection: vi.fn(),
     reloadCollection: vi.fn(),
+    updateFromUrl: vi.fn(),
+    updateFromFile: vi.fn(),
     saveCollectionAs: vi.fn(),
     exportCollection: vi.fn(),
     openRunner: vi.fn(),
@@ -87,9 +89,14 @@ describe('sidebar menus', () => {
       'cookies',
       'export-postman',
       'export-playwright',
+      'update',
+      'update-url',
+      'update-file',
       'reload',
       'close',
     ]);
+    expect(fake.updateFromUrl).toHaveBeenCalledWith('c1');
+    expect(fake.updateFromFile).toHaveBeenCalledWith('c1');
     expect(fake.openRunner).toHaveBeenCalledWith('c1', 'c1', 'Shop');
     expect(fake.openFlows).toHaveBeenCalledWith('c1', 'Shop');
     expect(fake.newRequest).toHaveBeenCalledWith('c1', 'c1');

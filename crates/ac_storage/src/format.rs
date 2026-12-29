@@ -10,6 +10,8 @@ pub const ENVIRONMENT_FORMAT: &str = "api-client/environment";
 pub const REQUEST_FORMAT: &str = "api-client/request";
 /// `format` of the response examples next to a request file.
 pub const EXAMPLES_FORMAT: &str = "api-client/examples";
+/// `format` of the record of what a collection was imported from.
+pub const SOURCE_FORMAT: &str = "api-client/source";
 /// Added to a request's file stem for its examples file
 /// (`login.toml` → `login.examples.toml`).
 pub const EXAMPLES_SUFFIX: &str = ".examples";
@@ -48,6 +50,9 @@ pub const FLOW_SUFFIX: &str = ".flow.ts";
 pub const SECRETS_EXTENSION: &str = "age";
 /// File in the collection root listing who secrets are encrypted for.
 pub const RECIPIENTS_FILE: &str = ".age-recipients";
+
+/// File in the collection root recording what it was imported from.
+pub const SOURCE_FILE: &str = ".source.toml";
 
 /// Body types in request files.
 pub mod body_type {
