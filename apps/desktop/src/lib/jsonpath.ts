@@ -7,24 +7,20 @@
 //   ..name  ..*       a member at any depth / everything below
 //   [1:3]  [::2]      a slice (start, end, step)
 //   [0,2]  ['a','b']  several
-//
-// Filter expressions (`[?(@.x > 1)]`) are not supported.
+//   [?(@.x > 1)]      the members or elements a filter accepts
+//                     (see `jsonpath-filter.ts`)
 
-/** Why a path cannot be used: a translation key and arguments. */
-export class JsonPathError extends Error {
-  constructor(
-    readonly key: string,
-    readonly args: Record<string, string> = {},
-  ) {
-    super(key);
-  }
-}
+import { JsonPathError } from './jsonpath-error';
+import { parseFilter, unquote, type Filter } from './jsonpath-filter';
+
+export { JsonPathError };
 
 type Selector =
   | { kind: 'member'; name: string }
   | { kind: 'index'; index: number }
   | { kind: 'all' }
   | { kind: 'slice'; start: number | null; end: number | null; step: number | null }
+  | { kind: 'filter'; matches: Filter }
   | { kind: 'union'; selectors: Selector[] };
 
 interface Step {
@@ -35,19 +31,34 @@ interface Step {
 
 /** The values `path` selects in `document`, in document order. */
 export function queryJson(document: unknown, path: string): unknown[] {
-  let current: unknown[] = [document];
-  for (const step of parse(path.trim())) {
+  const text = path.trim();
+  if (!text.startsWith('$')) throw new JsonPathError('jsonpath.start');
+  return follow(parse(text, 1).steps, document, document);
+}
+
+/** The values `steps` lead to from `start` in the document `root`. */
+function follow(steps: Step[], start: unknown, root: unknown): unknown[] {
+  let current: unknown[] = [start];
+  for (const step of steps) {
     const sources = step.deep ? current.flatMap(descendants) : current;
-    current = sources.flatMap((value) => select(value, step.selector));
+    current = sources.flatMap((value) => select(value, step.selector, root));
   }
   return current;
 }
 
-function parse(path: string): Step[] {
-  if (!path.startsWith('$')) throw new JsonPathError('jsonpath.start');
+/** Characters that end a name; inside a filter operators do as well. */
+const NAME = /^[^.[\]\s]+/;
+const NAME_IN_FILTER = /^[^.[\]\s()<>=!&|,]+/;
+
+/**
+ * Reads steps from `at` on. The path of a filter (`embedded`) ends where no
+ * further step follows, any other one with the text.
+ */
+function parse(path: string, start: number, embedded = false): { steps: Step[]; end: number } {
   const steps: Step[] = [];
-  let at = 1;
+  let at = start;
   while (at < path.length) {
+    if (embedded && path[at] !== '.' && path[at] !== '[') break;
     let deep = false;
     if (path.startsWith('..', at)) {
       deep = true;
@@ -65,18 +76,31 @@ function parse(path: string): Step[] {
       steps.push({ deep, selector: { kind: 'all' } });
       at += 1;
     } else {
-      const name = /^[^.[\]\s]+/.exec(path.slice(at))?.[0];
+      const name = (embedded ? NAME_IN_FILTER : NAME).exec(path.slice(at))?.[0];
       if (!name) throw new JsonPathError('jsonpath.unexpected', { at: String(at + 1) });
       steps.push({ deep, selector: { kind: 'member', name } });
       at += name.length;
     }
   }
-  return steps;
+  return { steps, end: at };
 }
 
-/** Index of the `]` that closes the `[` at `open` (quotes respected). */
+/** A path inside a filter, after its `@` or `$`. */
+function readPath(text: string) {
+  const { steps, end } = parse(text, 0, true);
+  return {
+    select: (start: unknown, root: unknown) => follow(steps, start, root),
+    singular: steps.every(
+      ({ deep, selector }) => !deep && (selector.kind === 'member' || selector.kind === 'index'),
+    ),
+    length: end,
+  };
+}
+
+/** Index of the `]` that closes the `[` at `open` (quotes and nested brackets respected). */
 function closingBracket(path: string, open: number): number {
   let quote: string | null = null;
+  let depth = 0;
   for (let at = open + 1; at < path.length; at += 1) {
     const char = path[at];
     if (quote) {
@@ -84,8 +108,11 @@ function closingBracket(path: string, open: number): number {
       else if (char === quote) quote = null;
     } else if (char === "'" || char === '"') {
       quote = char;
+    } else if (char === '[') {
+      depth += 1;
     } else if (char === ']') {
-      return at;
+      if (depth === 0) return at;
+      depth -= 1;
     }
   }
   throw new JsonPathError('jsonpath.unclosed', { at: String(open + 1) });
@@ -101,8 +128,9 @@ function bracket(content: string, open: number): Selector {
 
 function single(part: string, open: number): Selector {
   if (part === '*') return { kind: 'all' };
-  const quoted = /^(['"])(.*)\1$/s.exec(part);
-  if (quoted) return { kind: 'member', name: (quoted[2] ?? '').replace(/\\(.)/g, '$1') };
+  if (part.startsWith('?'))
+    return { kind: 'filter', matches: parseFilter(part.slice(1), readPath) };
+  if (/^(['"]).*\1$/s.test(part)) return { kind: 'member', name: unquote(part) };
   if (/^-?\d+$/.test(part)) return { kind: 'index', index: Number(part) };
   const slice = /^(-?\d*):(-?\d*)(?::(-?\d*))?$/.exec(part);
   if (slice) {
@@ -117,11 +145,12 @@ function single(part: string, open: number): Selector {
   throw new JsonPathError('jsonpath.selector', { selector: part, at: String(open + 1) });
 }
 
-/** Splits at commas outside quotes. */
+/** Splits at commas outside quotes, brackets and parentheses. */
 function splitTopLevel(content: string): string[] {
   const parts: string[] = [];
   let quote: string | null = null;
   let current = '';
+  let depth = 0;
   for (let at = 0; at < content.length; at += 1) {
     const char = content[at]!;
     if (quote) {
@@ -133,7 +162,11 @@ function splitTopLevel(content: string): string[] {
       if (char === quote) quote = null;
     } else if (char === "'" || char === '"') {
       quote = char;
-    } else if (char === ',') {
+    } else if (char === '[' || char === '(') {
+      depth += 1;
+    } else if (char === ']' || char === ')') {
+      depth -= 1;
+    } else if (char === ',' && depth === 0) {
       parts.push(current);
       current = '';
       continue;
@@ -159,7 +192,7 @@ function descendants(value: unknown): unknown[] {
   return [value, ...children(value).flatMap(descendants)];
 }
 
-function select(value: unknown, selector: Selector): unknown[] {
+function select(value: unknown, selector: Selector, root: unknown): unknown[] {
   switch (selector.kind) {
     case 'all':
       return children(value);
@@ -172,8 +205,10 @@ function select(value: unknown, selector: Selector): unknown[] {
     }
     case 'slice':
       return Array.isArray(value) ? slice(value, selector) : [];
+    case 'filter':
+      return children(value).filter((child) => selector.matches(child, root));
     case 'union':
-      return selector.selectors.flatMap((part) => select(value, part));
+      return selector.selectors.flatMap((part) => select(value, part, root));
   }
 }
 
