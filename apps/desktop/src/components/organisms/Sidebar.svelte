@@ -122,6 +122,13 @@
                 <li>{i18n.text(problem)}</li>
               {/each}
             </ul>
+            <button
+              type="button"
+              class="sidebar__reload"
+              onclick={() => void workspace.reloadCollection(collection.id)}
+            >
+              {i18n.t('collection.reload')}
+            </button>
           </div>
         {/if}
         <ul class="sidebar__tree">
@@ -189,6 +196,17 @@
   .sidebar__problems ul {
     margin: var(--space-xs) 0 0;
     padding-left: var(--space-l);
+  }
+
+  .sidebar__reload {
+    margin-top: var(--space-xs);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-size: inherit;
+    text-decoration: underline;
+    cursor: pointer;
   }
 
   .sidebar__empty {

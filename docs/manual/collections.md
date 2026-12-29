@@ -23,8 +23,11 @@ files by hand or with other tools – the app reads them anew and keeps
 comments and unknown keys when it saves.
 
 A file the app cannot read is listed under the collection (*Not loaded*)
-instead of stopping the whole collection; it is never overwritten. Files
-from a newer version of the format are shown read-only.
+instead of stopping the whole collection; it is never overwritten. The
+message goes away as soon as the file is repaired: the app reads its
+collections again when its window gets the focus, or with *Reload* in the
+collection's menu. Open requests follow, except those with unsaved changes.
+Files from a newer version of the format are shown read-only.
 
 ## Organising
 

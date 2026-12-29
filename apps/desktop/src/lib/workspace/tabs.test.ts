@@ -170,4 +170,36 @@ describe('TabsState', () => {
     tab.draft.url = draft('r2', '').url;
     expect(tab.dirty).toBe(false);
   });
+
+  it('takes over requests changed on disk, but no edited ones', async () => {
+    const { api, tabs } = setup();
+    await tabs.openSaved('c1', 'r1');
+    await tabs.openSaved('c1', 'r2');
+    const [, clean, edited] = tabs.tabs;
+    edited!.draft.url = 'edited';
+    const onDisk = draft('r1', 'Request r1', { url: 'https://example.com/new' });
+    api.queryAnswers.push({ type: 'request', request: onDisk });
+    await tabs.refresh('c1');
+    expect(clean!.draft.url).toBe('https://example.com/new');
+    expect(clean!.dirty).toBe(false);
+    expect(edited!.draft.url).toBe('edited');
+    expect(api.queries).toHaveLength(3);
+  });
+
+  it('keeps a tab whose request is gone or edited while it is read', async () => {
+    const { api, tabs } = setup();
+    await tabs.openSaved('c1', 'r1');
+    const tab = tabs.active!;
+    const before = tab.draft.url;
+    api.queryAnswers.push({ fail: { key: 'error.unknown_item', args: {} } });
+    await tabs.refresh('c1');
+    expect(tab.draft.url).toBe(before);
+
+    api.queryAnswers.push({ type: 'request', request: draft('r1', 'Request r1', { url: 'x' }) });
+    const refreshing = tabs.refresh('c1');
+    tab.draft.url = 'typed';
+    await refreshing;
+    expect(tab.draft.url).toBe('typed');
+    expect(tab.dirty).toBe(true);
+  });
 });
