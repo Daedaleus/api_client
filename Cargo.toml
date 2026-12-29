@@ -47,6 +47,9 @@ p12-keystore = "0.4"
 pkcs8 = { version = "0.10", features = ["encryption", "pem", "3des", "std"] }
 sha2 = "0.10"
 reqwest = "0.13"
+# tokio-tungstenite: WebSocket frames on a connection reqwest has upgraded.
+tokio-tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
+futures-util = { version = "0.3", default-features = false, features = ["sink"] }
 serde = { version = "1", features = ["derive"] }
 # clap: command line arguments of the CLI runner.
 clap = { version = "4", features = ["derive"] }

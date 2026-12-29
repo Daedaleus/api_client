@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::text::UserText;
 
+use crate::view::SocketMessageView;
 use crate::view::{
     AuthDraft, CertificateCheckView, CollectionRunSettings, CollectionView, CookieKeyView,
     CookieView, EnvironmentDraft, ExampleView, ExportFormatView, HistoryItemView, OutgoingRequest,
@@ -30,6 +31,25 @@ pub enum Command {
         /// The request as entered.
         #[serde(flatten)]
         request: OutgoingRequest,
+    },
+    /// Open a WebSocket connection; what happens on it arrives as
+    /// `Socket…` events ([`crate::AppEvent::SocketOpened`] and following).
+    OpenSocket {
+        /// The request with the URL (`ws` or `wss`), headers and
+        /// authentication; its body is not sent yet.
+        request: Box<OutgoingRequest>,
+    },
+    /// Send the body of a request as a text message.
+    SendSocketMessage {
+        /// The connection.
+        socket_id: SocketId,
+        /// The request as entered.
+        request: Box<OutgoingRequest>,
+    },
+    /// Close a WebSocket connection.
+    CloseSocket {
+        /// The connection.
+        socket_id: SocketId,
     },
     /// Open the collection in a folder.
     OpenCollection {
@@ -312,6 +332,12 @@ pub enum Command {
 #[serde(transparent)]
 pub struct RunId(pub u64);
 
+/// Identifies a WebSocket connection, so the UI can match its events.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(transparent)]
+pub struct SocketId(pub u64);
+
 /// Identifies a run of a collection or folder, so the UI can match its
 /// results (each request of it also gets a [`RunId`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -333,6 +359,18 @@ pub enum CommandAck {
         /// Id of this run.
         run_id: RunId,
     },
+    /// A WebSocket connection is being opened.
+    SocketOpening {
+        /// Id of the connection.
+        socket_id: SocketId,
+    },
+    /// A message was handed to the connection.
+    SocketMessageSent {
+        /// The message as sent; secrets are masked.
+        message: SocketMessageView,
+    },
+    /// A WebSocket connection is being closed.
+    SocketClosing,
     /// A collection was opened or changed; here is its current tree.
     CollectionChanged {
         /// The collection as it is now on disk.

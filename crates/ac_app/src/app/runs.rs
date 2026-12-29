@@ -4,6 +4,7 @@
 
 use ac_domain::auth::Auth;
 use ac_domain::auth::effective;
+use ac_domain::collection::Body;
 use ac_domain::environment::Variable;
 use ac_domain::exchange::{Header, ResolvedRequest, Response};
 use ac_domain::protocol::{StatusCode, header};
@@ -13,7 +14,7 @@ use ac_domain::tls::checks_certificates;
 use std::sync::atomic::Ordering;
 
 use super::environments::Context;
-use super::secrets::explain;
+use super::secrets::{Unlocked, explain};
 use super::{App, Inner};
 use crate::command::{CommandAck, RunId};
 use crate::error::AppError;
@@ -23,7 +24,7 @@ use crate::oauth::authorize;
 use crate::ports::SharedCookieJar;
 use crate::ports::{BrowserLogin, CollectionStore, HttpSender, ScriptRunner, SecretVault};
 use crate::ports::{HistoryStore, ScriptAssist, SettingsStore};
-use crate::resolve::{Entered, Prepared, resolve_request};
+use crate::resolve::{Entered, Prepared, Purpose, resolve_request};
 use crate::signing::{Signer, aws, digest};
 use crate::text::UserText;
 use crate::view::{HeaderDraft, OutgoingRequest, ParamDraft, VariableDraft};
@@ -72,19 +73,37 @@ impl<
     /// The request as it will be sent: variables filled in from every level,
     /// inherited auth and certificate check applied, file paths absolute.
     pub(super) fn prepare(&self, outgoing: &OutgoingRequest) -> Result<Prepared, AppError> {
+        self.prepare_for(outgoing, Purpose::Http)
+    }
+
+    /// The request that opens a WebSocket connection; its body is a message
+    /// to send later, not part of it.
+    pub(super) fn prepare_socket(&self, outgoing: &OutgoingRequest) -> Result<Prepared, AppError> {
+        self.prepare_for(outgoing, Purpose::Socket)
+    }
+
+    fn prepare_for(
+        &self,
+        outgoing: &OutgoingRequest,
+        purpose: Purpose,
+    ) -> Result<Prepared, AppError> {
         let context = self.context(outgoing.context.as_ref())?;
         let own = VariableDraft::to_plain_variables(&outgoing.variables);
         let runtime = self.runtime_variables(outgoing);
         let variables = scope(context.as_ref(), &own, &runtime).values();
         let headers: Vec<_> = outgoing.headers.iter().map(HeaderDraft::to_entry).collect();
         let path_params = ParamDraft::to_path(&outgoing.path_params);
-        let body = outgoing.body.to_body();
+        let body = match purpose {
+            Purpose::Http => outgoing.body.to_body(),
+            Purpose::Socket => Body::None,
+        };
         let own_auth = outgoing.auth.to_auth();
         let auth = match &context {
             Some(context) => context.auth(&own_auth),
             None => effective([&own_auth]).clone(),
         };
         let entered = Entered {
+            purpose,
             method: &outgoing.method,
             url: &outgoing.url,
             path_params: &path_params,
@@ -112,25 +131,29 @@ impl<
             .and_then(|context| context.unlocked.as_ref());
         let mut prepared =
             resolve_request(&entered, &variables).map_err(|error| explain(error, unlocked))?;
-        let secrets = unlocked.into_iter().flat_map(|unlocked| {
-            unlocked
-                .environment
-                .variables
-                .iter()
-                .filter(|variable| variable.secret && variable.enabled)
-                .map(|variable| variable.value.clone())
-        });
         let api_key = match &auth {
             Auth::ApiKey { name, .. } => Some(name.clone()),
             _ => None,
         };
-        prepared.masking = Masking::new(secrets, api_key);
+        prepared.masking = Masking::new(secrets_of(unlocked), api_key);
         if prepared.request.transport.cookies {
             let collection = outgoing.context.as_ref().map(|c| c.collection_id.as_str());
             prepared.cookies = Some(self.cookie_jar(collection));
         }
         Ok(prepared)
     }
+}
+
+/// The secret values of the environment, to mask them.
+pub(super) fn secrets_of(unlocked: Option<&Unlocked>) -> impl Iterator<Item = String> {
+    unlocked.into_iter().flat_map(|unlocked| {
+        unlocked
+            .environment
+            .variables
+            .iter()
+            .filter(|variable| variable.secret && variable.enabled)
+            .map(|variable| variable.value.clone())
+    })
 }
 
 /// The variables of a request, weakest first: collection, environment,

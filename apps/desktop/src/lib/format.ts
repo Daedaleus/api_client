@@ -13,6 +13,11 @@ export function formatBytes(bytes: number): string {
   return `${value.toFixed(digits)} ${UNITS[unit]}`;
 }
 
+/** Time of day in the system's format; `at` in milliseconds since 1970. */
+export function formatTime(at: number): string {
+  return new Date(at).toLocaleTimeString();
+}
+
 /** Human-readable duration, e.g. `142 ms` or `1.25 s`. */
 export function formatDuration(milliseconds: number): string {
   if (milliseconds < 1000) {

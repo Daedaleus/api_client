@@ -42,6 +42,7 @@ import { isSession, sessionOf } from './session';
 import { FlowsState } from './flows.svelte';
 import { HistoryState } from './history.svelte';
 import { SettingsState } from './settings.svelte';
+import { isSocketUrl } from './socket.svelte';
 import { CurlState } from './curl.svelte';
 import { DefaultsState } from './defaults.svelte';
 
@@ -146,7 +147,7 @@ export class Workspace {
     return this.#api.onEvent((event) => {
       if (event.type === 'historyChanged') void this.history.changed(event.error);
       else if (event.type === 'cookiesNotKept') this.collections.error = event.error;
-      else if (event.type === 'runFinished') this.tabs.handle(event);
+      else if (event.type === 'runFinished' || 'socketId' in event) this.tabs.handle(event);
       else {
         // Runs of requests and of flows; each takes only its own.
         this.runner.handle(event);
@@ -466,8 +467,19 @@ export class Workspace {
   }
 
   /** Sends a tab's request in its collection with the chosen environment. */
+  /** Sends the request; for a WebSocket: connects, or sends a message. */
   send(tab: RequestTab): Promise<void> {
-    return this.tabs.send(tab, this.#context(tab));
+    const context = this.#context(tab);
+    if (!this.isSocket(tab)) return this.tabs.send(tab, context);
+    const request = this.tabs.outgoing(tab, context);
+    return tab.socket?.active
+      ? this.tabs.sockets.send(tab, request)
+      : this.tabs.sockets.open(tab, request);
+  }
+
+  /** Whether the tab is about a WebSocket: by its URL, or still connected. */
+  isSocket(tab: RequestTab): boolean {
+    return tab.socket?.active === true || isSocketUrl(tab.draft.url, this.variablesFor(tab));
   }
 
   /**

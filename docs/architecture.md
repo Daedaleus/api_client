@@ -70,7 +70,7 @@ Ports (traits) live in `ac_app::ports`; their test doubles in
 
 | Port | Adapter | Purpose |
 |---|---|---|
-| `HttpSender` | `ac_http` | Send a request |
+| `HttpSender` | `ac_http` | Send a request, open a WebSocket connection |
 | `BrowserLogin` | `ac_http` | OAuth 2 sign-in in the browser |
 | `CollectionStore` | `ac_storage` | Collections, environments, flows on disk |
 | `HistoryStore` | `ac_storage` | Request history |

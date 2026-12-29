@@ -8,12 +8,13 @@
 //! [`login`]: receiving the redirect of an OAuth 2 sign-in in the browser
 //! ([`LoopbackLogin`]). `cookies`: the collection's cookie jar inside
 //! reqwest. `clients`: the reqwest clients, one set per client
-//! certificate; `identity`: client certificates read for reqwest.
+//! certificate; `socket`: WebSocket connections; `identity`: client certificates read for reqwest.
 
 mod clients;
 mod cookies;
 mod identity;
 pub mod login;
+mod socket;
 
 pub use login::{LoopbackLogin, SystemBrowser};
 
@@ -22,7 +23,7 @@ use std::sync::{Arc, PoisonError, RwLock};
 use std::time::{Duration, Instant};
 
 use ac_app::ports::SettingsError;
-use ac_app::ports::SharedCookieJar;
+use ac_app::ports::{SharedCookieJar, SocketIncoming, SocketOutgoing};
 use ac_app::settings::{ClientIdentity, NetworkSettings};
 use ac_app::{HttpSender, TransportError};
 use ac_domain::exchange::{Header, Part, PartContent, RequestBody, ResolvedRequest, Response};
@@ -67,6 +68,11 @@ impl ReqwestSender {
         let clients = self.clients.read().unwrap_or_else(PoisonError::into_inner);
         clients.pick(url, verify_tls, follow_redirects)
     }
+
+    fn socket_client(&self, url: &url::Url, verify_tls: bool) -> reqwest::Client {
+        let clients = self.clients.read().unwrap_or_else(PoisonError::into_inner);
+        clients.pick_socket(url, verify_tls)
+    }
 }
 
 impl HttpSender for ReqwestSender {
@@ -76,6 +82,16 @@ impl HttpSender for ReqwestSender {
         cookies: Option<SharedCookieJar>,
     ) -> Result<Response, TransportError> {
         cookies::with_jar(cookies, self.send_now(request)).await
+    }
+
+    async fn connect(
+        &self,
+        request: ResolvedRequest,
+        cookies: Option<SharedCookieJar>,
+        messages: SocketOutgoing,
+    ) -> Result<SocketIncoming, TransportError> {
+        let client = self.socket_client(&request.url, request.verify_tls);
+        cookies::with_jar(cookies, socket::connect(&client, request, messages)).await
     }
 
     fn configure(

@@ -3,6 +3,7 @@
 // quick request that is not saved anywhere.
 
 import type { ExampleView, RequestDraft, RunOutcome, UserText } from '../types';
+import type { SocketConnection } from './socket.svelte';
 
 /** The request in a collection a tab edits. */
 export interface SavedRequest {
@@ -35,6 +36,8 @@ export class RequestTab {
   /** Something to point out about the request (e.g. what an import left out). */
   notice = $state<UserText | null>(null);
   saving = $state(false);
+  /** The WebSocket connection with its log, if the URL is one. */
+  socket = $state<SocketConnection | null>(null);
   /** The draft as last saved, to tell whether there are unsaved changes. */
   #savedSnapshot = $state('');
 

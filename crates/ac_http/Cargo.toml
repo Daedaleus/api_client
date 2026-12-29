@@ -19,7 +19,9 @@ reqwest = { workspace = true, features = ["multipart", "cookies"] }
 shell-words.workspace = true
 p12-keystore.workspace = true
 pkcs8.workspace = true
-tokio = { workspace = true, features = ["fs", "io-util", "net", "rt", "time"] }
+tokio = { workspace = true, features = ["fs", "io-util", "macros", "net", "rt", "sync", "time"] }
+tokio-tungstenite.workspace = true
+futures-util.workspace = true
 url.workspace = true
 
 [dev-dependencies]

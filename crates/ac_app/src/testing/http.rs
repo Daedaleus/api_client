@@ -9,7 +9,10 @@ use ac_domain::exchange::{Header, ResolvedRequest, Response};
 use ac_domain::protocol::StatusCode;
 
 use super::lock;
+use tokio::sync::mpsc;
+
 use crate::ports::{HttpSender, SettingsError, SharedCookieJar, TransportError};
+use crate::ports::{SOCKET_BUFFER, SocketEvent, SocketIncoming, SocketOutgoing};
 
 /// The time the fake handles cookies at: 2026-01-01 00:00:00 UTC.
 pub const FAKE_NOW: UnixSeconds = 1_767_225_600;
@@ -95,6 +98,38 @@ impl HttpSender for FakeHttpSender {
             }
         }
         std::future::ready(reply)
+    }
+
+    /// A server that sends every message back and closes with code 1000 once
+    /// the messages end. Hosts starting with `refused` answer 403.
+    fn connect(
+        &self,
+        request: ResolvedRequest,
+        _cookies: Option<SharedCookieJar>,
+        mut messages: SocketOutgoing,
+    ) -> impl Future<Output = Result<SocketIncoming, TransportError>> + Send {
+        let host = request.url.host_str().unwrap_or_default().to_owned();
+        lock(&self.sent).push(request);
+        if host.starts_with("refused") {
+            return std::future::ready(Err(TransportError::NoSocket(403)));
+        }
+        let (events, incoming) = mpsc::channel(SOCKET_BUFFER);
+        tokio::spawn(async move {
+            while let Some(text) = messages.recv().await {
+                let event = match text.as_str() {
+                    "break" => SocketEvent::Failed(TransportError::Other("reset".into())),
+                    "bytes" => SocketEvent::Binary(vec![0, 1, 2]),
+                    _ => SocketEvent::Text(text),
+                };
+                let _ = events.send(event).await;
+            }
+            let closed = SocketEvent::Closed {
+                code: Some(1000),
+                reason: "bye".into(),
+            };
+            let _ = events.send(closed).await;
+        });
+        std::future::ready(Ok(incoming))
     }
 
     /// Refuses a manual proxy whose URL is not `http(s)://` or `socks5://`

@@ -11,6 +11,7 @@
 //! - [`run_report`]: results of running requests one after another.
 //! - [`flow_report`]: results of running flows.
 //! - [`collection_run`]: settings of a run started in the app.
+//! - [`socket`]: messages of a WebSocket connection.
 //! - [`variable`]: variable rows and where variables come from when sending.
 
 pub mod assist;
@@ -32,6 +33,7 @@ pub mod run_report;
 pub mod scripts;
 pub mod settings;
 pub mod snippet;
+pub mod socket;
 pub mod transport;
 pub mod variable;
 
@@ -59,5 +61,6 @@ pub use run_report::{RunReport, RunResult, RunResultOutcome, RunStop};
 pub use scripts::ScriptsDraft;
 pub use settings::{ClientCertificateView, ProxyView, SettingsView};
 pub use snippet::{ExportFormatView, SnippetLanguageView};
+pub use socket::SocketMessageView;
 pub use transport::{CookiesView, RedirectsView, TransportDraft};
 pub use variable::{SendContext, VariableDraft};
