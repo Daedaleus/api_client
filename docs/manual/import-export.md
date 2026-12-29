@@ -15,15 +15,17 @@ Bruno](../scripting.md#scripts-from-postman-and-bruno)).
 
 ## Insomnia
 
-*Insomnia export …* reads an Insomnia export in format 4 (JSON or YAML;
-in Insomnia: *Export* → *Insomnia v4*): request groups as folders with their
+*Insomnia export …* reads Insomnia's exports in format 5 (YAML, Insomnia 11
+and later) and format 4 (JSON or YAML): request groups as folders with their
 variables and auth, requests in Insomnia's order with query parameters,
 headers, bodies, auth and redirect setting. The base environment gives the
 collection's variables, its sub-environments become environments.
 `{{ _.name }}` becomes `{{name}}`. Template tags such as
 `{% response … %}` have no counterpart: they stay as text and are listed.
 Scripts are taken over as written; `insomnia` is the same object as
-Postman's `pm`. gRPC and WebSocket requests are not imported.
+Postman's `pm`. gRPC, WebSocket and Socket.IO requests and headers of
+folders are not imported and listed; response examples, unit tests, mock
+servers and cookies are left out.
 
 ## HAR (browser recording)
 

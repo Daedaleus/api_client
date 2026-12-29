@@ -2,7 +2,7 @@
 
 use ac_domain::auth::{Auth, AwsSigV4, KeyPlacement, OAuth2, OAuth2Grant};
 use ac_domain::collection::{Body, FormField, HeaderEntry, MultipartField, Request};
-use ac_domain::params::QueryParam;
+use ac_domain::params::{PathParam, QueryParam};
 use ac_domain::protocol::grant_type::{AUTHORIZATION_CODE, CLIENT_CREDENTIALS};
 use ac_domain::script::Scripts;
 use ac_domain::transport::{Cookies, Redirects};
@@ -78,6 +78,12 @@ pub(super) fn request_of(resource: &Value, skipped: &mut Vec<Skipped>) -> Reques
         }
     }
     request.url = url;
+    request.path_params = rows(resource.get("pathParameters"))
+        .map(|row| PathParam {
+            name: templates.text(row.get("name")),
+            value: templates.text(row.get("value")),
+        })
+        .collect();
     request.headers = rows(resource.get("headers"))
         .map(|row| HeaderEntry {
             name: templates.text(row.get("name")),
@@ -248,10 +254,10 @@ pub(super) fn scripts(resource: &Value) -> Scripts {
     }
 }
 
-fn rows(rows: Option<&Value>) -> impl Iterator<Item = &Value> {
+pub(super) fn rows(rows: Option<&Value>) -> impl Iterator<Item = &Value> {
     rows.and_then(Value::as_array).into_iter().flatten()
 }
 
-fn disabled(row: &Value) -> bool {
+pub(super) fn disabled(row: &Value) -> bool {
     row.get("disabled").and_then(Value::as_bool) == Some(true)
 }

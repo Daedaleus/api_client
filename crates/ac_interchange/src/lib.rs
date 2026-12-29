@@ -6,7 +6,7 @@
 //!   command as a request.
 //! - [`import`]: importing a collection, the format detected from the
 //!   file – `postman` (Postman collections v2.1, v2.0), `insomnia`
-//!   (Insomnia exports, format 4), `har` (recorded browser requests) or
+//!   (Insomnia exports, format 4 and 5), `har` (recorded browser requests) or
 //!   `openapi` (`OpenAPI` 3.0 and 3.1 descriptions, JSON or YAML).
 //!
 //! - [`bruno`]: Bruno collections (a folder of `.bru` files) with their

@@ -1,0 +1,121 @@
+type: collection.insomnia.rest/5.0
+schema_version: "5.1"
+name: Tea shop
+meta:
+  id: wrk_1
+  created: 1758000000000
+  description: All about tea
+collection:
+  - name: Login
+    meta:
+      id: req_login
+      sortKey: 20
+    url: "{{ _.baseUrl }}/login"
+    method: POST
+    body:
+      mimeType: application/x-www-form-urlencoded
+      params:
+        - name: user
+          value: ada
+  - name: Orders
+    meta:
+      id: fld_orders
+      sortKey: 10
+      description: Group docs
+    children:
+      - name: Get order
+        meta:
+          id: req_get
+          description: Request docs
+        url: "{{ _.baseUrl }}/orders/:id"
+        method: GET
+        parameters:
+          - name: full
+            value: "true"
+          - name: debug
+            value: "1"
+            disabled: true
+        pathParameters:
+          - name: id
+            value: "{{ _.order }}"
+        scripts:
+          preRequest: insomnia.environment.set('x', 1);
+          afterResponse: |-
+            insomnia.test('ok', () => {});
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: "off"
+          cookies:
+            send: false
+            store: true
+          rebuildPath: true
+      - name: Create order
+        meta:
+          id: req_create
+        url: "{{ _.baseUrl }}/orders"
+        method: POST
+        body:
+          mimeType: application/json
+          text: |-
+            {"tea": "{{ _.tea }}"}
+        headers:
+          - name: Content-Type
+            value: application/json
+        settings:
+          followRedirects: global
+          cookies:
+            send: true
+            store: true
+    environment:
+      shop: main
+    headers:
+      - name: X-Shop
+        value: main
+    authentication:
+      type: bearer
+      token: "{{ _.token }}"
+  - name: Prices
+    meta:
+      id: ws-req_1
+      sortKey: 30
+    url: wss://api.example.com/prices
+  - name: Chat
+    meta:
+      id: socketio-req_1
+      sortKey: 40
+    url: https://api.example.com/chat
+  - name: Stock
+    meta:
+      id: greq_1
+      sortKey: 50
+    url: grpc://api.example.com
+    protoMethodName: /stock.Stock/Get
+cookieJar:
+  name: Default Jar
+environments:
+  name: Base Environment
+  meta:
+    id: env_base
+  data:
+    baseUrl: https://api.example.com
+    retries: 3
+  subEnvironments:
+    - name: Production
+      meta:
+        id: env_prod
+        sortKey: 2
+      data:
+        baseUrl: https://shop.example.com
+    - name: Staging
+      meta:
+        id: env_stage
+        sortKey: 1
+      data:
+        baseUrl: https://staging.example.com
+scripts:
+  preRequest: console.log("before");
+authentication:
+  type: basic
+  username: ada
+  password: "{{ _.password }}"

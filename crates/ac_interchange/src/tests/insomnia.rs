@@ -5,7 +5,7 @@ use ac_domain::protocol::HttpMethod;
 use ac_domain::transport::{Cookies, Redirects};
 
 use super::*;
-use crate::import::{ImportError, import_collection};
+use crate::import::import_collection;
 
 const SHOP: &str = include_str!("fixtures/shop.insomnia.json");
 
@@ -300,14 +300,6 @@ fn templates_convert_variables_and_find_tags() {
     assert_eq!(
         convert_template("{% now %} {% broken"),
         ("{% now %} {% broken".to_owned(), vec!["now".to_owned()])
-    );
-}
-
-#[test]
-fn format_5_gets_its_own_error() {
-    assert_eq!(
-        import_collection("type: collection.insomnia.rest/5.0\nname: x\n"),
-        Err(ImportError::InsomniaV5)
     );
 }
 
