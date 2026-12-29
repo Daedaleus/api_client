@@ -1,6 +1,6 @@
 # Architecture
 
-Status: describes the code as of v0.3.0 (milestones M1–M6 are done).
+Status: describes the code as of v0.4.0 (milestones M1–M6 are done).
 Decisions with lasting impact are recorded as ADRs in [`docs/adr/`](adr/).
 
 ## Goals
