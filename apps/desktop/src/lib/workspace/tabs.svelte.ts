@@ -79,6 +79,27 @@ export class TabsState {
     }
   }
 
+  /**
+   * Reads the requests of a collection's tabs again after its files changed.
+   * Tabs with unsaved changes stay as they are, and so do tabs whose request
+   * is gone or unreadable: closing them could lose work.
+   */
+  async refresh(collectionId: string): Promise<void> {
+    await Promise.all(
+      this.tabs
+        .filter((tab) => tab.isFor(collectionId))
+        .map((tab) => {
+          const requestId = tab.saved!.requestId;
+          const read = async () => {
+            const result = await this.#api.query({ type: 'request', collectionId, requestId });
+            if (result.type !== 'request') throw new Error(`unexpected answer ${result.type}`);
+            return result.request;
+          };
+          return tab.refresh(read).catch(() => {});
+        }),
+    );
+  }
+
   renamed(collectionId: string, requestId: string, name: string): void {
     this.tabs.find((tab) => tab.isFor(collectionId, requestId))?.renamed(name);
   }

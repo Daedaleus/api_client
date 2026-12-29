@@ -86,7 +86,8 @@
   }
 </script>
 
-<svelte:window onkeydown={keydown} />
+<!-- Back from an editor or git: collections may have changed on disk. -->
+<svelte:window onkeydown={keydown} onfocus={() => void workspace.reloadCollections()} />
 
 <div class="workspace-page">
   <AppHeader />

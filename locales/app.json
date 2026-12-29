@@ -648,6 +648,7 @@
   "collection.move_to_title": { "de": "„{name}“ verschieben", "en": "Move “{name}”" },
   "collection.move_to_label": { "de": "Ziel", "en": "Destination" },
   "collection.delete": { "de": "Löschen", "en": "Delete" },
+  "collection.reload": { "de": "Neu laden", "en": "Reload" },
   "collection.close": {
     "de": "Collection schließen",
     "en": "Close collection"

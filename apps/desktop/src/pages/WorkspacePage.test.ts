@@ -255,6 +255,19 @@ describe('WorkspacePage', () => {
     expect(screen.getByText(/“a.toml” is damaged/)).toBeInTheDocument();
   });
 
+  it('load problems go away once the file is repaired', async () => {
+    const { api } = await setup();
+    const problem = { key: 'error.store_damaged', args: { path: 'a.toml', detail: 'bad' } };
+    // The window gets the focus back after the file was damaged elsewhere.
+    api.answers.push(changed({ ...shop(), problems: [problem] }));
+    await fireEvent.focus(window);
+    expect(await screen.findByText('Not loaded (1):')).toBeInTheDocument();
+
+    api.answers.push(changed(shop()));
+    await userEvent.click(screen.getByRole('button', { name: 'Reload' }));
+    await waitFor(() => expect(screen.queryByText('Not loaded (1):')).not.toBeInTheDocument());
+  });
+
   it('lets error messages be closed', async () => {
     const api = new FakeApi();
     // The remembered collection cannot be opened any more.

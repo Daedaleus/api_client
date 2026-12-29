@@ -385,6 +385,29 @@ check(
   'sidebar fits its width (no sideways scrolling)',
 );
 
+// Files repaired outside the app: when its window gets the focus again, the
+// problems are gone and the open request shows what is on disk.
+check(
+  (await evaluate(text('.sidebar__problems')))?.includes('broken.toml'),
+  'damaged files listed under the collection',
+);
+writeFileSync(
+  path.join(collectionDir, 'products', 'broken.toml'),
+  'format = "api-client/request"\nversion = 1\nid = "0198c5a0-0000-7000-8000-0000000000e2"\nname = "Repaired"\n\n[request]\nmethod = "GET"\nurl = "{{baseUrl}}/repaired"\n',
+);
+rmSync(path.join(collectionDir, 'products', 'wrong.toml'));
+writeFileSync(healthFile, saved.replace('saved=1', 'saved=2'));
+await evaluate(`window.dispatchEvent(new Event('focus')); true`);
+await waitFor(
+  `!document.querySelector('.sidebar__problems') && document.querySelector('.sidebar').textContent.includes('Repaired')`,
+  'repaired files taken over',
+);
+await waitFor(
+  `document.querySelector('.url-bar__input')?.value.endsWith('saved=2')`,
+  'open request taken over from disk',
+);
+steps.push('files changed outside the app taken over, problems gone');
+
 // --- 4. Headers and body ------------------------------------------------------
 
 /** Sets a form control's value the way typing would. */

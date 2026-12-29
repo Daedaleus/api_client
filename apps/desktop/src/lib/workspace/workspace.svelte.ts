@@ -91,6 +91,8 @@ export class Workspace {
   readonly #storage: KeyValueStorage | null;
   /** The last session's tabs are back: from now on the open tabs are remembered. */
   #tabsRestored = false;
+  /** Collections are being read again. */
+  #reloading = false;
 
   constructor(api: Api, storage: KeyValueStorage | null) {
     this.scriptAssist = apiAssist(api);
@@ -178,6 +180,23 @@ export class Workspace {
   async openCollection(): Promise<void> {
     const path = await this.#api.pickFolder();
     if (path) await this.collections.run({ type: 'openCollection', path });
+  }
+
+  /** Takes over what changed on disk in a collection and its open tabs. */
+  async reloadCollection(collectionId: string): Promise<void> {
+    await this.collections.reload(collectionId);
+    await this.tabs.refresh(collectionId);
+  }
+
+  /** The same for every open collection (when the window gets the focus). */
+  async reloadCollections(): Promise<void> {
+    if (this.#reloading) return;
+    this.#reloading = true;
+    try {
+      for (const { id } of [...this.collections.collections]) await this.reloadCollection(id);
+    } finally {
+      this.#reloading = false;
+    }
   }
 
   async createCollection(): Promise<void> {

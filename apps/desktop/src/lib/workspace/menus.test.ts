@@ -25,6 +25,7 @@ function workspace() {
     moveTo: vi.fn(),
     remove: vi.fn(),
     closeCollection: vi.fn(),
+    reloadCollection: vi.fn(),
     saveCollectionAs: vi.fn(),
     exportCollection: vi.fn(),
     openRunner: vi.fn(),
@@ -86,6 +87,7 @@ describe('sidebar menus', () => {
       'cookies',
       'export-postman',
       'export-playwright',
+      'reload',
       'close',
     ]);
     expect(fake.openRunner).toHaveBeenCalledWith('c1', 'c1', 'Shop');
@@ -96,6 +98,7 @@ describe('sidebar menus', () => {
     expect(fake.cookies.open).toHaveBeenCalledWith('c1', 'Shop');
     expect(fake.exportCollection).toHaveBeenCalledWith('c1');
     expect(fake.exportCollection).toHaveBeenCalledWith('c1', 'playwright');
+    expect(fake.reloadCollection).toHaveBeenCalledWith('c1');
     expect(fake.closeCollection).toHaveBeenCalledWith('c1');
   });
 

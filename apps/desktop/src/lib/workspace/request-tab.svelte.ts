@@ -89,6 +89,20 @@ export class RequestTab {
     this.#savedSnapshot = snapshot(this.draft);
   }
 
+  /**
+   * Takes over the request as `read` gets it from disk, unless the tab has
+   * unsaved changes or was edited while it was read.
+   */
+  async refresh(read: () => Promise<RequestDraft>): Promise<void> {
+    if (this.dirty || this.saving) return;
+    const before = this.#savedSnapshot;
+    const current = await read();
+    if (this.dirty || this.saving || this.#savedSnapshot !== before) return;
+    if (snapshot(current) === before) return;
+    this.draft = current;
+    this.markSaved();
+  }
+
   /** The request was renamed elsewhere (tree): take the name, keep other edits. */
   renamed(name: string): void {
     const saved = JSON.parse(this.#savedSnapshot) as RequestDraft;

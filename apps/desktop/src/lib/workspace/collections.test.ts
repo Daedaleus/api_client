@@ -81,4 +81,44 @@ describe('CollectionsState', () => {
     await state.close('c1');
     expect(state.error).toBeNull();
   });
+
+  it('reloads what changed on disk', async () => {
+    const api = new FakeApi();
+    const state = new CollectionsState(api, null);
+    const problem = { key: 'error.file_damaged', args: {} };
+    state.apply({ ...shop(), problems: [problem] });
+    expect(await state.reload('gone')).toBe(false);
+
+    api.answers.push(changed(shop()), changed(shop()));
+    expect(await state.reload('c1')).toBe(true);
+    expect(state.find('c1')?.problems).toEqual([]);
+    expect(await state.reload('c1')).toBe(false);
+    expect(api.commands[0]).toEqual({ type: 'openCollection', path: 'C:\\apis\\shop' });
+  });
+
+  it('keeps a change made in the app while reloading', async () => {
+    const api = new FakeApi();
+    const state = new CollectionsState(api, null);
+    state.apply(shop());
+    api.answers.push(changed({ ...shop(), name: 'Old' }));
+    const reloading = state.reload('c1');
+    state.apply({ ...shop(), name: 'Newer' });
+    expect(await reloading).toBe(false);
+    expect(state.find('c1')?.name).toBe('Newer');
+  });
+
+  it('reports a collection that cannot be read once', async () => {
+    const api = new FakeApi();
+    const state = new CollectionsState(api, null);
+    state.apply(shop());
+    const fail = { fail: { key: 'error.not_a_collection', args: {} } };
+    api.answers.push(fail, fail, { type: 'runStarted', runId: 1 });
+    await state.reload('c1');
+    expect(state.error?.key).toBe('error.not_a_collection');
+    state.error = null;
+    await state.reload('c1');
+    await state.reload('c1');
+    expect(state.error).toBeNull();
+    expect(state.find('c1')).toBeDefined();
+  });
 });
