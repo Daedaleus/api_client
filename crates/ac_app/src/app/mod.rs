@@ -23,6 +23,7 @@ mod arrange;
 mod assist;
 mod collection_runs;
 mod collections;
+mod cookie_jars;
 mod cookies;
 mod defaults;
 mod environments;
@@ -49,8 +50,6 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-use crate::ports::SharedCookieJar;
-
 use ac_domain::collection::ItemId;
 use tokio::runtime::Handle;
 use tokio::sync::broadcast;
@@ -60,7 +59,7 @@ use crate::error::AppError;
 use crate::event::AppEvent;
 use crate::oauth::TokenCache;
 use crate::ports::{BrowserLogin, CollectionStore, HttpSender, ScriptRunner, SecretVault};
-use crate::ports::{HistoryStore, ScriptAssist, SettingsStore};
+use crate::ports::{CookieStore, HistoryStore, ScriptAssist, SettingsStore};
 use crate::text::UserText;
 use script_runs::RuntimeVariables;
 
@@ -85,6 +84,8 @@ pub struct Ports<H, S, V, B, R, A, Y, Z> {
     pub history: Y,
     /// Keeps the app's own settings.
     pub settings: Z,
+    /// Keeps the cookies between two starts.
+    pub cookies: Box<dyn CookieStore>,
 }
 
 /// The application: send [`Command`]s and [`Query`]s, receive
@@ -108,6 +109,7 @@ struct Inner<H, S, V, B, R, A, Y, Z> {
     assist: A,
     history: Y,
     settings: Z,
+    cookies: Box<dyn CookieStore>,
     /// Variables set by scripts, in memory only.
     runtime_variables: Mutex<RuntimeVariables>,
     /// Background work runs here, whichever thread calls `execute` – UIs
@@ -119,9 +121,8 @@ struct Inner<H, S, V, B, R, A, Y, Z> {
     tokens: TokenCache,
     /// The bodies of the last responses (see `responses`).
     responses: Mutex<responses::KeptResponses>,
-    /// Cookie jars per collection (`None`: requests outside a collection),
-    /// in memory only – never written into the collection.
-    cookie_jars: Mutex<HashMap<Option<String>, SharedCookieJar>>,
+    /// Cookie jars per collection, never written into the collection.
+    cookie_jars: cookie_jars::CookieJars,
     /// Open collections (id and folder) in the order they were opened. Their
     /// contents are read anew for every command, so changes made outside the
     /// app are picked up.
@@ -168,6 +169,7 @@ impl<
                 assist: ports.assist,
                 history: ports.history,
                 settings: ports.settings,
+                cookies: ports.cookies,
                 runtime_variables: Mutex::default(),
                 runtime,
                 events,

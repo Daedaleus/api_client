@@ -142,6 +142,8 @@ pub mod keys {
     pub const SCRIPT_ASSIST: &str = "error.script_assist";
     /// The request history cannot be read or written. Placeholder: `detail`.
     pub const HISTORY: &str = "error.history";
+    /// Cookies cannot be read or kept. Placeholder: `detail`.
+    pub const COOKIES: &str = "error.cookies";
     /// The app's settings cannot be read, written or applied. Placeholder:
     /// `detail`.
     pub const SETTINGS: &str = "error.settings";
@@ -197,7 +199,7 @@ pub mod keys {
 
     /// All keys with the names of their placeholders, checked against the
     /// translation file by a test.
-    pub const ALL: [(&str, &[&str]); 72] = [
+    pub const ALL: [(&str, &[&str]); 73] = [
         (URL_EMPTY, &[]),
         (URL_INVALID, &["reason"]),
         (URL_SCHEME, &["scheme"]),
@@ -248,6 +250,7 @@ pub mod keys {
         (SCRIPT_POST_RESPONSE_OF, &["owner", "detail"]),
         (SCRIPT_ASSIST, &["detail"]),
         (HISTORY, &["detail"]),
+        (COOKIES, &["detail"]),
         (SETTINGS, &["detail"]),
         (STORE_IO, &["path", "detail"]),
         (STORE_DAMAGED, &["path", "detail"]),

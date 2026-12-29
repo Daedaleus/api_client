@@ -75,6 +75,7 @@ Ports (traits) live in `ac_app::ports`; their test doubles in
 | `CollectionStore` | `ac_storage` | Collections, environments, flows on disk |
 | `HistoryStore` | `ac_storage` | Request history |
 | `SettingsStore` | `ac_storage` | Settings of the app |
+| `CookieStore` | `ac_storage` | Cookie jars between two starts (already encrypted by `ac_app`) |
 | `SecretVault` | `ac_secrets` | Encrypt and decrypt secrets, own key |
 | `ScriptRunner` | `ac_scripting` | Run scripts and flows (a flow sends through `FlowHost`, implemented by `ac_app`) |
 | `ScriptAssist` | `ac_scripting` | Diagnostics and completion |

@@ -68,4 +68,10 @@ pub enum AppEvent {
         /// Why the newest request could not be recorded, if so.
         error: Option<UserText>,
     },
+    /// Cookies could not be read from or written to disk; requests still
+    /// use the ones in memory.
+    CookiesNotKept {
+        /// Why.
+        error: UserText,
+    },
 }

@@ -20,7 +20,7 @@ use ac_app::{App, AppEvent, Command, CommandAck, Ports, Query, QueryResult, User
 use ac_http::{DEFAULT_TIMEOUT, LoopbackLogin, ReqwestSender};
 use ac_scripting::{QuickJsRunner, TsAssist, TypeScriptFiles};
 use ac_secrets::{AgeVault, KeyConfig};
-use ac_storage::{FileHistory, FileSettings, FileStore};
+use ac_storage::{FileCookies, FileHistory, FileSettings, FileStore};
 use serde::Serialize;
 use specta_typescript::Typescript;
 use tauri::{AppHandle, Manager, State};
@@ -44,7 +44,7 @@ const TYPESCRIPT: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/typescript.d
 
 /// The user's own key for secrets, in the app's config folder (ADR S4).
 const IDENTITY_FILE: &str = "identity.txt";
-/// Another folder for the app's data (the request history), e.g. for
+/// Another folder for the app's data (request history, cookies), e.g. for
 /// tests that must not touch the user's.
 const DATA_DIR_VARIABLE: &str = "API_CLIENT_DATA_DIR";
 /// Another folder for the app's settings, likewise.
@@ -152,6 +152,7 @@ pub fn run() {
                     assist: TsAssist::new(|| TypeScriptFiles::from_archive(TYPESCRIPT)),
                     history: FileHistory::new(&data),
                     settings: FileSettings::new(&config),
+                    cookies: Box::new(FileCookies::new(&data)),
                 },
                 runtime,
             );

@@ -99,12 +99,16 @@ browser would: to the matching domain and path, not after they expire,
 sets a session cookie works for the requests after it, also when the
 cookie comes with a redirect. The CLI runner keeps cookies during a run.
 
-Cookies stay in memory only: they are never written into the collection
-and are gone when the collection is closed or the app ends. A `Cookie`
+Cookies survive a restart: they stay on your machine, in the app's data
+folder and encrypted with your own key, never in the collection – also
+session cookies, so a login lasts until the server ends it or you delete
+the cookie. Imported collections that are not saved yet keep theirs in
+memory only. A `Cookie`
 header you set on a request yourself replaces the jar's cookies for that
 request.
 
-*Cookies …* in a collection's menu shows its cookies – name, value,
+*Cookies …* in a collection's menu (or *View cookies …* in the *Settings*
+tab of a request, also of one without a collection) shows the cookies – name, value,
 domain, path and when they expire – and lets you add, edit and delete them
 or delete all (for example to sign in again).
 

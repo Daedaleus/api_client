@@ -177,7 +177,11 @@ where
         };
         let sent = prepared.request.clone();
         let masking = prepared.masking.clone();
+        let uses_cookies = prepared.cookies.is_some();
         let response = self.inner.send(prepared).await;
+        if uses_cookies {
+            self.keep_cookies(outgoing.context.as_ref().map(|c| c.collection_id.as_str()));
+        }
         self.record_history(&outgoing, &sent, &response, &masking);
         let mut script_error = None;
         if let Ok(received) = &response {

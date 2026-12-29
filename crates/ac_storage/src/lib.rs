@@ -32,6 +32,7 @@
 //! - `tree`: reading the text files of a folder tree (folder imports).
 //! - [`store`]: [`FileStore`], the `CollectionStore` port of `ac_app`.
 //! - [`history`]: [`FileHistory`], the `HistoryStore` port (request history).
+//! - [`cookies`]: [`FileCookies`], the `CookieStore` port (cookies between two starts).
 //! - [`app_settings`]: [`FileSettings`], the `SettingsStore` port (the app's own settings).
 //! - [`names`]: file and folder names from display names.
 //! - `order`: keeping `order` lists in step with their folder.
@@ -41,6 +42,7 @@ pub mod app_settings;
 pub mod arrange;
 mod auth;
 mod body;
+pub mod cookies;
 pub mod create;
 mod docs;
 mod document;
@@ -70,6 +72,7 @@ mod tree;
 mod variables;
 
 pub use app_settings::FileSettings;
+pub use cookies::FileCookies;
 pub use create::{create_collection, create_folder, create_request};
 pub use environment_file::{create_environment, read_environment, save_environment};
 pub use error::{LoadProblem, StorageError};

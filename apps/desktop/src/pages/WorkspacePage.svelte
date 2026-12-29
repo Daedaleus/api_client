@@ -108,6 +108,7 @@
             variableInfo={workspace.variableInfo(tab)}
             onpickfile={() => workspace.pickFile()}
             checksCertificates={workspace.checksCertificates(tab)}
+            oncookies={() => void workspace.openCookies(tab)}
             oncopycurl={() => workspace.curlFor(tab)}
             onexamples={() => workspace.examples.load(tab)}
             ondeleteexample={(index) => workspace.examples.remove(tab, index)}

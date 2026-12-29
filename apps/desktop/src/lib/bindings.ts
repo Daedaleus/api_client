@@ -90,7 +90,14 @@ stopped?: RunStop | null } |
  */
 { type: "historyChanged"; 
 /**  Why the newest request could not be recorded, if so. */
-error?: UserText | null };
+error?: UserText | null } | 
+/**
+ *  Cookies could not be read from or written to disk; requests still
+ *  use the ones in memory.
+ */
+{ type: "cookiesNotKept"; 
+/**  Why. */
+error: UserText };
 
 /**  Something happened that a UI may want to show. */
 export type AppEvent_Serialize = 
@@ -140,7 +147,14 @@ stopped: RunStop | null } |
  */
 { type: "historyChanged"; 
 /**  Why the newest request could not be recorded, if so. */
-error: UserText | null };
+error: UserText | null } | 
+/**
+ *  Cookies could not be read from or written to disk; requests still
+ *  use the ones in memory.
+ */
+{ type: "cookiesNotKept"; 
+/**  Why. */
+error: UserText };
 
 /**  A question of the script editor. */
 export type AssistRequest = AssistRequest_Serialize | AssistRequest_Deserialize;

@@ -53,7 +53,8 @@ collections, environments and secrets, scripts, import, shortcuts.
 - **Flows** – TypeScript tests over several requests, with steps, data sets,
   retries and a timeline ([flows](docs/scripting.md)).
 - **Export as Playwright tests**, requests and flows.
-- **Cookies** kept per collection, viewable and editable.
+- **Cookies** kept per collection (encrypted, also after a restart), viewable
+  and editable.
 - **Request history** – every sent request with its response, on your
   machine only, secrets hidden.
 - **Command line runner** for CI with JUnit and JSON reports

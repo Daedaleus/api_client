@@ -34,8 +34,8 @@ pub struct Cookie {
     pub host_only: bool,
     /// Sent for this path and below.
     pub path: String,
-    /// When it expires; `None` for a session cookie (kept until the app
-    /// ends or the jar is cleared).
+    /// When it expires; `None` for a session cookie (kept until it is
+    /// deleted or the jar is cleared).
     pub expires: Option<UnixSeconds>,
     /// Only over secure connections.
     pub secure: bool,
