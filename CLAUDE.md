@@ -3,8 +3,8 @@
 Project-specific rules (section "Project" at the end) take precedence over the
 general rules.
 
-> **Status:** milestone M2 (collections on disk). Architecture, crates,
-> milestones and spikes: [docs/architecture.md](docs/architecture.md).
+> **Status:** milestones M1–M6 are done and released (v0.2.0). Architecture,
+> crates and spikes: [docs/architecture.md](docs/architecture.md).
 > Building and conventions: [CONTRIBUTING.md](CONTRIBUTING.md). Decisions
 > marked *(open)* are still to be made together with the maintainer.
 
@@ -258,7 +258,7 @@ language only determines how they are implemented idiomatically.
   cloud**: every feature is available to everyone.
 - **Target group:** developers and testers who build, debug and document
   HTTP APIs and want their collections versioned in git next to their code.
-- **Core ideas (planned):**
+- **Core ideas:**
   - Collections as plain, human-readable text files in a folder (git-friendly,
     diffable, one file per request) – no proprietary database. **Own file
     format** (not bound to Bruno's `.bru`); versioned, documented in the repo,
@@ -274,13 +274,17 @@ language only determines how they are implemented idiomatically.
     embedded JavaScript engine: no file or network access beyond the
     provided API unless the user allows it.
   - Requests: methods, URL with path/query params, headers, bodies (JSON,
-    text, form, multipart, binary), auth (Basic, Bearer, API key, OAuth 2).
+    text, form, multipart, binary), auth (Basic, Bearer, API key,
+    Digest, AWS Signature v4, OAuth 2).
   - Environments and variables with `{{variable}}` interpolation; secrets
     encrypted with age.
   - Response viewer: status, timing, size, headers, pretty-printed body.
-  - Import from Postman and Bruno collections, OpenAPI; export to cURL.
-  - Later: GraphQL, WebSocket, gRPC, a CLI runner for CI.
-- **Architecture (draft):** domain crate (collection, request, environment,
+  - Import from Postman, Insomnia, Bruno, OpenAPI, HAR and cURL; export to
+    Postman, cURL, code and Playwright.
+  - A CLI runner for CI, a collection runner and flows (TypeScript tests over
+    several requests).
+  - Next: GraphQL, WebSocket, gRPC.
+- **Architecture:** domain crate (collection, request, environment,
   variable resolution – no I/O), storage crate (file format, migration),
   secrets crate (age encryption, recipients), HTTP crate (sending, behind a
   trait), scripting crate (JavaScript engine, TypeScript transpiling,

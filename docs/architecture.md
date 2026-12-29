@@ -1,7 +1,7 @@
 # Architecture
 
-Status: agreed direction before milestone M1. Decisions with lasting impact
-are recorded as ADRs in [`docs/adr/`](adr/).
+Status: describes the code as of v0.2.0 (milestones M1–M6 are done).
+Decisions with lasting impact are recorded as ADRs in [`docs/adr/`](adr/).
 
 ## Goals
 
@@ -17,7 +17,7 @@ are recorded as ADRs in [`docs/adr/`](adr/).
 Local crates use the neutral prefix `ac_` until the product name is chosen.
 
 ```
-           apps/desktop (ac_desktop, Tauri)   apps/cli (ac_cli)   [ac_egui, fallback]
+       apps/desktop (ac_desktop, Tauri)   crates/ac_cli   [ac_egui, fallback]
                           \                        |                   /
                            +---- composition roots: wire adapters into ac_app ----+
                                        |                     |
@@ -32,8 +32,8 @@ Local crates use the neutral prefix `ac_` until the product name is chosen.
 - Dependencies point **inwards only**. `ac_domain` has no internal
   dependencies, no I/O and no async. `ac_app` depends only on `ac_domain`.
 - Adapters depend on `ac_app`/`ac_domain`, never on each other or on a UI.
-- Only composition roots (`apps/*`) know all crates.
-- Test doubles for the ports (`FakeHttpSender`, later `FixedClock`, …) live
+- Only composition roots (`apps/desktop`, `crates/ac_cli`) know the adapters.
+- Test doubles for the ports (`FakeHttpSender`, `MemoryStore`, …) live
   in `ac_app::testing`, compiled for `ac_app`'s own tests and for other
   crates via the `testing` feature. A separate test-util crate would see a
   different copy of the port traits in `ac_app`'s unit tests.
@@ -47,7 +47,7 @@ Local crates use the neutral prefix `ac_` until the product name is chosen.
 | `ac_storage` | M2 | File format, migrations, backups |
 | `ac_secrets` | M3 | age encryption, recipients, key store |
 | `ac_scripting` | M4 | JavaScript engine, TypeScript transpiling, sandbox, checker and completion |
-| `ac_interchange` | M6 | Import (Postman, Bruno, OpenAPI), export (cURL) |
+| `ac_interchange` | M6 | Import (Postman, Insomnia, Bruno, OpenAPI, HAR, cURL), export (Postman, cURL, code snippets, Playwright), data files |
 | `ac_cli` | M6 | Command line runner for CI |
 
 ## Application layer (`ac_app`)
@@ -65,10 +65,19 @@ acts on the files the store reports and answers with the tree as it is
 afterwards – so changes made outside the app (an editor, `git pull`) show up
 without a watcher, and there is no cache to get out of step.
 
-Ports (traits) live in `ac_app::ports`: `HttpSender` and `CollectionStore`
-today; later `SecretVault`, `KeyStore`, `ScriptEngine`, `ScriptAssist`
-(diagnostics and completion), `Clock`. Their test doubles
-(`FakeHttpSender`, `MemoryStore`) live in `ac_app::testing`.
+Ports (traits) live in `ac_app::ports`; their test doubles in
+`ac_app::testing`:
+
+| Port | Adapter | Purpose |
+|---|---|---|
+| `HttpSender` | `ac_http` | Send a request |
+| `BrowserLogin` | `ac_http` | OAuth 2 sign-in in the browser |
+| `CollectionStore` | `ac_storage` | Collections, environments, flows on disk |
+| `HistoryStore` | `ac_storage` | Request history |
+| `SettingsStore` | `ac_storage` | Settings of the app |
+| `SecretVault` | `ac_secrets` | Encrypt and decrypt secrets, own key |
+| `ScriptRunner` | `ac_scripting` | Run scripts and flows (a flow sends through `FlowHost`, implemented by `ac_app`) |
+| `ScriptAssist` | `ac_scripting` | Diagnostics and completion |
 
 View models are plain serde structs. Display texts travel as
 `UserText { key, args }` and are translated only in the UI, so a language
@@ -81,7 +90,7 @@ switch also covers messages that are already shown.
   Tauri's tokio runtime is the single background runtime.
 - `apps/desktop/src`: Svelte 5 + Vite + TypeScript (strict), components by
   Atomic Design, BEM CSS, design tokens for light/dark, CodeMirror 6 as
-  editor (planned).
+  editor for scripts, flows and bodies.
 - UI state lives in plain classes with Svelte runes in `src/lib/workspace/`:
   `TabsState` (editor tabs, routing run results to the tab that started the
   run), `CollectionsState` (open trees, remembered for the next start),
@@ -106,12 +115,12 @@ switch also covers messages that are already shown.
   stored in the files so they survive renames.
 - `Request`: `HttpMethod`, URL template, params, headers (with `enabled`),
   `Body` (none, JSON, text, form, multipart, binary file reference), `Auth`
-  (inherit, none, Basic, Bearer, API key, OAuth 2), scripts (pre-request,
+  (inherit, none, Basic, Bearer, API key, Digest, AWS Signature v4, OAuth 2), scripts (pre-request,
   post-response, tests), settings.
 - `Variable` value is `Plain(String)` or `Secret(SecretRef)`; secret values
   are zeroized in memory and masked in `Debug`/`Display`.
 - Variable precedence: runtime > request > folder > environment > collection
-  (`ac_domain::scope`; runtime variables come with scripting, M4).
+  (`ac_domain::scope`; runtime variables are set by scripts).
 - A failed request is a normal outcome (`RunOutcome::Failed`), not an error
   that crashes anything.
 
@@ -157,6 +166,9 @@ result is an ADR, spike code is never merged into the crates.
    [`docs/adr/s4-age-keys.md`](adr/s4-age-keys.md).
 
 ## Milestones
+
+All done; further work is tracked as
+[GitHub issues](https://github.com/Daedaleus/api_client/issues).
 
 - **M0** Repository foundation: hooks, CI, templates, scripts, workspace.
 - **M1** Walking skeleton: send a request from the Tauri UI end to end.
