@@ -5,11 +5,13 @@
 use std::path::Path;
 
 use ac_domain::exchange::ResolvedRequest;
+use ac_domain::source::ImportSource;
 use ac_interchange::bruno::{self, BrunoFile};
 use ac_interchange::curl::{DigestCredentials, from_curl, to_curl};
 use ac_interchange::export::playwright::{Flow, to_playwright};
 use ac_interchange::export::postman::to_postman;
 use ac_interchange::snippet::to_snippet;
+use ac_interchange::update::source_of;
 use ac_interchange::{ImportError, Imported, ItemSetting, Skipped, SkippedKind, import_collection};
 
 use super::App;
@@ -45,21 +47,26 @@ impl<
         file: &str,
         path: Option<&str>,
     ) -> Result<CommandAck, AppError> {
-        let file = Path::new(file);
-        let imported = if file.file_name().is_some_and(|name| name == bruno::MARKER) {
-            self.read_bruno(file.parent().unwrap_or(file))?
-        } else {
-            import_collection(&self.inner.store.read_text(file)?)?
-        };
-        self.store_import(&imported, path)
+        let imported = self.read_import(Path::new(file))?;
+        self.store_import(&imported, path, None)
+    }
+
+    /// Another tool's file, or the Bruno collection a `bruno.json` is in.
+    pub(super) fn read_import(&self, file: &Path) -> Result<Imported, AppError> {
+        if file.file_name().is_some_and(|name| name == bruno::MARKER) {
+            return self.read_bruno(file.parent().unwrap_or(file));
+        }
+        Ok(import_collection(&self.inner.store.read_text(file)?)?)
     }
 
     /// Writes an import into `path` – or, without one, an unsaved collection
-    /// in a temporary folder – and opens it.
+    /// in a temporary folder – and opens it. `url` and what came from there
+    /// are recorded for later updates.
     pub(super) fn store_import(
         &self,
         imported: &Imported,
         path: Option<&str>,
+        url: Option<String>,
     ) -> Result<CommandAck, AppError> {
         let root = match path {
             Some(path) => Path::new(path).to_owned(),
@@ -70,6 +77,11 @@ impl<
             &imported.collection,
             &imported.environments,
         )?;
+        let source = ImportSource {
+            url,
+            requests: source_of(&opened.collection),
+        };
+        self.inner.store.write_import_source(&root, &source)?;
         self.remember(&opened);
         if path.is_none() {
             self.temporary().insert(opened.collection.id);

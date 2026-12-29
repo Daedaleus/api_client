@@ -55,6 +55,17 @@ export function sourceOptions(format: ImportFormat): PickOptions {
   return { title: i18n.t(title), filters };
 }
 
+/** The dialog options for a newer version of a collection's source. */
+export function updateOptions(): PickOptions {
+  return {
+    title: i18n.t('update.title_file'),
+    filters: [
+      { name: i18n.t('update.filter_file'), extensions: ['json', 'yaml', 'yml', 'har'] },
+      { name: i18n.t('import.filter_all'), extensions: ['*'] },
+    ],
+  };
+}
+
 /** The dialog options for the folder of the new collection. */
 export function targetOptions(): PickOptions {
   return { title: i18n.t('import.title_target') };

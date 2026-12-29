@@ -6,18 +6,16 @@ import type { Api } from '../api';
 import { toUserText } from '../errors';
 import { i18n } from '../i18n/i18n.svelte';
 import { readJson, writeJson, type KeyValueStorage } from '../storage';
-import {
-  LOGIN_REQUIRED,
-  type CertificateCheckView,
-  type CollectionView,
-  type CommandAck,
-  type EnvironmentDraft,
-  type ExportFormat,
-  type Login,
-  type SendContext,
-  type SnippetLanguage,
-  type TreeItemView,
-  type VariableDraft,
+import type {
+  CertificateCheckView,
+  CollectionView,
+  CommandAck,
+  EnvironmentDraft,
+  ExportFormat,
+  SendContext,
+  SnippetLanguage,
+  TreeItemView,
+  VariableDraft,
 } from '../types';
 import { apiAssist, type ScriptAssist } from '../script-assist';
 import { scopeInfo, scopeValues, type VariableInfo, type VariableSource } from '../variables';
@@ -34,8 +32,10 @@ import {
   sourceOptions,
   targetOptions,
 } from './import-source';
+import { withLogin } from './login';
 import { RecipientsState } from './recipients.svelte';
 import { RunnerState } from './runner.svelte';
+import { updateFromFile, updateFromUrl, type UpdateContext } from './source-update';
 import type { RequestTab } from './request-tab.svelte';
 import { TabsState } from './tabs.svelte';
 import { baseName, dropPlace, foldersAround, locate, moveTargets } from './tree';
@@ -256,31 +256,32 @@ export class Workspace {
     if (!url) return;
     this.collections.error = null;
     try {
-      const ack = await this.#downloadCollection(url);
+      const ack = await withLogin(this.dialogs, (login) => this.#api.importUrl(url, login));
       if (ack) await this.#finishImport(ack);
     } catch (error) {
       this.collections.error = toUserText(error);
     }
   }
 
-  /** The import of `url`, or `null` if the user cancels the login it needs. */
-  async #downloadCollection(url: string): Promise<CommandAck | null> {
-    let login: Login | null = null;
-    for (;;) {
-      try {
-        return await this.#api.importUrl(url, login);
-      } catch (error) {
-        const reason = toUserText(error);
-        if (reason.key !== LOGIN_REQUIRED) throw error;
-        login = await this.dialogs.askLogin(
-          { key: 'import.title_login', args: {} },
-          login ? { key: 'import.login_rejected', args: reason.args } : reason,
-          { key: 'import.login_note', args: {} },
-          login?.username,
-        );
-        if (!login) return null;
-      }
-    }
+  /** Updates a collection from a URL, keeping what the user changed. */
+  async updateFromUrl(collectionId: string): Promise<void> {
+    const collection = this.collections.find(collectionId);
+    if (collection) await updateFromUrl(this.#updateContext(), collection);
+  }
+
+  /** The same from a file. */
+  async updateFromFile(collectionId: string): Promise<void> {
+    const collection = this.collections.find(collectionId);
+    if (collection) await updateFromFile(this.#updateContext(), collection);
+  }
+
+  #updateContext(): UpdateContext {
+    return {
+      api: this.#api,
+      dialogs: this.dialogs,
+      collections: this.collections,
+      refreshTabs: (collectionId) => this.tabs.refresh(collectionId),
+    };
   }
 
   /** Opens an imported collection and lists what was left out. */

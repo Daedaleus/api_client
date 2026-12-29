@@ -14,6 +14,7 @@
 //! - `flows`: running flows, tests that send several requests.
 //! - `interchange`: import from files, exports, cURL.
 //! - `import_url`: import from a URL, with a login if needed.
+//! - `update`: updating a collection from a newer version of its source.
 //! - `defaults`: what the collection and its folders pass on to requests.
 //! - `arrange`: duplicating and moving requests and folders.
 //! - `assist`: checking and completing scripts in the editor.
@@ -45,6 +46,7 @@ mod script_runs;
 mod secrets;
 mod settings;
 mod sockets;
+mod update;
 
 use defaults::DefaultsDraft;
 pub use flows::FlowPlan;
@@ -287,6 +289,10 @@ impl<
             Command::ImportCollection { file, path } => {
                 self.import_collection(&file, path.as_deref())
             }
+            Command::UpdateCollection {
+                collection_id,
+                file,
+            } => self.update_from_file(&collection_id, &file),
             Command::ExportCollection {
                 collection_id,
                 format,
@@ -385,6 +391,7 @@ impl<
             Query::Snippet { language, request } => self.query_snippet(&request, language),
             Query::ParseCurl { text } => interchange::parse_curl(&text),
             Query::History => self.query_history(),
+            Query::ImportSource { collection_id } => self.query_import_source(&collection_id),
             Query::Settings => self.query_settings(),
             Query::HistoryEntry { id } => self.query_history_entry(&id),
         }

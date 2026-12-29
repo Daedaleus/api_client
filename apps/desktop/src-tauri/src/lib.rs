@@ -1,7 +1,7 @@
 //! Desktop app: composition root and thin Tauri adapter.
 //!
 //! Wires the adapters into [`ac_app::App`], exposes four Tauri commands
-//! (`execute`, `query`, `assist`, `import_url`) and forwards every [`AppEvent`] to the window as
+//! (`execute`, `query`, `assist`, `import_url`, …) and forwards every [`AppEvent`] to the window as
 //! [`AppEventMessage`]. No logic lives here – it belongs in `ac_app`.
 //!
 //! The TypeScript side of this interface (`apps/desktop/src/lib/bindings.ts`)
@@ -103,6 +103,20 @@ async fn import_url(
         .map_err(|error| error.user_text())
 }
 
+/// Updates an open collection from a URL (downloads it first).
+#[tauri::command]
+#[specta::specta]
+async fn update_from_url(
+    app: State<'_, DesktopApp>,
+    collection_id: String,
+    url: String,
+    login: Option<LoginView>,
+) -> Result<CommandAck, UserText> {
+    app.update_from_url(&collection_id, &url, login.as_ref())
+        .await
+        .map_err(|error| error.user_text())
+}
+
 /// Lists the methods of the gRPC server a request is for. Async: asking the
 /// server must not block the window.
 #[tauri::command]
@@ -123,6 +137,7 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             query,
             assist,
             import_url,
+            update_from_url,
             grpc_methods
         ])
         .events(collect_events![AppEventMessage])

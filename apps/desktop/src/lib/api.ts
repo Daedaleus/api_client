@@ -46,6 +46,11 @@ export interface Api {
    * (`LOGIN_REQUIRED`: the server asks for a login or did not accept it).
    */
   importUrl(url: string, login: Login | null): Promise<CommandAck>;
+  /**
+   * Downloads `url` like `importUrl` and updates an open collection with it;
+   * what the user changed stays.
+   */
+  updateFromUrl(collectionId: string, url: string, login: Login | null): Promise<CommandAck>;
   /** Lists the methods of the gRPC server `request` is for; rejects with a `UserText` if it cannot. */
   grpcMethods(request: OutgoingRequest): Promise<GrpcMethod[]>;
   /** Checks or completes a script for the editor; rejects with a `UserText` if it cannot. */

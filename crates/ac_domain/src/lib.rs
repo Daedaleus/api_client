@@ -19,6 +19,7 @@
 //!   places (collection, environment, folders, request).
 //! - [`tls`]: whether server certificates are checked (inherited).
 //! - [`transport`]: redirects and time limit of requests (inherited).
+//! - [`source`]: where an imported collection came from, for updating it.
 //! - [`example`]: responses kept with a request as examples.
 //! - [`exchange`]: one HTTP exchange – the request as sent and the response
 //!   as received.
@@ -33,5 +34,6 @@ pub mod params;
 pub mod protocol;
 pub mod scope;
 pub mod script;
+pub mod source;
 pub mod tls;
 pub mod transport;

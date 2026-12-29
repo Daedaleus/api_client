@@ -180,6 +180,15 @@ pub enum Command {
         #[serde(default)]
         path: Option<String>,
     },
+    /// Update a collection from a newer version of what it was imported
+    /// from (any format `ImportCollection` reads). What the user changed
+    /// stays, nothing is deleted.
+    UpdateCollection {
+        /// The collection.
+        collection_id: String,
+        /// The file with the newer version.
+        file: String,
+    },
     /// Write a collection in another tool's format to `file` (replacing
     /// it); what the format has no place for is listed.
     ExportCollection {
@@ -385,6 +394,14 @@ pub enum CommandAck {
         /// What could not be taken over, to show the user.
         skipped: Vec<UserText>,
     },
+    /// A collection was updated from its source.
+    CollectionUpdated {
+        /// The collection as it is now on disk.
+        collection: Box<CollectionView>,
+        /// What changed and what was kept, to show the user; empty if the
+        /// collection was up to date.
+        notes: Vec<UserText>,
+    },
     /// The examples of a request changed.
     ExamplesChanged {
         /// All of them now.
@@ -461,6 +478,11 @@ pub enum Query {
         #[serde(flatten)]
         request: Box<OutgoingRequest>,
     },
+    /// Where a collection was imported from.
+    ImportSource {
+        /// The collection.
+        collection_id: String,
+    },
     /// The request history, newest first.
     History,
     /// The app's settings.
@@ -531,6 +553,11 @@ pub enum QueryResult {
     Snippet {
         /// The code.
         code: String,
+    },
+    /// Where a collection was imported from.
+    ImportSource {
+        /// The address; `None` for a file or if it is not known.
+        url: Option<String>,
     },
     /// The app's settings.
     Settings {

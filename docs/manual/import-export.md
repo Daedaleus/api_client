@@ -65,6 +65,30 @@ If the server asks for a login (HTTP Basic), the app asks you for username
 and password. They are used for this import only and not stored; for the
 requests themselves put them into an environment.
 
+## Updating an imported collection
+
+When the API changed, there is no need to import it again: *Update from
+source* in the collection's menu compares the collection with a newer version
+– *From a URL …* (the last address is suggested) or *From a file …*.
+
+- **New** requests are added in their folder.
+- Name, method and URL, headers, body and docs of a request **follow the
+  source unless you changed them**. If both changed, yours stays and the app
+  tells you.
+- **Auth, variables, scripts, settings, examples, environments and flows are
+  never changed.** Variables that are new in the source are added.
+- Requests that are **no longer in the source** stay and are listed, so you
+  can delete them yourself. A request you deleted does not come back.
+
+Collections imported before version 0.4 have no record of their source yet:
+their first update only adds what is new and keeps every difference; from
+then on updates work as described.
+
+A request belongs to the source by its method and path. If the path changes,
+the update adds a new request. The app keeps this in the file `.source.toml`
+([format](../format/v1.md#source-of-an-import)); commit it with the
+collection. A login is never stored in it.
+
 ## cURL
 
 - *Paste cURL command …* turns a cURL command – from API documentation or

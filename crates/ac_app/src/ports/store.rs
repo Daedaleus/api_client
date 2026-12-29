@@ -9,6 +9,7 @@ use std::sync::Arc;
 use ac_domain::collection::{Collection, ItemId, Request, RequestDefaults};
 use ac_domain::environment::Environment;
 use ac_domain::example::ResponseExample;
+use ac_domain::source::ImportSource;
 
 use crate::text::{UserText, keys};
 
@@ -189,6 +190,19 @@ pub trait CollectionStore: Send + Sync + 'static {
     /// If the list cannot be read or written.
     fn write_recipients(&self, root: &Path, recipients: &[String]) -> Result<(), StoreError>;
 
+    /// What the collection `root` was imported from; `None` if it was not,
+    /// or before the app recorded it.
+    ///
+    /// # Errors
+    /// If the record exists but cannot be read.
+    fn import_source(&self, root: &Path) -> Result<Option<ImportSource>, StoreError>;
+
+    /// Records what a collection was imported from.
+    ///
+    /// # Errors
+    /// If the record is damaged or cannot be written.
+    fn write_import_source(&self, root: &Path, source: &ImportSource) -> Result<(), StoreError>;
+
     /// A new, unused folder for a collection that is not saved yet
     /// (imports); see [`CollectionStore::discard_temporary`].
     ///
@@ -299,6 +313,12 @@ impl<T: CollectionStore> CollectionStore for Arc<T> {
     }
     fn write_recipients(&self, root: &Path, recipients: &[String]) -> Result<(), StoreError> {
         T::write_recipients(self, root, recipients)
+    }
+    fn import_source(&self, root: &Path) -> Result<Option<ImportSource>, StoreError> {
+        T::import_source(self, root)
+    }
+    fn write_import_source(&self, root: &Path, source: &ImportSource) -> Result<(), StoreError> {
+        T::write_import_source(self, root, source)
     }
     fn temporary_root(&self) -> Result<PathBuf, StoreError> {
         T::temporary_root(self)

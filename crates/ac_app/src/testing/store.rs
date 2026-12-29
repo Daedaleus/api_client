@@ -10,6 +10,7 @@ use std::sync::Mutex;
 use ac_domain::collection::{Collection, Folder, Item, ItemId, Request, RequestDefaults};
 use ac_domain::environment::Environment;
 use ac_domain::example::ResponseExample;
+use ac_domain::source::ImportSource;
 
 use super::lock;
 use crate::ports::{
@@ -28,6 +29,8 @@ pub struct MemoryStore {
     secrets: Mutex<HashMap<PathBuf, Vec<u8>>>,
     /// Recipients by collection root.
     recipients: Mutex<HashMap<PathBuf, Vec<String>>>,
+    /// What collections were imported from, by root.
+    sources: Mutex<HashMap<PathBuf, ImportSource>>,
     /// Text files to import, by path.
     files: Mutex<HashMap<PathBuf, String>>,
     /// What `write_file` wrote, byte for byte.
@@ -495,6 +498,17 @@ impl CollectionStore for MemoryStore {
     fn write_recipients(&self, root: &Path, recipients: &[String]) -> Result<(), StoreError> {
         self.check_failure()?;
         self.set_recipients(root, recipients.to_vec());
+        Ok(())
+    }
+
+    fn import_source(&self, root: &Path) -> Result<Option<ImportSource>, StoreError> {
+        self.check_failure()?;
+        Ok(lock(&self.sources).get(root).cloned())
+    }
+
+    fn write_import_source(&self, root: &Path, source: &ImportSource) -> Result<(), StoreError> {
+        self.check_failure()?;
+        lock(&self.sources).insert(root.to_owned(), source.clone());
         Ok(())
     }
 

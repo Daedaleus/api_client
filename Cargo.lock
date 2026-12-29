@@ -110,6 +110,7 @@ dependencies = [
  "oxc_parser",
  "oxc_span",
  "serde_json",
+ "sha2 0.10.9",
  "shell-words",
  "thiserror 2.0.21",
  "url",

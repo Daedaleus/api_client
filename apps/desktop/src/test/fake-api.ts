@@ -189,6 +189,17 @@ export class FakeApi implements Api {
     return answer;
   }
 
+  /** Updates from a URL; answers come from `answers` like commands. */
+  updates: { collectionId: string; url: string; login: Login | null }[] = [];
+
+  async updateFromUrl(collectionId: string, url: string, login: Login | null): Promise<CommandAck> {
+    this.updates.push({ collectionId, url, login });
+    const answer = this.answers.shift();
+    if (!answer) throw new Error('no answer queued for updateFromUrl');
+    if ('fail' in answer) throw answer.fail;
+    return answer;
+  }
+
   /** Answers with gRPC methods; the requests they were asked for in `grpcRequests`. */
   grpcAnswers: (GrpcMethod[] | { fail: unknown })[] = [];
   grpcRequests: OutgoingRequest[] = [];

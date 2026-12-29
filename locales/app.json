@@ -242,6 +242,49 @@
     "de": "{host} hat Benutzername oder Passwort nicht akzeptiert.",
     "en": "{host} did not accept the username or password."
   },
+  "update.added": { "de": "Neu: „{item}“", "en": "New: “{item}”" },
+  "update.variable_added": { "de": "Neue Variable der Collection: {item}", "en": "New collection variable: {item}" },
+  "update.gone": {
+    "de": "„{item}“ ist nicht mehr in der Quelle, bleibt aber erhalten",
+    "en": "“{item}” is no longer in the source, but stays"
+  },
+  "update.changed_name": { "de": "„{item}“: Name aktualisiert", "en": "“{item}”: name updated" },
+  "update.kept_name": {
+    "de": "„{item}“: Name weicht von der Quelle ab, deine Fassung bleibt",
+    "en": "“{item}”: name differs from the source, yours stays"
+  },
+  "update.changed_url": { "de": "„{item}“: Methode/URL aktualisiert", "en": "“{item}”: method/URL updated" },
+  "update.kept_url": {
+    "de": "„{item}“: Methode/URL weicht von der Quelle ab, deine Fassung bleibt",
+    "en": "“{item}”: method/URL differs from the source, yours stays"
+  },
+  "update.changed_headers": { "de": "„{item}“: Header aktualisiert", "en": "“{item}”: headers updated" },
+  "update.kept_headers": {
+    "de": "„{item}“: Header weicht von der Quelle ab, deine Fassung bleibt",
+    "en": "“{item}”: headers differs from the source, yours stays"
+  },
+  "update.changed_body": { "de": "„{item}“: Body aktualisiert", "en": "“{item}”: body updated" },
+  "update.kept_body": {
+    "de": "„{item}“: Body weicht von der Quelle ab, deine Fassung bleibt",
+    "en": "“{item}”: body differs from the source, yours stays"
+  },
+  "update.changed_docs": { "de": "„{item}“: Doku aktualisiert", "en": "“{item}”: docs updated" },
+  "update.kept_docs": {
+    "de": "„{item}“: Doku weicht von der Quelle ab, deine Fassung bleibt",
+    "en": "“{item}”: docs differs from the source, yours stays"
+  },
+  "update.menu": { "de": "Aus Quelle aktualisieren", "en": "Update from source" },
+  "update.from_url": { "de": "Von einer URL …", "en": "From a URL …" },
+  "update.from_file": { "de": "Aus einer Datei …", "en": "From a file …" },
+  "update.title_url": { "de": "„{name}“ von einer URL aktualisieren", "en": "Update “{name}” from a URL" },
+  "update.title_file": { "de": "Neue Fassung der Quelle wählen", "en": "Choose the newer version of the source" },
+  "update.filter_file": { "de": "OpenAPI, Postman, Insomnia, HAR, Bruno", "en": "OpenAPI, Postman, Insomnia, HAR, Bruno" },
+  "update.done": { "de": "Collection aktualisiert", "en": "Collection updated" },
+  "update.intro": {
+    "de": "Auth, Variablen und Skripte sind unverändert. Das ist passiert:",
+    "en": "Auth, variables and scripts are unchanged. This is what happened:"
+  },
+  "update.up_to_date": { "de": "Alles ist schon auf dem Stand der Quelle.", "en": "Everything already matches the source." },
   "import.done": { "de": "Import abgeschlossen", "en": "Import finished" },
   "import.skipped_intro": {
     "de": "Die Collection ist angelegt. Bitte beachten:",
