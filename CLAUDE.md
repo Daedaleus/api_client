@@ -274,7 +274,7 @@ language only determines how they are implemented idiomatically.
     embedded JavaScript engine: no file or network access beyond the
     provided API unless the user allows it.
   - Requests: methods, URL with path/query params, headers, bodies (JSON,
-    text, form, multipart, binary), auth (Basic, Bearer, API key,
+    text, form, multipart, GraphQL, binary), auth (Basic, Bearer, API key,
     Digest, AWS Signature v4, OAuth 2).
   - Environments and variables with `{{variable}}` interpolation; secrets
     encrypted with age.
@@ -283,7 +283,7 @@ language only determines how they are implemented idiomatically.
     Postman, cURL, code and Playwright.
   - A CLI runner for CI, a collection runner and flows (TypeScript tests over
     several requests).
-  - Next: GraphQL, WebSocket, gRPC.
+  - Next: WebSocket, gRPC.
 - **Architecture:** domain crate (collection, request, environment,
   variable resolution – no I/O), storage crate (file format, migration),
   secrets crate (age encryption, recipients), HTTP crate (sending, behind a

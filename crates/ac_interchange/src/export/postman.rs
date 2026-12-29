@@ -241,6 +241,15 @@ fn body_of(body: &Body) -> Option<Value> {
                 .collect::<Vec<_>>(),
         }),
         Body::Binary(path) => json!({ "mode": "file", "file": { "src": path } }),
+        Body::GraphQl(graphql) => {
+            let mut content = Map::new();
+            content.insert("query".into(), json!(graphql.query));
+            content.insert("variables".into(), json!(graphql.variables));
+            if !graphql.operation.is_empty() {
+                content.insert("operationName".into(), json!(graphql.operation));
+            }
+            json!({ "mode": "graphql", "graphql": content })
+        }
     })
 }
 

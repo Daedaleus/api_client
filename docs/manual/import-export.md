@@ -90,7 +90,7 @@ it with Playwright's `request` fixture, the way this app does:
   requests, with the same precedence; `{{variables}}` and path variables
   are filled in when the test runs.
 - **Auth**: Basic, Bearer and API key (inherited as here).
-- **Bodies**: JSON, text, form, multipart and files. Relative file paths
+- **Bodies**: JSON, text, form, multipart, GraphQL and files. Relative file paths
   are read from the folder in `COLLECTION_DIR` (default: where Playwright
   runs).
 - **Scripts** run with the same API (`req`, `res`, `env`, `test`,

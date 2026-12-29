@@ -1,7 +1,7 @@
 //! One Insomnia request (and the auth and scripts of request groups).
 
 use ac_domain::auth::{Auth, AwsSigV4, KeyPlacement, OAuth2, OAuth2Grant};
-use ac_domain::collection::{Body, FormField, HeaderEntry, MultipartField, Request};
+use ac_domain::collection::{Body, FormField, GraphQl, HeaderEntry, MultipartField, Request};
 use ac_domain::params::{PathParam, QueryParam};
 use ac_domain::protocol::grant_type::{AUTHORIZATION_CODE, CLIENT_CREDENTIALS};
 use ac_domain::script::Scripts;
@@ -9,6 +9,7 @@ use ac_domain::transport::{Cookies, Redirects};
 use serde_json::Value;
 
 use super::convert_template;
+use crate::graphql;
 use crate::import::{Skipped, SkippedKind, loopback_redirect, text_of};
 
 /// Body types (`body.mimeType`) with their own shape.
@@ -91,7 +92,7 @@ pub(super) fn request_of(resource: &Value, skipped: &mut Vec<Skipped>) -> Reques
             enabled: !disabled(row),
         })
         .collect();
-    request.body = body_of(resource.get("body"), &mut templates, skipped);
+    request.body = body_of(resource.get("body"), &mut templates);
     request.transport.redirects = match text_of(resource.get("settingFollowRedirects")).as_deref() {
         Some(REDIRECTS_ON) => Redirects::Follow,
         Some(REDIRECTS_OFF) => Redirects::Stop,
@@ -111,7 +112,7 @@ pub(super) fn request_of(resource: &Value, skipped: &mut Vec<Skipped>) -> Reques
     request
 }
 
-fn body_of(body: Option<&Value>, templates: &mut Templates, skipped: &mut Vec<Skipped>) -> Body {
+fn body_of(body: Option<&Value>, templates: &mut Templates) -> Body {
     let Some(body) = body.filter(|body| body.as_object().is_some_and(|b| !b.is_empty())) else {
         return Body::None;
     };
@@ -145,11 +146,18 @@ fn body_of(body: Option<&Value>, templates: &mut Templates, skipped: &mut Vec<Sk
         ),
         mime::FILE => Body::Binary(text_of(body.get("fileName")).unwrap_or_default()),
         mime::GRAPHQL => {
-            skipped.push(Skipped {
-                item: templates.item.to_owned(),
-                what: SkippedKind::Body("graphql".to_owned()),
-            });
-            Body::None
+            // The text is the JSON that is sent.
+            let text = text_of(body.get("text")).unwrap_or_default();
+            let Ok(sent) = serde_json::from_str::<Value>(&text) else {
+                return Body::Json(templates.text(body.get("text")));
+            };
+            let graphql = graphql::read(&sent);
+            let mut convert = |text: String| templates.text(Some(&Value::String(text)));
+            Body::GraphQl(GraphQl {
+                query: convert(graphql.query),
+                variables: convert(graphql.variables),
+                operation: convert(graphql.operation),
+            })
         }
         _ => {
             let text = templates.text(body.get("text"));

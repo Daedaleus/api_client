@@ -28,6 +28,7 @@ use ac_domain::tls::CertificateCheck;
 use ac_domain::transport::{Cookies, Redirects, TransportSettings};
 use serde_json::Value;
 
+use crate::graphql;
 use crate::import::{Imported, Skipped, SkippedKind, loopback_redirect, text_of};
 
 /// Name of a collection without one.
@@ -201,6 +202,7 @@ fn body_of(body: Option<&Value>, item: &str, skipped: &mut Vec<Skipped>) -> Body
         ),
         "formdata" => Body::Multipart(form_data(body.get("formdata"))),
         "file" => Body::Binary(source(body.pointer("/file/src"))),
+        "graphql" => Body::GraphQl(graphql::read(body.get("graphql").unwrap_or(&Value::Null))),
         "" => Body::None,
         other => {
             skipped.push(Skipped {

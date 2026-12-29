@@ -96,7 +96,7 @@
             "auth": { "type": "oauth2", "oauth2": [{ "key": "grant_type", "value": "implicit" }] },
             "method": "POST",
             "header": [],
-            "body": { "mode": "graphql", "graphql": { "query": "{ products { id } }" } },
+            "body": { "mode": "graphql", "graphql": { "query": "{ products { id } }", "variables": { "first": 3 }, "operationName": "Products" } },
             "url": { "raw": "{{baseUrl}}/graphql" }
           },
           "response": []

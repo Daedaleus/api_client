@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use ac_domain::auth::{Auth, KeyPlacement};
-use ac_domain::collection::{Body, HeaderEntry, MultipartField, Request};
+use ac_domain::collection::{Body, GraphQl, HeaderEntry, Item, MultipartField, Request};
 use ac_domain::params::{PathParam, QueryParam};
 use ac_domain::protocol::HttpMethod;
 
@@ -215,6 +215,12 @@ fn requests_with_bodies_auth_and_path_parameters() {
     let health = request(&collection.items, "Health");
     assert_eq!(health.method, HttpMethod::Get);
     assert_eq!(health.body, Body::None);
+    let graphql = Body::GraphQl(GraphQl {
+        query: "{ products { id } }".into(),
+        variables: "{\n  \"first\": 3\n}".into(),
+        operation: String::new(),
+    });
+    assert!(all_bodies(&collection.items).contains(&&graphql));
 }
 
 #[test]
@@ -230,8 +236,6 @@ fn what_has_no_counterpart_is_reported() {
         reported,
         [
             ("Authentication", SkippedKind::Headers),
-            ("Products (GraphQL)", SkippedKind::Body("graphql".into())),
-            ("Products (GraphQL)", SkippedKind::Body("graphql".into())),
             ("Search", SkippedKind::Auth("oauth2".into())),
         ]
     );
@@ -469,4 +473,14 @@ fn docs_blocks_become_docs() {
     let orders = folder(&collection.items, "Orders");
     assert_eq!(orders.docs, "All about orders.");
     assert_eq!(request(&orders.items, "List").docs, "Lists `orders`.");
+}
+
+fn all_bodies(items: &[Item]) -> Vec<&Body> {
+    items
+        .iter()
+        .flat_map(|item| match item {
+            Item::Folder(folder) => all_bodies(&folder.items),
+            Item::Request(request) => vec![&request.body],
+        })
+        .collect()
 }

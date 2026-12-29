@@ -74,7 +74,7 @@
     {
       "_id": "req_gql", "parentId": "wrk_1", "_type": "request", "name": "Graph",
       "metaSortKey": 8, "method": "POST", "url": "{{baseUrl}}/graphql",
-      "body": { "mimeType": "application/graphql", "text": "{\"query\":\"{ a }\"}" }
+      "body": { "mimeType": "application/graphql", "text": "{\"query\":\"{ a(id: \\\"{{ _.id }}\\\") }\",\"variables\":\"{}\"}" }
     },
     { "_id": "grpc_1", "parentId": "wrk_1", "_type": "grpc_request", "name": "Stream", "metaSortKey": 9 },
     { "_id": "jar_1", "parentId": "wrk_1", "_type": "cookie_jar", "name": "Default Jar" }

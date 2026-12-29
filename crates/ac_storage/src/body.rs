@@ -18,13 +18,19 @@
 //! [request.body]
 //! type = "binary"               # the contents of `file`
 //! file = "data/payload.bin"
+//!
+//! [request.body]
+//! type = "graphql"
+//! query = "query Tea($id: ID!) { tea(id: $id) { name } }"
+//! variables = '{"id": 1}'       # optional, the text of a JSON object
+//! operation = "Tea"             # optional
 //! ```
 //!
 //! File paths are relative to the collection folder unless absolute.
 
 use std::path::Path;
 
-use ac_domain::collection::{Body, FormField, MultipartField};
+use ac_domain::collection::{Body, FormField, GraphQl, MultipartField};
 use toml_edit::{Item, Table, TableLike, Value};
 
 use crate::document;
@@ -34,6 +40,9 @@ use crate::format::body_type;
 const FIELD: &str = "request.body";
 const FIELDS: &str = "fields";
 const FILE: &str = "file";
+const QUERY: &str = "query";
+const VARIABLES: &str = "variables";
+const OPERATION: &str = "operation";
 
 /// Reads the body table (missing = no body).
 pub(crate) fn read(item: Option<&Item>, path: &Path) -> Result<Body, StorageError> {
@@ -50,6 +59,11 @@ pub(crate) fn read(item: Option<&Item>, path: &Path) -> Result<Body, StorageErro
         Some(body_type::JSON) => Ok(Body::Json(text("content")?)),
         Some(body_type::TEXT) => Ok(Body::Text(text("content")?)),
         Some(body_type::BINARY) => Ok(Body::Binary(text(FILE)?)),
+        Some(body_type::GRAPHQL) => Ok(Body::GraphQl(GraphQl {
+            query: text(QUERY)?,
+            variables: text(VARIABLES)?,
+            operation: text(OPERATION)?,
+        })),
         Some(body_type::FORM) => Ok(Body::Form(
             fields(table, path)?
                 .into_iter()
@@ -71,7 +85,7 @@ pub(crate) fn read(item: Option<&Item>, path: &Path) -> Result<Body, StorageErro
         other => Err(StorageError::invalid(
             path,
             "request.body.type",
-            format!("must be json, text, form, multipart or binary, found {other:?}"),
+            format!("must be json, text, form, multipart, binary or graphql, found {other:?}"),
         )),
     }
 }
@@ -129,6 +143,7 @@ pub(crate) fn item(body: &Body) -> Option<Item> {
         Body::Json(_) => body_type::JSON,
         Body::Text(_) => body_type::TEXT,
         Body::Binary(_) => body_type::BINARY,
+        Body::GraphQl(_) => body_type::GRAPHQL,
         Body::Form(_) => body_type::FORM,
         Body::Multipart(_) => body_type::MULTIPART,
     };
@@ -141,6 +156,17 @@ pub(crate) fn item(body: &Body) -> Option<Item> {
         }
         Body::Binary(file) => {
             table.insert(FILE, toml_edit::value(file.as_str()));
+        }
+        Body::GraphQl(graphql) => {
+            table.insert(QUERY, Item::Value(document::text_value(&graphql.query)));
+            for (key, text) in [
+                (VARIABLES, &graphql.variables),
+                (OPERATION, &graphql.operation),
+            ] {
+                if !text.is_empty() {
+                    table.insert(key, Item::Value(document::text_value(text)));
+                }
+            }
         }
         Body::Form(fields) => {
             let rows = fields

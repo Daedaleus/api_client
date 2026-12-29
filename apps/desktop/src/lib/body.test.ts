@@ -12,6 +12,13 @@ describe('body helpers', () => {
     expect(bodyContent({ kind: 'none' })).toBe('');
   });
 
+  it('keeps the query when switching to GraphQL and back', () => {
+    const graphql = withKind({ kind: 'text', content: '{ tea }' }, 'graphql');
+    expect(graphql).toEqual({ kind: 'graphql', query: '{ tea }', variables: '', operation: '' });
+    expect(withKind(graphql, 'graphql')).toEqual(graphql);
+    expect(withKind(graphql, 'text')).toEqual({ kind: 'text', content: '{ tea }' });
+  });
+
   it('explains invalid JSON and accepts valid or empty text', () => {
     expect(jsonProblem('{"price": 1.10}')).toBeNull();
     expect(jsonProblem('   ')).toBeNull();

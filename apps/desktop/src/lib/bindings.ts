@@ -294,7 +294,15 @@ fields: MultipartFieldDraft_Deserialize[] } |
 /**  The contents of a file. */
 { kind: "binary"; 
 /**  Path of the file; relative = to the collection folder. */
-file: string };
+file: string } | 
+/**  A GraphQL query. */
+{ kind: "graphql"; 
+/**  The document. */
+query: string; 
+/**  The variables as the text of a JSON object; may be empty. */
+variables: string; 
+/**  The operation to run; may be empty. */
+operation: string };
 
 /**  The body of a [`super::RequestDraft`]. */
 export type BodyDraft_Serialize = 
@@ -319,7 +327,15 @@ fields: MultipartFieldDraft_Serialize[] } |
 /**  The contents of a file. */
 { kind: "binary"; 
 /**  Path of the file; relative = to the collection folder. */
-file: string };
+file: string } | 
+/**  A GraphQL query. */
+{ kind: "graphql"; 
+/**  The document. */
+query: string; 
+/**  The variables as the text of a JSON object; may be empty. */
+variables: string; 
+/**  The operation to run; may be empty. */
+operation: string };
 
 /**  What the UI shows of a body. */
 export type BodyView = {

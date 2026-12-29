@@ -1,9 +1,9 @@
 <script lang="ts">
   import { BODY_KINDS, type BodyKind, bodyContent, jsonProblem, withKind } from '../../lib/body';
   import { languageOf } from '../../lib/code-language';
-  import { fitsCodeView } from '../../lib/format';
   import Button from '../atoms/Button.svelte';
-  import CodeEditor from './CodeEditor.svelte';
+  import CodeField from './CodeField.svelte';
+  import GraphQlEditor from './GraphQlEditor.svelte';
   import MultipartEditor from './MultipartEditor.svelte';
   import RowsEditor, { type RowLabels } from './RowsEditor.svelte';
   import { i18n } from '../../lib/i18n/i18n.svelte';
@@ -64,6 +64,8 @@
     <RowsEditor bind:rows={body.fields} labels={FIELD_LABELS} textMode />
   {:else if body.kind === 'multipart'}
     <MultipartEditor bind:fields={body.fields} {onpickfile} />
+  {:else if body.kind === 'graphql'}
+    <GraphQlEditor bind:body />
   {:else if body.kind === 'binary'}
     <div class="body-editor__file">
       <label class="body-editor__file-field">
@@ -82,22 +84,12 @@
     </div>
     <p class="body-editor__note">{i18n.t('editor.file_note')}</p>
   {:else}
-    {#if fitsCodeView(body.content)}
-      <CodeEditor
-        label={i18n.t('editor.body')}
-        language={body.kind === 'json' ? 'json' : languageOf(body.content)}
-        invalid={problem !== null}
-        bind:value={() => bodyContent(body), edit}
-      />
-    {:else}
-      <!-- The code editor would freeze on lines this long. -->
-      <textarea
-        class="body-editor__text"
-        spellcheck="false"
-        aria-label={i18n.t('editor.body')}
-        aria-invalid={problem !== null}
-        bind:value={() => bodyContent(body), edit}></textarea>
-    {/if}
+    <CodeField
+      label={i18n.t('editor.body')}
+      language={body.kind === 'json' ? 'json' : languageOf(body.content)}
+      invalid={problem !== null}
+      bind:value={() => bodyContent(body), edit}
+    />
     {#if problem}
       <p class="body-editor__problem" role="status">
         {i18n.t('editor.body_invalid_json', { detail: problem })}
@@ -166,19 +158,6 @@
     background: var(--color-raised);
     color: var(--color-text);
     font-weight: 500;
-  }
-
-  .body-editor__text {
-    min-height: 160px;
-    padding: var(--space-m);
-    border: 1px solid var(--color-border);
-    border-radius: 6px;
-    background: var(--color-code-bg);
-    color: var(--color-text);
-    font-family: var(--font-mono);
-    font-size: var(--font-size-s);
-    line-height: 1.5;
-    resize: vertical;
   }
 
   .body-editor__note {

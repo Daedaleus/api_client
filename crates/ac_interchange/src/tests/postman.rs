@@ -1,3 +1,4 @@
+use ac_domain::collection::GraphQl;
 use ac_domain::params::{PathParam, QueryParam};
 use ac_domain::protocol::HttpMethod;
 
@@ -151,23 +152,24 @@ fn what_has_no_counterpart_is_reported() {
     let imported = shop();
     assert_eq!(
         imported.skipped,
-        [
-            Skipped {
-                item: "GraphQL".into(),
-                what: SkippedKind::Body("graphql".into())
-            },
-            Skipped {
-                item: "GraphQL".into(),
-                what: SkippedKind::Auth("oauth2".into())
-            },
-        ]
+        [Skipped {
+            item: "GraphQL".into(),
+            what: SkippedKind::Auth("oauth2".into())
+        },]
     );
     // The collection's empty pre-request script is no script.
     let graphql = request(
         &folder(&imported.collection.items, "Products").items,
         "GraphQL",
     );
-    assert_eq!(graphql.body, Body::None);
+    assert_eq!(
+        graphql.body,
+        Body::GraphQl(GraphQl {
+            query: "{ products { id } }".into(),
+            variables: "{\n  \"first\": 3\n}".into(),
+            operation: "Products".into(),
+        })
+    );
     assert_eq!(graphql.auth, Auth::Inherit);
 }
 
@@ -368,4 +370,20 @@ fn saved_responses_become_examples() {
     assert_eq!(examples[0].status.as_u16(), 200);
     assert_eq!(examples[0].headers[0].value, "text/plain");
     assert_eq!(examples[0].body, "hi");
+}
+
+#[test]
+fn unknown_body_modes_are_reported() {
+    let imported = import_collection(
+        r#"{ "info": { "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json" },
+            "item": [{ "name": "a", "request": { "url": "u", "body": { "mode": "stream" } } }] }"#,
+    )
+    .unwrap();
+    assert_eq!(
+        imported.skipped,
+        [Skipped {
+            item: "a".into(),
+            what: SkippedKind::Body("stream".into())
+        }]
+    );
 }

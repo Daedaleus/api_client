@@ -1,6 +1,7 @@
 use ac_domain::auth::{Auth, KeyPlacement, OAuth2, OAuth2Grant};
 use ac_domain::collection::{
-    Body, Collection, Folder, FormField, HeaderEntry, Item, ItemId, MultipartField, Request,
+    Body, Collection, Folder, FormField, GraphQl, HeaderEntry, Item, ItemId, MultipartField,
+    Request,
 };
 use ac_domain::environment::Variable;
 use ac_domain::params::{PathParam, QueryParam};
@@ -94,6 +95,12 @@ fn sample() -> Collection {
     form.auth = Auth::None;
     let mut file = Request::new("File");
     file.body = Body::Binary("data.bin".into());
+    let mut graphql = Request::new("Graph");
+    graphql.body = Body::GraphQl(GraphQl {
+        query: "{ tea }".into(),
+        variables: "{}".into(),
+        operation: "Tea".into(),
+    });
     file.auth = Auth::Bearer {
         token: "{{token}}".into(),
     };
@@ -131,6 +138,7 @@ fn sample() -> Collection {
             Item::Request(form),
             Item::Request(file),
             Item::Request(text),
+            Item::Request(graphql),
         ],
         variables: vec![
             Variable::plain("baseUrl", "https://api.example.com"),
@@ -256,6 +264,13 @@ fn requests_carry_url_parts_headers_body_auth_and_settings() {
     assert_eq!(
         root["item"][2]["request"]["body"],
         json!({ "mode": "file", "file": { "src": "data.bin" } })
+    );
+    assert_eq!(
+        root["item"][4]["request"]["body"],
+        json!({
+            "mode": "graphql",
+            "graphql": { "query": "{ tea }", "variables": "{}", "operationName": "Tea" }
+        })
     );
     let text = &root["item"][3]["request"];
     assert_eq!(text["body"]["options"]["raw"]["language"], "text");

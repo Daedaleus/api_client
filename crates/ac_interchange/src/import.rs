@@ -37,7 +37,7 @@ pub enum SkippedKind {
     Assertion(String),
     /// An auth type without counterpart, e.g. `oauth2`.
     Auth(String),
-    /// A body type without counterpart, e.g. `graphql` or `application/xml`.
+    /// A body type without counterpart, e.g. a mode of a newer Postman.
     Body(String),
     /// Headers of a folder or the collection (only requests have headers).
     Headers,

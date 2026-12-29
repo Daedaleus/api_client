@@ -3,7 +3,7 @@
 use std::path::Path;
 
 use ac_domain::auth::{Auth, AwsSigV4, KeyPlacement, OAuth2, OAuth2Grant};
-use ac_domain::collection::{Body, FormField, HeaderEntry, MultipartField, Request};
+use ac_domain::collection::{Body, FormField, GraphQl, HeaderEntry, MultipartField, Request};
 use ac_domain::environment::Variable;
 use ac_domain::params::{PathParam, QueryParam, path_param_names};
 use ac_domain::protocol::HttpMethod;
@@ -78,9 +78,6 @@ pub(super) fn request(
     let mut request = Request::new(name);
     request.scripts = scripts(blocks, &request.name, report);
     request.docs = docs(blocks);
-    if meta.and_then(|meta| meta.get("type")).as_deref() == Some("graphql") {
-        report.push(skipped(&request.name, SkippedKind::Body("graphql".into())));
-    }
     let Some(method_block) = METHODS.iter().find_map(|method| find(blocks, method)) else {
         return (seq_of(meta), request);
     };
@@ -152,6 +149,11 @@ fn body(blocks: &[Block], mode: &str, root: &Path, item: &str, report: &mut Vec<
         "json" => Body::Json(text("body:json")),
         "text" => Body::Text(text("body:text")),
         "xml" => Body::Text(text("body:xml")),
+        "graphql" => Body::GraphQl(GraphQl {
+            query: text("body:graphql"),
+            variables: text("body:graphql:vars"),
+            operation: String::new(),
+        }),
         "formUrlEncoded" => {
             Body::Form(find(blocks, "body:form-urlencoded").map_or_default(|form| {
                 form.entries()

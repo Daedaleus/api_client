@@ -48,6 +48,12 @@ fn every_body_round_trips() {
             },
         ]),
         Body::Binary("data/payload.bin".into()),
+        Body::GraphQl(GraphQl {
+            query: "query Tea($id: ID!) {\n  tea(id: $id) { name }\n}".into(),
+            variables: "{\"id\": 1}".into(),
+            operation: "Tea".into(),
+        }),
+        Body::GraphQl(GraphQl::default()),
     ] {
         assert_eq!(round_trip(&body), body);
     }

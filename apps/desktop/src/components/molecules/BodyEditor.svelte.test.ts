@@ -105,4 +105,21 @@ describe('BodyEditor', () => {
     setup({ kind: 'binary', file: '' });
     expect(screen.queryByRole('button', { name: 'Choose …' })).not.toBeInTheDocument();
   });
+
+  it('edits a GraphQL query with variables and operation', async () => {
+    const state = setup({ kind: 'text', content: '{ tea }' });
+    await userEvent.click(screen.getByRole('radio', { name: 'GraphQL' }));
+    const editor = (label: string) => EditorView.findFromDOM(screen.getByLabelText(label))!;
+    expect(editor('Query').state.doc.toString()).toBe('{ tea }');
+    editor('Query').dispatch({ changes: { from: 0, insert: 'query Tea ' } });
+    editor('Variables (JSON)').dispatch({ changes: { from: 0, insert: '{oops' } });
+    await userEvent.type(screen.getByLabelText('Operation'), 'Tea');
+    expect(state.body).toEqual({
+      kind: 'graphql',
+      query: 'query Tea { tea }',
+      variables: '{oops',
+      operation: 'Tea',
+    });
+    expect(screen.getByRole('status')).toHaveTextContent('JSON');
+  });
 });

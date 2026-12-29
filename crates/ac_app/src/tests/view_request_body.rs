@@ -26,6 +26,11 @@ fn every_body_round_trips_and_matches_the_ui_contract() {
             },
         ]),
         Body::Binary("data/payload.bin".into()),
+        Body::GraphQl(GraphQl {
+            query: "{ tea }".into(),
+            variables: "{}".into(),
+            operation: "Tea".into(),
+        }),
     ];
     for body in &bodies {
         assert_eq!(&BodyDraft::from_body(body).to_body(), body);
@@ -35,6 +40,8 @@ fn every_body_round_trips_and_matches_the_ui_contract() {
         json,
         serde_json::json!({ "kind": "binary", "file": "data/payload.bin" })
     );
+    let json = serde_json::to_value(BodyDraft::from_body(&bodies[6])).unwrap();
+    assert_eq!(json["kind"], "graphql");
     let draft: BodyDraft = serde_json::from_value(serde_json::json!({
         "kind": "multipart",
         "fields": [{ "name": "a", "value": "b", "enabled": true }]
