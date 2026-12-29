@@ -268,6 +268,15 @@ describe('WorkspacePage', () => {
     expect(screen.getByText(/No messages yet/)).toBeInTheDocument();
   });
 
+  it('offers no HTTP method for a gRPC call', async () => {
+    await setup();
+    expect(screen.getByRole('combobox', { name: 'Method' })).toBeVisible();
+    const url = screen.getByRole('textbox', { name: 'URL' });
+    await fireEvent.input(url, { target: { value: 'grpc://localhost/a.B/C' } });
+    const picker = screen.getByRole('combobox', { name: 'Method', hidden: true });
+    expect(picker.closest('label')).toHaveClass('url-bar__method--hidden');
+  });
+
   it('shows load problems and errors of the collection', async () => {
     const api = new FakeApi();
     api.answers.push(

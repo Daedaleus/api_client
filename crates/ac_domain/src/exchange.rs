@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use url::Url;
 
-use crate::protocol::{HttpMethod, StatusCode};
+use crate::protocol::{HttpMethod, StatusCode, grpc};
 use crate::transport::EffectiveTransport;
 
 /// One header line. Names keep the spelling they were sent or received with;
@@ -44,9 +44,18 @@ pub struct ResolvedRequest {
     pub verify_tls: bool,
     /// Redirects and time limit.
     pub transport: EffectiveTransport,
+    /// The folder with the collection's `.proto` files, for gRPC (it need
+    /// not exist).
+    pub protos: Option<PathBuf>,
 }
 
 impl ResolvedRequest {
+    /// Whether this is a gRPC call: by the scheme of its URL.
+    #[must_use]
+    pub fn is_grpc(&self) -> bool {
+        grpc::SCHEMES.contains(&self.url.scheme())
+    }
+
     /// The body if it is given as bytes (not files).
     #[must_use]
     pub fn body_bytes(&self) -> Option<&[u8]> {

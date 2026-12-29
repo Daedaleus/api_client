@@ -14,6 +14,8 @@
     sending: boolean;
     error: UserText | null;
     onsend: () => void;
+    /** The URL is a gRPC call, which has no HTTP method to choose. */
+    grpc?: boolean;
     /** The URL is a WebSocket: connect instead of send. */
     socket?: SocketStatus | null;
     ondisconnect?: (() => void) | undefined;
@@ -29,6 +31,7 @@
     sending,
     error,
     onsend,
+    grpc = false,
     socket = null,
     ondisconnect,
     ondismisserror,
@@ -51,7 +54,7 @@
 
 <form class="url-bar" onsubmit={submit}>
   <div class="url-bar__row">
-    <label class="url-bar__method" class:url-bar__method--hidden={socket !== null}>
+    <label class="url-bar__method" class:url-bar__method--hidden={grpc || socket !== null}>
       <span class="url-bar__label">{i18n.t('request.method')}</span>
       <select class="url-bar__select" bind:value={method}>
         {#each methods as option (option)}

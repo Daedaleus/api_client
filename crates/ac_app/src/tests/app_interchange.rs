@@ -746,3 +746,10 @@ API_TOKEN=
     assert_eq!(foreign.key, keys::EXPORT_FOREIGN_SCRIPT);
     assert_eq!(foreign.args["item"], "Login");
 }
+
+#[tokio::test]
+async fn a_grpc_request_has_no_curl_command() {
+    let fixture = Fixture::new();
+    let error = curl(&fixture, OutgoingRequest::get("grpc://localhost/a.B/C")).unwrap_err();
+    assert_eq!(error.user_text().args["scheme"], "grpc");
+}

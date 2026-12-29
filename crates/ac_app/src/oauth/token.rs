@@ -104,6 +104,7 @@ pub(super) fn token_request(
         );
     }
     ResolvedRequest {
+        protos: None,
         transport: ac_domain::transport::EffectiveTransport::default(),
         method: HttpMethod::Post,
         url: client.token_url.clone(),

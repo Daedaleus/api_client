@@ -84,6 +84,7 @@ import {
 } from 'node:fs';
 import { createHash } from 'node:crypto';
 import http from 'node:http';
+import http2 from 'node:http2';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -271,6 +272,25 @@ server.on('upgrade', (request, socket) => {
   });
 });
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+
+// A gRPC server that sends every message back (HTTP/2 without TLS).
+const grpcServer = http2.createServer();
+grpcServer.on('stream', (stream, headers) => {
+  const chunks = [];
+  stream.on('data', (chunk) => chunks.push(chunk));
+  stream.on('end', () => {
+    const known = headers[':path'] === '/shop.Echo/Say';
+    stream.respond(
+      { ':status': 200, 'content-type': 'application/grpc' },
+      { waitForTrailers: true },
+    );
+    // 12: the server has no such method.
+    stream.on('wantTrailers', () => stream.sendTrailers({ 'grpc-status': known ? '0' : '12' }));
+    stream.end(known ? Buffer.concat(chunks) : undefined);
+  });
+});
+await new Promise((resolve) => grpcServer.listen(0, '127.0.0.1', resolve));
+grpcServer.unref();
 const origin = `http://127.0.0.1:${server.address().port}`;
 const okUrl = `${origin}/json`;
 const echoUrl = `${origin}/echo`;
@@ -1518,6 +1538,10 @@ await evaluate(`(() => {
   const url = document.querySelectorAll('.settings-dialog input[type=text]')[0];
   url.value = ${JSON.stringify(origin)};
   url.dispatchEvent(new Event('input', { bubbles: true }));
+  // An HTTP proxy cannot pass on gRPC without TLS (step 32).
+  const direct = document.querySelectorAll('.settings-dialog input[type=text]')[1];
+  direct.value = '127.0.0.1';
+  direct.dispatchEvent(new Event('input', { bubbles: true }));
   document.querySelector('.settings-dialog [type=submit]').click();
 })()`);
 await waitFor(`!document.querySelector('.settings-dialog')`, 'settings saved');
@@ -1765,5 +1789,42 @@ steps.push('WebSocket connected, message sent and answered');
 await evaluate(`document.querySelector('.url-bar__row > .button').click()`);
 await waitFor(`!!document.querySelector('.socket__status--closed')`, 'closed WebSocket');
 check(driver.running(), 'program still running after closing the WebSocket');
+
+// --- 32. gRPC -------------------------------------------------------------------
+
+// The schema comes from the collection's protos folder; JSON in and out.
+mkdirSync(path.join(collectionDir, 'protos'));
+writeFileSync(
+  path.join(collectionDir, 'protos', 'echo.proto'),
+  `syntax = "proto3";
+package shop;
+service Echo { rpc Say(Text) returns (Text); }
+message Text { string text = 1; int32 times = 2; }
+`,
+);
+await waitFor(clickTreeEntry('List products'), 'request "List products" in the collection tree');
+await waitFor(
+  `document.querySelector('.request-editor__input')?.value === 'List products'`,
+  'request "List products" in the editor',
+);
+await evaluate(`document.querySelectorAll('.request-editor__section')[2].click()`);
+await waitFor(`!!document.querySelector('input[name=body-kind][value=json]')`, 'body section');
+await evaluate(`document.querySelector('input[name=body-kind][value=json]').click()`);
+await waitFor(`!!document.querySelector('.body-editor .cm-content')`, 'body editor');
+await evaluate(`(() => {
+  document.querySelector('.body-editor .cm-content').focus();
+  document.execCommand('selectAll');
+  document.execCommand('insertText', false, '{"text": "hello grpc", "times": 3}');
+})()`);
+const grpcUrl = `grpc://127.0.0.1:${grpcServer.address().port}/shop.Echo/Say`;
+await evaluate(setValue('.url-bar__input', grpcUrl));
+await waitFor(`!!document.querySelector('.url-bar__method--hidden')`, 'gRPC URL recognised');
+await evaluate(`document.querySelector('.url-bar button[type=submit]').click()`);
+await waitFor(
+  `document.querySelector('.response')?.textContent.includes('hello grpc')`,
+  'answer of the gRPC call',
+);
+steps.push('gRPC method called with the schema of a .proto file');
+check(driver.running(), 'program still running after the gRPC call');
 
 finish(null);

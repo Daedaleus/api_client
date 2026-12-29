@@ -24,6 +24,7 @@ fn aws_suite() -> AwsCredentials {
 
 fn request(method: HttpMethod, url: &str) -> ResolvedRequest {
     ResolvedRequest {
+        protos: None,
         transport: ac_domain::transport::EffectiveTransport::default(),
         method,
         url: Url::parse(url).unwrap(),

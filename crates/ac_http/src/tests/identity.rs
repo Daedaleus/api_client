@@ -226,6 +226,7 @@ async fn mtls_server(pki: &Pki) -> u16 {
 /// `GET https://localhost:<port>/` (the server certificate is for `localhost`).
 fn get(port: u16) -> ResolvedRequest {
     ResolvedRequest {
+        protos: None,
         transport: ac_domain::transport::EffectiveTransport::default(),
         verify_tls: true,
         method: HttpMethod::Get,

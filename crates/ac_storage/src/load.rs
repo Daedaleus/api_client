@@ -7,6 +7,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use ac_app::ports::FlowFile;
+use ac_app::ports::PROTOS_FOLDER;
 use ac_domain::collection::{Collection, Folder, Item, ItemId};
 use ac_domain::environment::Environment;
 
@@ -360,7 +361,9 @@ pub(crate) fn entry_names(dir: &Path, is_root: bool) -> Result<Vec<String>, Stor
         };
         let wanted = if path.is_dir() {
             let reserved = is_root && RESERVED_ROOT_FOLDERS.contains(&name.as_str());
-            !reserved || (name == FLOWS_FOLDER && crate::flows::holds_requests(&path))
+            !reserved
+                || (name == FLOWS_FOLDER && crate::flows::holds_requests(&path))
+                || (name == PROTOS_FOLDER && holds_toml(&path))
         } else {
             name != settings
                 && !crate::examples_file::is_examples_file(&name)
@@ -374,6 +377,22 @@ pub(crate) fn entry_names(dir: &Path, is_root: bool) -> Result<Vec<String>, Stor
     }
     names.sort_by_key(|name| name.to_lowercase());
     Ok(names)
+}
+
+/// Whether there is a collection file anywhere below `dir`: then it is a
+/// request folder that happens to be named `protos`.
+fn holds_toml(dir: &Path) -> bool {
+    std::fs::read_dir(dir).is_ok_and(|entries| {
+        entries.flatten().any(|entry| {
+            let path = entry.path();
+            if path.is_dir() {
+                holds_toml(&path)
+            } else {
+                path.extension()
+                    .is_some_and(|extension| extension == EXTENSION)
+            }
+        })
+    })
 }
 
 #[cfg(test)]

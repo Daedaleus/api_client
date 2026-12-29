@@ -18,7 +18,7 @@ pub enum AppError {
     /// The URL cannot be parsed.
     #[error("invalid URL: {0}")]
     InvalidUrl(String),
-    /// The URL uses a scheme other than http or https.
+    /// The URL uses a scheme that does not work here.
     #[error("unsupported URL scheme {0:?}")]
     UnsupportedScheme(String),
     /// A header name is not a token or its value contains a line break.
@@ -57,6 +57,9 @@ pub enum AppError {
     /// HTTP Digest needs a second request, which a WebSocket has not.
     #[error("HTTP Digest does not work for WebSocket connections")]
     SocketDigest,
+    /// Digest and AWS signatures are made for HTTP requests.
+    #[error("HTTP Digest and AWS Signature do not work for gRPC")]
+    GrpcAuth,
     /// Only text can be sent as a WebSocket message.
     #[error("only text can be sent as a WebSocket message")]
     SocketMessageKind,
@@ -175,6 +178,7 @@ impl AppError {
                 UserText::new(keys::FILE_RELATIVE).with("path", path.clone())
             }
             Self::SocketDigest => UserText::new(keys::SOCKET_DIGEST),
+            Self::GrpcAuth => UserText::new(keys::GRPC_AUTH),
             Self::SocketMessageKind => UserText::new(keys::SOCKET_MESSAGE_KIND),
             Self::SocketNotOpen => UserText::new(keys::SOCKET_NOT_OPEN),
             Self::GraphQlVariables(detail) => {

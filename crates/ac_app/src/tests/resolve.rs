@@ -21,7 +21,7 @@ fn with_auth(
     variables: &HashMap<&str, &str>,
 ) -> Result<ResolvedRequest, AppError> {
     let entered = Entered {
-        purpose: Purpose::Http,
+        purpose: Purpose::Send,
         transport: ac_domain::transport::EffectiveTransport::default(),
         path_params: &[],
         verify_tls: true,
@@ -354,7 +354,7 @@ fn path_variables_are_filled_in_before_the_variables() {
     ];
     let variables = HashMap::from([("base", "http://localhost:8080"), ("userId", "42")]);
     let entered = Entered {
-        purpose: Purpose::Http,
+        purpose: Purpose::Send,
         transport: ac_domain::transport::EffectiveTransport::default(),
         path_params: &params,
         verify_tls: true,
@@ -376,11 +376,28 @@ fn path_variables_are_filled_in_before_the_variables() {
         value: "{{nope}}".into(),
     }];
     let entered = Entered {
-        purpose: Purpose::Http,
+        purpose: Purpose::Send,
         path_params: &unknown,
         url: "http://x/:id",
         ..entered
     };
     let error = resolve_request(&entered, &variables).unwrap_err();
     assert_eq!(error.user_text().key, keys::VARIABLE_UNKNOWN);
+}
+
+#[test]
+fn grpc_urls_are_sent_but_not_signed() {
+    let request = simple("GET", "grpc://localhost:50051/shop.Orders/Get").unwrap();
+    assert!(request.is_grpc());
+    assert!(!simple("GET", "http://localhost").unwrap().is_grpc());
+    let digest = Auth::Digest {
+        username: "ada".into(),
+        password: "pw".into(),
+    };
+    let url = "grpcs://localhost/shop.Orders/Get";
+    let error = with_auth("GET", url, &[], &Body::None, &digest, &HashMap::new()).unwrap_err();
+    assert_eq!(error.user_text().key, keys::GRPC_AUTH);
+    // Nothing is downloaded and no token fetched over gRPC.
+    let error = resolve_url("grpc://localhost/x").unwrap_err();
+    assert_eq!(error.user_text().key, keys::URL_SCHEME);
 }

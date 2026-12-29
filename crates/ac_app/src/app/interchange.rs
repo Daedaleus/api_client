@@ -79,6 +79,7 @@ impl<
             headers: vec![Header::new(header::ACCEPT, IMPORT_ACCEPT)],
             body: None,
             verify_tls: true,
+            protos: None,
         };
         let response = self
             .inner
@@ -233,6 +234,11 @@ impl<
     ) -> Result<(ResolvedRequest, Option<DigestCredentials>), AppError> {
         let prepared = self.prepare(request)?;
         let mut resolved = prepared.request;
+        if resolved.is_grpc() {
+            // The tools and languages exported to send plain HTTP.
+            let scheme = resolved.url.scheme().to_owned();
+            return Err(AppError::UnsupportedScheme(scheme));
+        }
         if prepared.oauth.is_some() {
             authorize(&mut resolved, TOKEN_PLACEHOLDER);
         }

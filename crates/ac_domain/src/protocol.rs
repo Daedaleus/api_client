@@ -224,6 +224,16 @@ pub mod media_type {
     pub const OCTET_STREAM: &str = "application/octet-stream";
 }
 
+/// gRPC calls.
+pub mod grpc {
+    /// Scheme of a URL called without TLS.
+    pub const SCHEME: &str = "grpc";
+    /// Scheme of a URL called with TLS.
+    pub const SCHEME_TLS: &str = "grpcs";
+    /// Both schemes.
+    pub const SCHEMES: [&str; 2] = [SCHEME, SCHEME_TLS];
+}
+
 /// Schemes of the `Authorization` header (RFC 7617, RFC 6750).
 pub mod auth_scheme {
     /// HTTP Basic.

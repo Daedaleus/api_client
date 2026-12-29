@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { FakeApi } from '../../test/fake-api';
 import type { SocketMessage } from '../types';
-import { MAX_ENTRIES, SocketConnection, isSocketUrl } from './socket.svelte';
+import { MAX_ENTRIES, SocketConnection, isGrpcUrl, isSocketUrl } from './socket.svelte';
 import { TabsState } from './tabs.svelte';
 
 const message = (text: string, sent = false): SocketMessage => ({
@@ -20,6 +20,15 @@ describe('isSocketUrl', () => {
     expect(isSocketUrl(' WS://localhost', values)).toBe(true);
     expect(isSocketUrl('{{base}}/chat', new Map())).toBe(false);
     expect(isSocketUrl('https://ws://', values)).toBe(false);
+  });
+});
+
+describe('isGrpcUrl', () => {
+  it('looks at the URL with its variables', () => {
+    const values = new Map([['base', 'grpcs://example.com']]);
+    expect(isGrpcUrl('{{base}}/a.B/C', values)).toBe(true);
+    expect(isGrpcUrl('grpc://localhost/a.B/C', values)).toBe(true);
+    expect(isGrpcUrl('http://localhost', values)).toBe(false);
   });
 });
 

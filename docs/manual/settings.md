@@ -19,6 +19,9 @@ German or English. By default the app follows the operating system.
 | No proxy | Every request goes directly to the server. |
 | Own proxy | Requests go through the proxy URL you enter (`http://…`, `https://…` or `socks5://…`). *Without proxy for* lists hosts reached directly, separated by commas (e.g. `localhost,.internal`). |
 
+An HTTP proxy cannot pass on `grpc://` (gRPC without TLS): list such servers
+under *Without proxy for*. `grpcs://` and SOCKS proxies work.
+
 **Extra CA certificates** – PEM or DER files with certificates of
 certificate authorities to trust in addition to the system's, e.g. your
 company's CA for internal servers. A PEM file may contain several

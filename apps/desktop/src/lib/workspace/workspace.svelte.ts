@@ -42,7 +42,7 @@ import { isSession, sessionOf } from './session';
 import { FlowsState } from './flows.svelte';
 import { HistoryState } from './history.svelte';
 import { SettingsState } from './settings.svelte';
-import { isSocketUrl } from './socket.svelte';
+import { isGrpcUrl, isSocketUrl } from './socket.svelte';
 import { CurlState } from './curl.svelte';
 import { DefaultsState } from './defaults.svelte';
 
@@ -480,6 +480,11 @@ export class Workspace {
   /** Whether the tab is about a WebSocket: by its URL, or still connected. */
   isSocket(tab: RequestTab): boolean {
     return tab.socket?.active === true || isSocketUrl(tab.draft.url, this.variablesFor(tab));
+  }
+
+  /** Whether the tab is about a gRPC call, by its URL. */
+  isGrpc(tab: RequestTab): boolean {
+    return isGrpcUrl(tab.draft.url, this.variablesFor(tab));
   }
 
   /**

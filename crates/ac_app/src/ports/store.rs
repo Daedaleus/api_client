@@ -12,6 +12,9 @@ use ac_domain::example::ResponseExample;
 
 use crate::text::{UserText, keys};
 
+/// Folder in the collection root that holds the `.proto` files for gRPC.
+pub const PROTOS_FOLDER: &str = "protos";
+
 /// Access to collections on disk.
 pub trait CollectionStore: Send + Sync + 'static {
     /// Loads the collection in `root`.
