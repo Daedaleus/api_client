@@ -1,3 +1,4 @@
+import { currentCompletions, startCompletion } from '@codemirror/autocomplete';
 import { EditorView } from '@codemirror/view';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
@@ -119,6 +120,26 @@ describe('FlowsDialog', () => {
     await fireEvent.keyDown(screen.getByRole('dialog'), { key: 's', ctrlKey: true });
     await waitFor(() => expect(flows.dirty).toBe(false));
     expect(api.commands.at(-1)).toMatchObject({ type: 'saveFlow', name: 'my-order' });
+  });
+
+  it('suggests the requests and variables of the collection', async () => {
+    const { workspace, flows } = await setup('order');
+    const names = () => workspace.flowAssist.names!();
+    expect(names().requests).toContainEqual({ path: 'Auth/Login', method: 'POST' });
+    expect(names().variables).toEqual(
+      expect.arrayContaining(shop().variables.map((variable) => variable.name)),
+    );
+    const { length } = editor().state.doc;
+    editor().dispatch({
+      changes: { from: length, insert: "\nsend('" },
+      selection: { anchor: length + 7 },
+    });
+    startCompletion(editor());
+    await waitFor(() =>
+      expect(currentCompletions(editor().state).map(({ label }) => label)).toContain('Auth/Login'),
+    );
+    flows.shown = null;
+    expect(names()).toEqual({ requests: [], variables: [] });
   });
 
   it('saves, runs and shows what each test did', async () => {

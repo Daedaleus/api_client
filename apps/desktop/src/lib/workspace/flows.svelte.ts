@@ -11,7 +11,9 @@ import type { AppEvent, EnvironmentDraft, FlowResult, RunOutcome, UserText } fro
 import type { CollectionsState } from './collections.svelte';
 import type { Dialogs } from './dialogs.svelte';
 import type { TabsState } from './tabs.svelte';
-import { firstRequestPath } from './tree';
+import type { ScriptNames } from '../script-names';
+import { scopeInfo } from '../variables';
+import { firstRequestPath, requestNames } from './tree';
 
 /** What a new flow starts with; `{request}` is a request of the collection. */
 const TEMPLATE = `test('responds', async () => {
@@ -75,6 +77,18 @@ export class FlowsState {
 
   get environments(): EnvironmentDraft[] {
     return this.shown ? (this.#collections.find(this.shown.collectionId)?.environments ?? []) : [];
+  }
+
+  /** What the flow can name: the collection's requests and variables. */
+  get scriptNames(): ScriptNames {
+    const collection = this.shown && this.#collections.find(this.shown.collectionId);
+    if (!collection) return { requests: [], variables: [] };
+    const environment = this.environments.find(({ id }) => id === this.environmentId);
+    const variables = scopeInfo([
+      { source: 'collection', variables: collection.variables },
+      { source: 'environment', variables: environment?.variables ?? [] },
+    ]);
+    return { requests: requestNames(collection), variables: [...variables.keys()] };
   }
 
   get dirty(): boolean {
