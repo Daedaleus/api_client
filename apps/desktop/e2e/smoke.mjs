@@ -1466,14 +1466,14 @@ check(!remembered.includes(secretValue), 'no secret in the remembered tabs');
 
 // Ctrl+K, a word, Enter: the request opens.
 await pressCtrl('k', 'KeyK');
-await waitFor(`!!document.querySelector('.quick-search__input')`, 'quick search');
-await evaluate(setValue('.quick-search__input', 'health'));
-await waitFor(`document.querySelectorAll('.quick-search__hit').length > 0`, 'search hits');
+await waitFor(`!!document.querySelector('.palette__input')`, 'quick search');
+await evaluate(setValue('.palette__input', 'health'));
+await waitFor(`document.querySelectorAll('.palette__hit').length > 0`, 'search hits');
 await evaluate(
-  `document.querySelector('.quick-search__dialog').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))`,
+  `document.querySelector('.palette__dialog').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))`,
 );
 const openedName = await waitFor(
-  `(() => { const name = document.querySelector('.request-editor__input'); return name && !document.querySelector('.quick-search') ? name.value : null; })()`,
+  `(() => { const name = document.querySelector('.request-editor__input'); return name && !document.querySelector('.palette') ? name.value : null; })()`,
   'request opened from the search',
 );
 check(openedName === 'Health', `quick search opened the request (${openedName})`);
@@ -1816,9 +1816,23 @@ await evaluate(`(() => {
   document.execCommand('selectAll');
   document.execCommand('insertText', false, '{"text": "hello grpc", "times": 3}');
 })()`);
-const grpcUrl = `grpc://127.0.0.1:${grpcServer.address().port}/shop.Echo/Say`;
+// Only the server: the method is chosen from the list, which must not touch the body.
+const grpcUrl = `grpc://127.0.0.1:${grpcServer.address().port}`;
 await evaluate(setValue('.url-bar__input', grpcUrl));
 await waitFor(`!!document.querySelector('.url-bar__method--hidden')`, 'gRPC URL recognised');
+await evaluate(
+  `[...document.querySelectorAll('.url-bar button')].find((b) => b.type === 'button').click()`,
+);
+await waitFor(
+  `document.querySelector('.palette__hit')?.textContent.includes('shop.Echo')`,
+  'gRPC method in the list',
+);
+await evaluate(`document.querySelector('.palette__hit').click()`);
+await waitFor(
+  `document.querySelector('.url-bar__input').value === '${grpcUrl}/shop.Echo/Say'`,
+  'chosen gRPC method in the URL',
+);
+steps.push('gRPC method chosen from the list');
 await evaluate(`document.querySelector('.url-bar button[type=submit]').click()`);
 await waitFor(
   `document.querySelector('.response')?.textContent.includes('hello grpc')`,

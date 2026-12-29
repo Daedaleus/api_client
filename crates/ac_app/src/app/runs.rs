@@ -20,7 +20,7 @@ use crate::command::{CommandAck, RunId};
 use crate::error::AppError;
 use crate::event::AppEvent;
 use crate::history::Masking;
-use crate::oauth::authorize;
+use crate::oauth::{OAuthClient, authorize};
 use crate::ports::SharedCookieJar;
 use crate::ports::{BrowserLogin, CollectionStore, HttpSender, ScriptRunner, SecretVault};
 use crate::ports::{HistoryStore, ScriptAssist, SettingsStore};
@@ -82,6 +82,14 @@ impl<
         self.prepare_for(outgoing, Purpose::Socket)
     }
 
+    /// The request that asks a gRPC server for its methods.
+    pub(super) fn prepare_grpc_list(
+        &self,
+        outgoing: &OutgoingRequest,
+    ) -> Result<Prepared, AppError> {
+        self.prepare_for(outgoing, Purpose::GrpcList)
+    }
+
     fn prepare_for(
         &self,
         outgoing: &OutgoingRequest,
@@ -95,7 +103,7 @@ impl<
         let path_params = ParamDraft::to_path(&outgoing.path_params);
         let body = match purpose {
             Purpose::Send | Purpose::Fetch => outgoing.body.to_body(),
-            Purpose::Socket => Body::None,
+            Purpose::Socket | Purpose::GrpcList => Body::None,
         };
         let own_auth = outgoing.auth.to_auth();
         let auth = match &context {
@@ -175,14 +183,8 @@ impl<H: HttpSender, S, V, B: BrowserLogin, R, A, Y, Z> Inner<H, S, V, B, R, A, Y
     /// needs one.
     pub(super) async fn send(&self, prepared: Prepared) -> Result<Response, UserText> {
         let mut request = prepared.request;
-        if let Some(client) = &prepared.oauth {
-            let token = self
-                .tokens
-                .token(&self.http, &self.login, client, request.verify_tls)
-                .await
-                .map_err(|error| error.user_text())?;
-            authorize(&mut request, &token);
-        }
+        self.add_token(&mut request, prepared.oauth.as_ref())
+            .await?;
         let cookies = prepared.cookies;
         match prepared.signer {
             Some(Signer::Aws(credentials)) => {
@@ -195,6 +197,23 @@ impl<H: HttpSender, S, V, B: BrowserLogin, R, A, Y, Z> Inner<H, S, V, B, R, A, Y
             }
             None => self.send_once(request, cookies).await,
         }
+    }
+
+    /// Adds the OAuth 2 token if the request needs one, obtaining it first.
+    pub(super) async fn add_token(
+        &self,
+        request: &mut ResolvedRequest,
+        oauth: Option<&OAuthClient>,
+    ) -> Result<(), UserText> {
+        if let Some(client) = oauth {
+            let token = self
+                .tokens
+                .token(&self.http, &self.login, client, request.verify_tls)
+                .await
+                .map_err(|error| error.user_text())?;
+            authorize(request, &token);
+        }
+        Ok(())
     }
 
     async fn send_once(

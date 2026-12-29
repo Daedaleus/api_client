@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { i18n } from '../lib/i18n/i18n.svelte';
-import { FakeApi, changed, memoryStorage, shop } from '../test/fake-api';
+import { FakeApi, changed, grpcMethod, memoryStorage, shop } from '../test/fake-api';
 import WorkspacePage from './WorkspacePage.svelte';
 
 /** The tabs of open requests (not the sections inside the editor). */
@@ -275,6 +275,48 @@ describe('WorkspacePage', () => {
     await fireEvent.input(url, { target: { value: 'grpc://localhost/a.B/C' } });
     const picker = screen.getByRole('combobox', { name: 'Method', hidden: true });
     expect(picker.closest('label')).toHaveClass('url-bar__method--hidden');
+  });
+
+  it('completes a gRPC request with a method from the list', async () => {
+    const { api } = await setup();
+    const url = screen.getByRole('textbox', { name: 'URL' });
+    expect(screen.queryByRole('button', { name: 'Methods …' })).not.toBeInTheDocument();
+    await fireEvent.input(url, { target: { value: 'grpc://localhost:1' } });
+    api.grpcAnswers.push([
+      grpcMethod('Get', '{"id": ""}'),
+      { ...grpcMethod('List'), givesStream: true },
+      { ...grpcMethod('Add'), takesStream: true },
+      { ...grpcMethod('Chat'), takesStream: true, givesStream: true },
+    ]);
+    await userEvent.click(screen.getByRole('button', { name: 'Methods …' }));
+    expect(api.grpcRequests[0]).toMatchObject({ url: 'grpc://localhost:1' });
+    const dialog = screen.getByRole('dialog', { name: 'Choose a gRPC method' });
+    expect(await within(dialog).findAllByRole('option')).toHaveLength(4);
+    expect(within(dialog).getByText('server stream')).toBeVisible();
+    expect(within(dialog).getByText('client stream')).toBeVisible();
+    expect(within(dialog).getByText('stream both ways')).toBeVisible();
+
+    const field = within(dialog).getByRole('combobox');
+    expect(field).toHaveFocus();
+    await userEvent.type(field, 'nope');
+    expect(within(dialog).getByText('No method found.')).toBeVisible();
+    await userEvent.clear(field);
+    await userEvent.keyboard('{ArrowDown}{ArrowUp}{Enter}');
+    expect(dialog).not.toBeInTheDocument();
+    expect(url).toHaveValue('grpc://localhost:1/shop.Orders/Get');
+    expect(screen.getByRole('tab', { name: 'Body JSON' })).toBeInTheDocument();
+  });
+
+  it('tells why there are no gRPC methods', async () => {
+    const { api } = await setup();
+    const url = screen.getByRole('textbox', { name: 'URL' });
+    await fireEvent.input(url, { target: { value: 'grpc://localhost:1' } });
+    api.grpcAnswers.push({ fail: { key: 'error.grpc_schema', args: { detail: 'nothing' } } });
+    await userEvent.click(screen.getByRole('button', { name: 'Methods …' }));
+    expect(await screen.findByText(/no matching schema .* nothing/)).toBeVisible();
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(url).toHaveValue('grpc://localhost:1');
   });
 
   it('shows load problems and errors of the collection', async () => {

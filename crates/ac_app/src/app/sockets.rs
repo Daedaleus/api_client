@@ -18,7 +18,6 @@ use crate::command::{CommandAck, SocketId};
 use crate::error::AppError;
 use crate::event::AppEvent;
 use crate::history::Masking;
-use crate::oauth::authorize;
 use crate::ports::{BrowserLogin, CollectionStore, HttpSender, ScriptRunner, SecretVault};
 use crate::ports::{HistoryStore, ScriptAssist, SettingsStore};
 use crate::ports::{SocketEvent, SocketIncoming, SocketOutgoing};
@@ -134,14 +133,8 @@ impl<H: HttpSender, S, V, B: BrowserLogin, R, A, Y, Z> Inner<H, S, V, B, R, A, Y
         messages: SocketOutgoing,
     ) -> Result<SocketIncoming, UserText> {
         let mut request = prepared.request;
-        if let Some(client) = &prepared.oauth {
-            let token = self
-                .tokens
-                .token(&self.http, &self.login, client, request.verify_tls)
-                .await
-                .map_err(|error| error.user_text())?;
-            authorize(&mut request, &token);
-        }
+        self.add_token(&mut request, prepared.oauth.as_ref())
+            .await?;
         if let Some(Signer::Aws(credentials)) = &prepared.signer {
             aws::sign(&mut request, credentials, unix_now());
         }
