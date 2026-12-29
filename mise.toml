@@ -113,6 +113,12 @@ description = "End-to-end smoke test of the release build (Windows, Linux): send
 depends = ["release"]
 run = "node apps/desktop/e2e/smoke.mjs"
 
+# Needs no personal data or settings: demo collection, temporary folders.
+[tasks.screenshots]
+description = "Windows: take the screenshots of the README (docs/images) with the release build"
+depends = ["release"]
+run = "node apps/desktop/e2e/screenshots.mjs"
+
 [tasks.changelog]
 description = "Preview the changelog of unreleased commits"
 run = "git cliff --unreleased"

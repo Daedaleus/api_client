@@ -1,104 +1,147 @@
+<div align="center">
+
+<img src="apps/desktop/src-tauri/icons/128x128@2x.png" alt="" width="96">
+
 # CDog
 
+**Send, test and document API requests: HTTP, GraphQL, WebSocket and gRPC, with collections as plain files in git.**
+
+[![Release](https://img.shields.io/github/v/release/Daedaleus/api_client)](https://github.com/Daedaleus/api_client/releases/latest)
 [![CI](https://github.com/Daedaleus/api_client/actions/workflows/ci.yml/badge.svg)](https://github.com/Daedaleus/api_client/actions/workflows/ci.yml)
 [![Audit](https://github.com/Daedaleus/api_client/actions/workflows/audit.yml/badge.svg)](https://github.com/Daedaleus/api_client/actions/workflows/audit.yml)
-[![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](#license)
+[![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)](#license)
 
-CDog (short for *Courierdog*) is a fast, fully open-source desktop API client
-written in Rust – an alternative to tools like Bruno or Postman. **No premium
-tier, no account, no cloud:** every feature is available to everyone, and your
-collections stay on your machine.
+[Download](https://github.com/Daedaleus/api_client/releases/latest) ·
+[Quick start](#quick-start) ·
+[Documentation](#documentation) ·
+[Report a bug](https://github.com/Daedaleus/api_client/issues)
 
-> **Status:** early development, but usable. The name CDog is provisional;
-> the repository is still called `api_client`.
+</div>
 
-**[Download](https://github.com/Daedaleus/api_client/releases/latest)** for
-Windows, Linux and macOS; the release notes say how to verify a file. Or build
-it from source ([CONTRIBUTING.md](CONTRIBUTING.md)).
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/request-dark.png">
+  <img src="docs/images/request-light.png" alt="A POST request with a JSON body, its response with status 201 and two passed tests">
+</picture>
 
-**[User manual](docs/manual/README.md)** – getting started, requests,
-collections, environments and secrets, scripts, import, shortcuts.
+A fast desktop app for Windows, Linux and macOS, written in Rust – an
+alternative to tools like Bruno or Postman. **No premium tier, no account, no
+cloud:** every feature is available to everyone.
+
+CDog is short for *Courierdog*. The name is provisional, and the app is still in
+early development, but usable.
 
 ## Features
 
-- **Collections as plain files** – one human-readable TOML file per request
-  in a folder, made to be versioned in git next to your code
-  ([format](docs/format/v1.md)).
-- **Requests** – any method, query parameters and path variables (`/users/:id`)
-  as tables, headers, bodies (JSON, text, form, multipart, GraphQL, file) and auth
-  (Basic, Bearer, API key, Digest, AWS Signature v4, OAuth 2 with client
-  credentials or browser sign-in).
-- **WebSocket** – connect to `ws://` and `wss://` URLs, send the body as a
-  message and follow both directions in a log.
-- **gRPC** – call methods with JSON messages; the schema comes from `.proto`
-  files in the collection or the server's reflection.
-- **Variables and environments** – `{{variable}}` in every field, defined on
-  the collection, environments, folders, the request or by scripts; a
-  preview shows the URL as it will be sent.
-- **Secrets encrypted with [age](https://age-encryption.org/)** for several
-  recipients, so a team (and CI) can share them safely through git.
-- **Response examples** – keep a response with its request (in a file next
-  to it), imported from and exported to Postman.
-- **Docs** in Markdown for requests, folders and the collection, stored in
-  the files and shown formatted (imported from Postman, Insomnia, Bruno and
-  OpenAPI).
-- **TypeScript scripts and tests** before and after a request, also on
-  folders and the collection, sandboxed, with type checking and completion in
-  the editor ([scripting](docs/scripting.md)).
-- **Response viewer** – status, time, size, headers, formatted and foldable
-  JSON with search and a JSONPath filter, copy and save the body (also
-  binary), script log and test results.
-- **Import** from Postman, Insomnia, Bruno (including their scripts),
-  OpenAPI and browser recordings (HAR), also straight from a URL; **export**
-  to Postman; **cURL** import and export; copy a request as code
-  (JavaScript, Python, Go, HTTPie).
-- **Collection runner** – run a collection or folder in the app, with
-  iterations, data files (CSV, JSON) and a delay.
-- **Flows** – TypeScript tests over several requests, with steps, data sets,
-  retries and a timeline ([flows](docs/scripting.md)).
-- **Export as Playwright tests**, requests and flows.
-- **Cookies** kept per collection (encrypted, also after a restart), viewable
-  and editable.
-- **Request history** – every sent request with its response, on your
-  machine only, secrets hidden.
-- **Command line runner** for CI with JUnit and JSON reports
-  ([CLI](docs/cli.md)).
-- **Network settings** – system or own proxy, extra CA certificates, client
-  certificates (mTLS: PEM or PKCS#12, passphrase encrypted); redirects
-  and time limit per request, folder or collection.
-- Keyboard shortcuts, interface in **English and German**, light and dark
-  theme.
+- **Collections as plain files:** one readable TOML file per request, made to be
+  versioned in git next to your code
+- **HTTP, GraphQL, WebSocket and gRPC**, with the gRPC schema from `.proto` files
+  or from the server
+- **Authentication:** Basic, Bearer, API key, Digest, AWS Signature v4, OAuth 2
+  and client certificates
+- **Variables and environments:** `{{variable}}` in every field, with a preview
+  of the URL as it will be sent
+- **Encrypted secrets**, shared safely through git with your team and CI
+  ([age](https://age-encryption.org/))
+- **Scripts and tests in TypeScript**, sandboxed, with type checking and
+  completion in the editor
+- **Flows:** tests over several requests, with steps, data sets, retries and a
+  timeline
+- **Runs whole collections**, in the app or on the command line with JUnit and
+  JSON reports
+- **Response viewer** with search, JSONPath filter, saved examples and a history
+- **Imports** Postman, Insomnia, Bruno, OpenAPI, HAR and cURL
+- **Exports** to Postman, cURL, Playwright tests and code (JavaScript, Python, Go,
+  HTTPie)
+- **Works without telemetry**, in English and German, in light and dark
 
-Later: choosing gRPC methods from a list
-([all ideas](https://github.com/Daedaleus/api_client/issues?q=is%3Aopen+label%3Aenhancement)).
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/flow-dark.png">
+  <img src="docs/images/flow-light.png" alt="A flow that signs in, orders tea and cancels the order, with the timeline of its run">
+</picture>
 
-## Privacy and security
+## Installation
 
-- No telemetry, no account, no sync – nothing about you leaves your machine.
-- The app only sends the requests you send.
-- Secrets are never stored in plain text in collection files.
+Download the file for your system from the
+[latest release](https://github.com/Daedaleus/api_client/releases/latest).
 
-Found a vulnerability? Please see [SECURITY.md](SECURITY.md).
+| System | File | Note |
+|---|---|---|
+| Windows | `…-setup.exe` or `….msi` | Not code-signed. If SmartScreen warns: *More info* > *Run anyway* |
+| Linux | `….AppImage` or `….deb` | Make the AppImage executable with `chmod +x`; the `.deb` is for Debian and Ubuntu |
+| macOS 13.3 or later | `….dmg` | Apple Silicon and Intel. Not signed by a registered developer: allow the first start under *System Settings* > *Privacy & Security* > *Open Anyway* |
+
+<details>
+<summary>Verify the download</summary>
+
+Every release has checksums (`SHA256SUMS.txt`) and a signed build provenance
+attestation. With the [GitHub CLI](https://cli.github.com):
+
+```
+gh attestation verify <file> --repo Daedaleus/api_client
+```
+
+</details>
+
+The [command line runner](docs/cli.md) is not part of the downloads yet. To build
+it or the app yourself, see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Quick start
+
+1. **Send a request:** enter a URL and press *Send* or `Ctrl+Enter`. Headers, body
+   and authentication are in the tabs below the URL.
+2. **Create or import a collection** with *New* in the sidebar, e.g. from Postman,
+   Insomnia, Bruno or an OpenAPI description.
+3. **Add an environment** for values that change, such as `baseUrl`, and use them
+   as `{{baseUrl}}`. Mark passwords and tokens as secret to encrypt them.
+4. **Test the response** under *Scripts*, e.g.
+   `test('is created', () => { expect(res.status).toBe(201); });`
+5. **Commit the folder** to git. Your team opens it in the app, and CI runs it
+   with `api-client-cli run ./my-collection --env Staging`.
+
+### A request file
+
+```toml
+format = "api-client/request"
+version = 1
+name = "Create order"
+
+[request]
+method = "POST"
+url = "{{baseUrl}}/orders"
+
+[request.body]
+type = "json"
+content = '{ "tea": "Sencha", "grams": 100 }'
+```
+
+## Documentation
+
+| Page | Content |
+|---|---|
+| [User manual](docs/manual/README.md) | First steps, requests, collections, environments and secrets, import, settings, shortcuts |
+| [Scripting](docs/scripting.md) | Scripts, tests and flows in TypeScript |
+| [Command line](docs/cli.md) | Running collections and flows in CI, reports |
+| [File format](docs/format/v1.md) | The files of a collection |
+| [Architecture](docs/architecture.md) | Crates, ports and decisions |
+| [Contributing](CONTRIBUTING.md) | Building, tests, commit format, releases |
+
+## Privacy
+
+Everything stays on your computer. The app only sends the requests you send,
+without telemetry or tracking headers. Secrets are never stored in plain text in
+the files of a collection.
 
 ## Contributing
 
-Building, tests and conventions: [CONTRIBUTING.md](CONTRIBUTING.md).
-Architecture: [docs/architecture.md](docs/architecture.md). Ideas and bugs go
-into [issues](https://github.com/Daedaleus/api_client/issues).
+Bug reports and ideas are welcome as
+[issues](https://github.com/Daedaleus/api_client/issues), see
+[CONTRIBUTING.md](CONTRIBUTING.md). Please report security problems privately,
+see [SECURITY.md](SECURITY.md).
 
 ## License
 
-Licensed under either of
+Licensed under either of [Apache License 2.0](LICENSE-APACHE) or
+[MIT license](LICENSE-MIT) at your option.
 
-- Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE))
-- MIT license ([LICENSE-MIT](LICENSE-MIT))
-
-at your option.
-
-Unless you explicitly state otherwise, any contribution intentionally
-submitted for inclusion in the work by you, as defined in the Apache-2.0
-license, shall be dual licensed as above, without any additional terms or
-conditions.
-
-"Bruno" and "Postman" are names of third-party products; this project is not
-affiliated with them.
+"Bruno", "Postman" and "Insomnia" are names of third-party products; this project
+is not affiliated with them.

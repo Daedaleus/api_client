@@ -1,0 +1,11 @@
+format = "api-client/request"
+version = 1
+name = "Search (GraphQL)"
+
+[request]
+method = "POST"
+url = "{{baseUrl}}/graphql"
+
+[request.body]
+type = "graphql"
+query = '{ teas(search: "green") { name origin } }'

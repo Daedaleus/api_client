@@ -42,7 +42,13 @@ export async function start({ program, env, dataDir, onOutput }) {
   try {
     const page = await findPage();
     const call = await connect(page.webSocketDebuggerUrl);
-    return { running, stop, evaluate: evaluateWith(call), pressCtrl: pressCtrlWith(call) };
+    return {
+      running,
+      stop,
+      evaluate: evaluateWith(call),
+      pressCtrl: pressCtrlWith(call),
+      screenshot: screenshotWith(call),
+    };
   } catch (error) {
     stop();
     throw error;
@@ -113,6 +119,26 @@ const pressCtrlWith = (call) => async (key, code) => {
     });
   }
 };
+
+/** A PNG of the page in the given size (sharp on high-resolution displays) and theme. */
+const screenshotWith =
+  (call) =>
+  async ({ width, height, theme }) => {
+    await call('Emulation.setDeviceMetricsOverride', {
+      width,
+      height,
+      deviceScaleFactor: 2,
+      mobile: false,
+    });
+    await call('Emulation.setScrollbarsHidden', { hidden: true });
+    await call('Emulation.setEmulatedMedia', {
+      features: [{ name: 'prefers-color-scheme', value: theme }],
+    });
+    // Transitions and the layout in the new size.
+    await sleep(500);
+    const { result } = await call('Page.captureScreenshot', { format: 'png' });
+    return Buffer.from(result.data, 'base64');
+  };
 
 /**
  * What WebView2 is doing when no window shows up: its processes with their
