@@ -9,6 +9,7 @@
   import RunnerDialog from '../components/organisms/RunnerDialog.svelte';
   import CurlImportDialog from '../components/organisms/CurlImportDialog.svelte';
   import DefaultsDialog from '../components/organisms/DefaultsDialog.svelte';
+  import GrpcMethodsDialog from '../components/organisms/GrpcMethodsDialog.svelte';
   import QuickSearch from '../components/organisms/QuickSearch.svelte';
   import SettingsDialog from '../components/organisms/SettingsDialog.svelte';
   import RequestEditor from '../components/organisms/RequestEditor.svelte';
@@ -106,6 +107,7 @@
             assist={workspace.scriptAssist}
             onsend={() => workspace.send(tab)}
             isGrpc={workspace.isGrpc(tab)}
+            onmethods={() => void workspace.openGrpcMethods(tab)}
             isSocket={workspace.isSocket(tab)}
             ondisconnect={() => void workspace.tabs.sockets.close(tab)}
             onsave={() => workspace.save(tab)}
@@ -159,6 +161,7 @@
   {/if}
   <CurlImportDialog curl={workspace.curl} />
   <QuickSearch {workspace} />
+  <GrpcMethodsDialog grpc={workspace.grpcMethods} />
   <SettingsDialog settings={workspace.settings} />
   {#if workspace.defaults.editing}
     <DefaultsDialog defaults={workspace.defaults} assist={workspace.scriptAssist} />

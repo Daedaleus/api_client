@@ -15,7 +15,7 @@
 
 use std::path::Path;
 
-use ac_app::view::{AssistRequest, AssistResult};
+use ac_app::view::{AssistRequest, AssistResult, GrpcMethodView, OutgoingRequest};
 use ac_app::{App, AppEvent, Command, CommandAck, Ports, Query, QueryResult, UserText};
 use ac_http::{DEFAULT_TIMEOUT, LoopbackLogin, ReqwestSender};
 use ac_scripting::{QuickJsRunner, TsAssist, TypeScriptFiles};
@@ -99,11 +99,28 @@ async fn import_url(app: State<'_, DesktopApp>, url: String) -> Result<CommandAc
         .map_err(|error| error.user_text())
 }
 
+/// Lists the methods of the gRPC server a request is for. Async: asking the
+/// server must not block the window.
+#[tauri::command]
+#[specta::specta]
+async fn grpc_methods(
+    app: State<'_, DesktopApp>,
+    request: OutgoingRequest,
+) -> Result<Vec<GrpcMethodView>, UserText> {
+    app.grpc_methods(&request).await
+}
+
 /// Commands and events of the app, the single source for both the Tauri
 /// handlers and the TypeScript bindings.
 fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
     tauri_specta::Builder::<tauri::Wry>::new()
-        .commands(collect_commands![execute, query, assist, import_url])
+        .commands(collect_commands![
+            execute,
+            query,
+            assist,
+            import_url,
+            grpc_methods
+        ])
         .events(collect_events![AppEventMessage])
         // Run ids, milliseconds and byte counts stay far below 2^53.
         .dangerously_cast_bigints_to_number()

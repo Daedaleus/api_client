@@ -32,6 +32,7 @@ mod examples;
 mod flow_files;
 mod flow_host;
 mod flows;
+mod grpc;
 mod history;
 mod interchange;
 mod recipients;

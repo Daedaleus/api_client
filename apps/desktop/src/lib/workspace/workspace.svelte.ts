@@ -40,6 +40,7 @@ import { baseName, dropPlace, foldersAround, locate, moveTargets } from './tree'
 import { TreeDrag } from './drag.svelte';
 import { isSession, sessionOf } from './session';
 import { FlowsState } from './flows.svelte';
+import { GrpcMethodsState } from './grpc-methods.svelte';
 import { HistoryState } from './history.svelte';
 import { SettingsState } from './settings.svelte';
 import { isGrpcUrl, isSocketUrl } from './socket.svelte';
@@ -63,6 +64,7 @@ export class Workspace {
   /** Who secrets are encrypted for (dialog). */
   readonly recipients: RecipientsState;
   readonly cookies: CookiesState;
+  readonly grpcMethods: GrpcMethodsState;
   /** Variables and authentication of a collection or folder (dialog). */
   readonly defaults: DefaultsState;
   /** cURL export and import. */
@@ -107,6 +109,7 @@ export class Workspace {
     this.environments = new EnvironmentChoice(storage);
     this.recipients = new RecipientsState(api, this.collections);
     this.cookies = new CookiesState(api, this.dialogs);
+    this.grpcMethods = new GrpcMethodsState(api);
     this.defaults = new DefaultsState(api, this.collections);
     this.curl = new CurlState(api, this.tabs);
     this.examples = new ExamplesState(api, this.dialogs);
@@ -485,6 +488,11 @@ export class Workspace {
   /** Whether the tab is about a gRPC call, by its URL. */
   isGrpc(tab: RequestTab): boolean {
     return isGrpcUrl(tab.draft.url, this.variablesFor(tab));
+  }
+
+  /** Lists the methods of the gRPC server the tab's URL points to. */
+  openGrpcMethods(tab: RequestTab): Promise<void> {
+    return this.grpcMethods.open(tab, this.tabs.outgoing(tab, this.#context(tab)));
   }
 
   /**

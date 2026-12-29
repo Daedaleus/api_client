@@ -11,7 +11,7 @@ use ac_domain::protocol::StatusCode;
 use super::lock;
 use tokio::sync::mpsc;
 
-use crate::ports::{HttpSender, SettingsError, SharedCookieJar, TransportError};
+use crate::ports::{GrpcMethod, HttpSender, SettingsError, SharedCookieJar, TransportError};
 use crate::ports::{SOCKET_BUFFER, SocketEvent, SocketIncoming, SocketOutgoing};
 
 /// The time the fake handles cookies at: 2026-01-01 00:00:00 UTC.
@@ -27,6 +27,7 @@ use crate::settings::{ClientIdentity, NetworkSettings, ProxySetting};
 pub struct FakeHttpSender {
     replies: Mutex<VecDeque<Result<Response, TransportError>>>,
     sent: Mutex<Vec<ResolvedRequest>>,
+    grpc_methods: Mutex<Option<Result<Vec<GrpcMethod>, TransportError>>>,
     cookies_sent: Mutex<Vec<Option<String>>>,
     network: Mutex<Option<NetworkSettings>>,
     identities: Mutex<Vec<ClientIdentity>>,
@@ -43,6 +44,13 @@ impl FakeHttpSender {
     #[must_use]
     pub fn reply(self, reply: Result<Response, TransportError>) -> Self {
         lock(&self.replies).push_back(reply);
+        self
+    }
+
+    /// What to answer when asked for gRPC methods.
+    #[must_use]
+    pub fn with_grpc_methods(self, methods: Result<Vec<GrpcMethod>, TransportError>) -> Self {
+        *lock(&self.grpc_methods) = Some(methods);
         self
     }
 
@@ -130,6 +138,19 @@ impl HttpSender for FakeHttpSender {
             let _ = events.send(closed).await;
         });
         std::future::ready(Ok(incoming))
+    }
+
+    /// Answers with [`FakeHttpSender::with_grpc_methods`]; the request counts
+    /// as sent.
+    fn grpc_methods(
+        &self,
+        request: ResolvedRequest,
+    ) -> impl Future<Output = Result<Vec<GrpcMethod>, TransportError>> + Send {
+        lock(&self.sent).push(request);
+        let methods = lock(&self.grpc_methods).clone();
+        std::future::ready(
+            methods.unwrap_or_else(|| Err(TransportError::Other("no methods given".into()))),
+        )
     }
 
     /// Refuses a manual proxy whose URL is not `http(s)://` or `socks5://`

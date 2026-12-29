@@ -2,6 +2,7 @@
 //! the doubles in `testing`.
 //!
 //! - [`http`]: sending requests ([`HttpSender`]).
+//! - [`grpc`]: what a gRPC server offers, asked for by the [`HttpSender`].
 //! - [`store`]: reading and writing collections ([`CollectionStore`]).
 //! - [`secrets`]: encrypting secret values ([`SecretVault`]).
 //! - [`login`]: signing in in the browser ([`BrowserLogin`]).
@@ -16,6 +17,7 @@
 pub mod assist;
 pub mod cookies;
 pub mod flow;
+pub mod grpc;
 pub mod history;
 pub mod http;
 pub mod login;
@@ -33,6 +35,7 @@ pub use cookies::{CookieStore, CookieStoreError, NoCookieStore};
 pub use flow::{
     FlowEntry, FlowEvent, FlowHost, FlowJob, FlowOverrides, FlowReply, FlowRow, FlowSend, FlowTest,
 };
+pub use grpc::GrpcMethod;
 pub use history::{HistoryError, HistoryStore, NoHistory};
 pub use http::{HttpSender, SharedCookieJar, TransportError};
 pub use login::{BrowserLogin, LoginError, PendingLogin};

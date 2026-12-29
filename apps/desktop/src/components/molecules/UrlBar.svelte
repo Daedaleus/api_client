@@ -16,6 +16,8 @@
     onsend: () => void;
     /** The URL is a gRPC call, which has no HTTP method to choose. */
     grpc?: boolean;
+    /** Lets the user choose one of the gRPC methods. */
+    onmethods?: (() => void) | undefined;
     /** The URL is a WebSocket: connect instead of send. */
     socket?: SocketStatus | null;
     ondisconnect?: (() => void) | undefined;
@@ -32,6 +34,7 @@
     error,
     onsend,
     grpc = false,
+    onmethods,
     socket = null,
     ondisconnect,
     ondismisserror,
@@ -73,6 +76,9 @@
         bind:value={url}
       />
     </label>
+    {#if grpc && onmethods}
+      <Button onclick={onmethods} title={i18n.t('grpc.choose')}>{i18n.t('grpc.methods')}</Button>
+    {/if}
     {#if socket === 'open' || socket === 'connecting'}
       <Button onclick={() => ondisconnect?.()}>
         {socket === 'open' ? i18n.t('socket.disconnect') : i18n.t('socket.cancel')}

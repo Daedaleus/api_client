@@ -3,7 +3,9 @@
 //! the collection, else the server's reflection), `wire` sends them,
 //! `status` maps the outcome to HTTP's terms, so that everything that
 //! handles responses (scripts, collection runs, history) works for gRPC too.
+//! `methods` lists what can be called.
 
+mod methods;
 mod schema;
 mod status;
 mod wire;
@@ -11,6 +13,7 @@ mod wire;
 use std::time::Instant;
 
 use ac_app::TransportError;
+use ac_app::ports::GrpcMethod;
 use ac_domain::exchange::{Header, RequestBody, ResolvedRequest, Response};
 use ac_domain::protocol::{StatusCode, grpc, header, media_type};
 use prost::Message;
@@ -33,19 +36,8 @@ pub(crate) struct Target {
 
 impl Target {
     pub(crate) fn of(url: &Url) -> Result<Self, TransportError> {
-        let scheme = if url.scheme() == grpc::SCHEME_TLS {
-            "https"
-        } else {
-            "http"
-        };
-        // `set_scheme` refuses to turn an unknown scheme into a known one.
-        let http = format!("{scheme}{}", &url.as_str()[url.scheme().len()..]);
-        let mut origin =
-            Url::parse(&http).map_err(|error| TransportError::Other(error.to_string()))?;
-        let path = origin.path().trim_matches('/').to_owned();
-        origin.set_path("/");
-        origin.set_query(None);
-        origin.set_fragment(None);
+        let origin = origin(url)?;
+        let path = url.path().trim_matches('/');
         match path.split_once('/') {
             Some((service, method)) if !service.is_empty() && !method.contains('/') => Ok(Self {
                 origin,
@@ -57,6 +49,37 @@ impl Target {
             )),
         }
     }
+}
+
+/// Where the server of a gRPC URL is, with the HTTP scheme.
+pub(crate) fn origin(url: &Url) -> Result<Url, TransportError> {
+    let scheme = if url.scheme() == grpc::SCHEME_TLS {
+        "https"
+    } else {
+        "http"
+    };
+    // `set_scheme` refuses to turn an unknown scheme into a known one.
+    let http = format!("{scheme}{}", &url.as_str()[url.scheme().len()..]);
+    let mut origin = Url::parse(&http).map_err(|error| TransportError::Other(error.to_string()))?;
+    origin.set_path("/");
+    origin.set_query(None);
+    origin.set_fragment(None);
+    Ok(origin)
+}
+
+/// The methods the `.proto` files and the server at `origin` describe,
+/// within the request's time limit.
+pub(crate) async fn methods(
+    client: &reqwest::Client,
+    origin: &Url,
+    request: &ResolvedRequest,
+) -> Result<Vec<GrpcMethod>, TransportError> {
+    let channel = Channel::new(client, origin, &request.headers);
+    let services = schema::services(&channel, request.protos.as_deref());
+    let services = tokio::time::timeout(request.transport.timeout, services)
+        .await
+        .map_err(|_| TransportError::Timeout)??;
+    Ok(methods::list(&services))
 }
 
 /// Calls the method within the request's time limit.

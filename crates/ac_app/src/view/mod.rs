@@ -23,6 +23,7 @@ pub mod cookie;
 pub mod environment;
 pub mod example;
 pub mod flow_report;
+pub mod grpc;
 pub mod history;
 pub mod outgoing;
 pub mod params;
@@ -51,6 +52,7 @@ pub use example::ExampleView;
 pub use flow_report::{
     FlowReport, FlowRequestResult, FlowResult, FlowTestResult, FlowTimelineEntry, FlowTimelineEvent,
 };
+pub use grpc::GrpcMethodView;
 pub use history::HistoryItemView;
 pub use outgoing::OutgoingRequest;
 pub use params::ParamDraft;

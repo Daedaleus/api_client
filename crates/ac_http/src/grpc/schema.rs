@@ -3,11 +3,12 @@
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use ac_app::TransportError;
 use prost::Message;
 use prost_reflect::prost_types::FileDescriptorProto;
-use prost_reflect::{DescriptorPool, MethodDescriptor};
+use prost_reflect::{DescriptorPool, MethodDescriptor, ServiceDescriptor};
 
 use super::Target;
 use super::status;
@@ -20,6 +21,10 @@ const REFLECTION: [&str; 2] = [
     "grpc.reflection.v1alpha.ServerReflection",
 ];
 const REFLECTION_METHOD: &str = "ServerReflectionInfo";
+/// The reflection services themselves, which nobody wants to choose.
+const REFLECTION_PACKAGE: &str = "grpc.reflection.";
+/// How long the server may take to add to what the `.proto` files describe.
+const PATIENCE: Duration = Duration::from_secs(3);
 const PROTO_EXTENSION: &str = "proto";
 
 /// Finds the called method.
@@ -29,16 +34,67 @@ pub(super) async fn find(
     protos: Option<&Path>,
 ) -> Result<MethodDescriptor, TransportError> {
     if let Some(dir) = protos {
-        let dir = dir.to_owned();
-        let pool = tokio::task::spawn_blocking(move || compile(&dir))
-            .await
-            .map_err(|error| TransportError::Other(error.to_string()))??;
+        let pool = read(dir).await?;
         // Files for other servers do not matter.
         if pool.get_service_by_name(&target.service).is_some() {
             return method(&pool, target);
         }
     }
     method(&reflect(channel, target).await?, target)
+}
+
+/// All services: those of the `.proto` files, and what else the server says
+/// it has.
+pub(super) async fn services(
+    channel: &Channel<'_>,
+    protos: Option<&Path>,
+) -> Result<Vec<ServiceDescriptor>, TransportError> {
+    let mut found: Vec<_> = match protos {
+        Some(dir) => read(dir).await?.services().collect(),
+        None => Vec::new(),
+    };
+    if found.is_empty() {
+        found = offered(channel, &[]).await?;
+    } else if let Ok(Ok(more)) = tokio::time::timeout(PATIENCE, offered(channel, &found)).await {
+        // Otherwise the files are enough: many servers offer no reflection.
+        found.extend(more);
+    }
+    found.sort_by(|a, b| a.full_name().cmp(b.full_name()));
+    Ok(found)
+}
+
+/// The services the server has besides the `known` ones.
+async fn offered(
+    channel: &Channel<'_>,
+    known: &[ServiceDescriptor],
+) -> Result<Vec<ServiceDescriptor>, TransportError> {
+    let mut last = String::new();
+    for reflection in REFLECTION {
+        let response =
+            match exchange(channel, reflection, Question::Services(String::new())).await? {
+                Ok(response) => response,
+                Err(NoAnswer::NoReflection) => continue,
+                Err(NoAnswer::Refused(detail)) => {
+                    last = detail;
+                    break;
+                }
+            };
+        let mut found = Vec::new();
+        for Named { name } in response.services.map_or_default(|list| list.services) {
+            let skip = name.starts_with(REFLECTION_PACKAGE)
+                || known.iter().any(|service| service.full_name() == name);
+            if skip {
+                continue;
+            }
+            // One the server cannot describe cannot be called either.
+            if let Ok(files) = ask(channel, reflection, Question::Symbol(name.clone())).await? {
+                let pool = complete(channel, reflection, files).await?;
+                found.extend(pool.get_service_by_name(&name));
+            }
+        }
+        return Ok(found);
+    }
+    Err(missing(last))
 }
 
 fn method(pool: &DescriptorPool, target: &Target) -> Result<MethodDescriptor, TransportError> {
@@ -54,6 +110,14 @@ fn method(pool: &DescriptorPool, target: &Target) -> Result<MethodDescriptor, Tr
 
 fn missing(detail: String) -> TransportError {
     TransportError::GrpcSchema(detail)
+}
+
+/// Compiles the files in the background: many of them take a while.
+async fn read(dir: &Path) -> Result<DescriptorPool, TransportError> {
+    let dir = dir.to_owned();
+    tokio::task::spawn_blocking(move || compile(&dir))
+        .await
+        .map_err(|error| TransportError::Other(error.to_string()))?
 }
 
 /// All `.proto` files below `dir`; imports are relative to it. A missing
@@ -97,7 +161,7 @@ async fn reflect(channel: &Channel<'_>, target: &Target) -> Result<DescriptorPoo
     let mut last = String::new();
     for reflection in REFLECTION {
         let symbol = Question::Symbol(target.service.clone());
-        let mut files = match ask(channel, reflection, symbol).await? {
+        let files = match ask(channel, reflection, symbol).await? {
             Ok(files) => files,
             Err(NoAnswer::NoReflection) => continue,
             Err(NoAnswer::Refused(detail)) => {
@@ -105,24 +169,33 @@ async fn reflect(channel: &Channel<'_>, target: &Target) -> Result<DescriptorPoo
                 break;
             }
         };
-        // Servers may leave out what the files import.
-        let mut asked = BTreeSet::new();
-        while let Some(name) = missing_import(&files, &asked) {
-            asked.insert(name.clone());
-            if let Ok(more) = ask(channel, reflection, Question::File(name)).await? {
-                files.extend(more);
-            }
-        }
-        let mut known = BTreeSet::new();
-        files.retain(|file| known.insert(file.name().to_owned()));
-        // Knows Google's common types, which servers may leave out, too.
-        let mut pool = DescriptorPool::global();
-        files.retain(|file| pool.get_file_by_name(file.name()).is_none());
-        pool.add_file_descriptor_protos(files)
-            .map_err(|error| missing(error.to_string()))?;
-        return Ok(pool);
+        return complete(channel, reflection, files).await;
     }
     Err(missing(last))
+}
+
+/// A usable schema from `files` and what they import.
+async fn complete(
+    channel: &Channel<'_>,
+    reflection: &str,
+    mut files: Vec<FileDescriptorProto>,
+) -> Result<DescriptorPool, TransportError> {
+    // Servers may leave out what the files import.
+    let mut asked = BTreeSet::new();
+    while let Some(name) = missing_import(&files, &asked) {
+        asked.insert(name.clone());
+        if let Ok(more) = ask(channel, reflection, Question::File(name)).await? {
+            files.extend(more);
+        }
+    }
+    let mut known = BTreeSet::new();
+    files.retain(|file| known.insert(file.name().to_owned()));
+    // Knows Google's common types, which servers may leave out, too.
+    let mut pool = DescriptorPool::global();
+    files.retain(|file| pool.get_file_by_name(file.name()).is_none());
+    pool.add_file_descriptor_protos(files)
+        .map_err(|error| missing(error.to_string()))?;
+    Ok(pool)
 }
 
 /// An imported file that is neither there nor was asked for.
@@ -142,11 +215,32 @@ enum NoAnswer {
     Refused(String),
 }
 
+/// Asks for files.
 async fn ask(
     channel: &Channel<'_>,
     reflection: &str,
     question: Question,
 ) -> Result<Result<Vec<FileDescriptorProto>, NoAnswer>, TransportError> {
+    let response = match exchange(channel, reflection, question).await? {
+        Ok(response) => response,
+        Err(none) => return Ok(Err(none)),
+    };
+    response
+        .files
+        .map_or_default(|files| files.files)
+        .iter()
+        .map(|bytes| {
+            FileDescriptorProto::decode(bytes.as_slice()).map_err(|e| missing(e.to_string()))
+        })
+        .collect::<Result<_, _>>()
+        .map(Ok)
+}
+
+async fn exchange(
+    channel: &Channel<'_>,
+    reflection: &str,
+    question: Question,
+) -> Result<Result<ReflectionResponse, NoAnswer>, TransportError> {
     let request = ReflectionRequest {
         question: Some(question),
     };
@@ -160,25 +254,20 @@ async fn ask(
         let detail = format!("{}: {}", status::name(reply.status), reply.message);
         return Ok(Err(NoAnswer::Refused(detail)));
     };
-    let invalid = |error: prost::DecodeError| missing(error.to_string());
-    let response = ReflectionResponse::decode(message.as_slice()).map_err(invalid)?;
-    if let Some(files) = response.files {
-        return files
-            .files
-            .iter()
-            .map(|bytes| FileDescriptorProto::decode(bytes.as_slice()).map_err(invalid))
-            .collect::<Result<_, _>>()
-            .map(Ok);
+    let response = ReflectionResponse::decode(message.as_slice())
+        .map_err(|error| missing(error.to_string()))?;
+    if response.files.is_none() && response.services.is_none() {
+        let detail = response.error.map_or_default(|error| error.message);
+        return Ok(Err(NoAnswer::Refused(detail)));
     }
-    let detail = response.error.map_or_default(|error| error.message);
-    Ok(Err(NoAnswer::Refused(detail)))
+    Ok(Ok(response))
 }
 
 // The parts of `grpc/reflection/v1/reflection.proto` used here.
 
 #[derive(Clone, PartialEq, prost::Message)]
 pub(super) struct ReflectionRequest {
-    #[prost(oneof = "Question", tags = "3, 4")]
+    #[prost(oneof = "Question", tags = "3, 4, 7")]
     pub question: Option<Question>,
 }
 
@@ -188,12 +277,17 @@ pub(super) enum Question {
     File(String),
     #[prost(string, tag = "4")]
     Symbol(String),
+    /// Which services there are; the text means nothing.
+    #[prost(string, tag = "7")]
+    Services(String),
 }
 
 #[derive(Clone, PartialEq, prost::Message)]
 pub(super) struct ReflectionResponse {
     #[prost(message, optional, tag = "4")]
     pub files: Option<Files>,
+    #[prost(message, optional, tag = "6")]
+    pub services: Option<Services>,
     #[prost(message, optional, tag = "7")]
     pub error: Option<ReflectionError>,
 }
@@ -202,6 +296,18 @@ pub(super) struct ReflectionResponse {
 pub(super) struct Files {
     #[prost(bytes = "vec", repeated, tag = "1")]
     pub files: Vec<Vec<u8>>,
+}
+
+#[derive(Clone, PartialEq, prost::Message)]
+pub(super) struct Services {
+    #[prost(message, repeated, tag = "1")]
+    pub services: Vec<Named>,
+}
+
+#[derive(Clone, PartialEq, prost::Message)]
+pub(super) struct Named {
+    #[prost(string, tag = "1")]
+    pub name: String,
 }
 
 #[derive(Clone, PartialEq, prost::Message)]

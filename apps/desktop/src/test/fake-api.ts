@@ -9,6 +9,8 @@ import type {
   CollectionView,
   Command,
   CommandAck,
+  GrpcMethod,
+  OutgoingRequest,
   Query,
   QueryResult,
   RequestDraft,
@@ -18,6 +20,11 @@ import type {
 /** A queued answer: an acknowledgement, or a failure to reject with. */
 export type Answer = CommandAck | { fail: unknown };
 export type QueryAnswer = QueryResult | { fail: unknown };
+
+/** A method of the service `shop.Orders`. */
+export function grpcMethod(name: string, example = '{}'): GrpcMethod {
+  return { service: 'shop.Orders', name, takesStream: false, givesStream: false, example };
+}
 
 export const OK: RunOutcome = {
   kind: 'completed',
@@ -174,6 +181,18 @@ export class FakeApi implements Api {
     this.importedUrls.push(url);
     const answer = this.answers.shift();
     if (!answer) throw new Error('no answer queued for importUrl');
+    if ('fail' in answer) throw answer.fail;
+    return answer;
+  }
+
+  /** Answers with gRPC methods; the requests they were asked for in `grpcRequests`. */
+  grpcAnswers: (GrpcMethod[] | { fail: unknown })[] = [];
+  grpcRequests: OutgoingRequest[] = [];
+
+  async grpcMethods(request: OutgoingRequest): Promise<GrpcMethod[]> {
+    this.grpcRequests.push(request);
+    const answer = this.grpcAnswers.shift();
+    if (!answer) throw new Error('no answer queued for grpcMethods');
     if ('fail' in answer) throw answer.fail;
     return answer;
   }

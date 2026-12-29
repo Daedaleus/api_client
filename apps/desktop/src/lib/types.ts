@@ -44,6 +44,7 @@ export type {
   CertificateCheckView,
   ExportFormatView as ExportFormat,
   FormFieldDraft,
+  GrpcMethodView as GrpcMethod,
   MultipartFieldDraft,
   SendContext,
   SnippetLanguageView as SnippetLanguage,

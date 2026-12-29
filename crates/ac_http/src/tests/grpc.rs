@@ -9,7 +9,9 @@ use h2::server;
 use reqwest::header::{HeaderMap, HeaderValue};
 use tokio::net::TcpListener;
 
-use super::schema::{Files, Question, ReflectionError, ReflectionRequest, ReflectionResponse};
+use super::schema::{
+    Files, Named, Question, ReflectionError, ReflectionRequest, ReflectionResponse, Services,
+};
 use super::*;
 use crate::{DEFAULT_TIMEOUT, ReqwestSender};
 
@@ -25,7 +27,7 @@ service Orders {
 }
 message GetRequest { string id = 1; google.protobuf.Timestamp at = 2; }
 "#;
-const ITEM: &str = r#"
+pub(super) const ITEM: &str = r#"
 syntax = "proto3";
 package common;
 message Item { string name = 1; int32 count = 2; }
@@ -39,7 +41,7 @@ fn write_protos(dir: &Path) {
 
 /// How the test server deals with reflection.
 #[derive(Clone, Copy, PartialEq)]
-enum Reflection {
+pub(super) enum Reflection {
     Off,
     /// Only the older version, one file per question.
     Alpha,
@@ -98,6 +100,20 @@ fn reflect(request: &[u8]) -> Vec<u8> {
         .open_file("shop.proto")
         .unwrap();
     let name = match ReflectionRequest::decode(request).unwrap().question {
+        Some(Question::Services(_)) => {
+            let names = [
+                "grpc.reflection.v1alpha.ServerReflection",
+                "shop.Orders",
+                // One it cannot describe.
+                "shop.Hidden",
+            ];
+            let services = names.map(|name| Named { name: name.into() }).to_vec();
+            return ReflectionResponse {
+                services: Some(Services { services }),
+                ..Default::default()
+            }
+            .encode_to_vec();
+        }
         Some(Question::File(name)) => name,
         Some(Question::Symbol(symbol)) if symbol == "shop.Orders" => "shop.proto".into(),
         _ => String::new(),
@@ -111,6 +127,7 @@ fn reflect(request: &[u8]) -> Vec<u8> {
         error: file.is_none().then(|| ReflectionError {
             message: "not found".into(),
         }),
+        services: None,
         files: file.map(|file| Files {
             files: vec![file.encode_to_vec()],
         }),
@@ -119,7 +136,7 @@ fn reflect(request: &[u8]) -> Vec<u8> {
 }
 
 /// A gRPC server without TLS; returns its port and what it gets.
-async fn serve(reflection: Reflection) -> (u16, Seen) {
+pub(super) async fn serve(reflection: Reflection) -> (u16, Seen) {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let port = listener.local_addr().unwrap().port();
     let seen = Seen::default();
@@ -160,7 +177,12 @@ async fn serve(reflection: Reflection) -> (u16, Seen) {
     (port, seen)
 }
 
-fn request(port: u16, method: &str, body: &str, protos: Option<&Path>) -> ResolvedRequest {
+pub(super) fn request(
+    port: u16,
+    method: &str,
+    body: &str,
+    protos: Option<&Path>,
+) -> ResolvedRequest {
     ResolvedRequest {
         method: HttpMethod::Get,
         url: Url::parse(&format!("grpc://127.0.0.1:{port}/shop.Orders/{method}")).unwrap(),
@@ -186,7 +208,7 @@ fn json(response: &Response) -> Value {
     serde_json::from_slice(&response.body).unwrap()
 }
 
-fn protos() -> tempfile::TempDir {
+pub(super) fn protos() -> tempfile::TempDir {
     let dir = tempfile::tempdir().unwrap();
     write_protos(dir.path());
     dir

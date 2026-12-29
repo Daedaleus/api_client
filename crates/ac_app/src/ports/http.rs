@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex};
 use ac_domain::cookie::CookieJar;
 use ac_domain::exchange::{ResolvedRequest, Response};
 
-use crate::ports::{SettingsError, SocketIncoming, SocketOutgoing};
+use crate::ports::{GrpcMethod, SettingsError, SocketIncoming, SocketOutgoing};
 use crate::settings::{ClientIdentity, NetworkSettings};
 use crate::text::{UserText, keys};
 
@@ -44,6 +44,14 @@ pub trait HttpSender: Send + Sync + 'static {
         messages: SocketOutgoing,
     ) -> impl Future<Output = Result<SocketIncoming, TransportError>> + Send;
 
+    /// Lists the methods that can be called at the URL (`grpc` or `grpcs`; a
+    /// path does not matter) of `request`, by service: from its `.proto`
+    /// files and from the server, asked with the request's headers.
+    fn grpc_methods(
+        &self,
+        request: ResolvedRequest,
+    ) -> impl Future<Output = Result<Vec<GrpcMethod>, TransportError>> + Send;
+
     /// Applies the app's network settings (proxy, extra CA certificates) and
     /// the client certificates (passphrases decrypted) to all later
     /// requests. Nothing changes if they cannot be applied.
@@ -74,6 +82,13 @@ impl<T: HttpSender> HttpSender for Arc<T> {
         messages: SocketOutgoing,
     ) -> impl Future<Output = Result<SocketIncoming, TransportError>> + Send {
         T::connect(self, request, cookies, messages)
+    }
+
+    fn grpc_methods(
+        &self,
+        request: ResolvedRequest,
+    ) -> impl Future<Output = Result<Vec<GrpcMethod>, TransportError>> + Send {
+        T::grpc_methods(self, request)
     }
 
     fn configure(

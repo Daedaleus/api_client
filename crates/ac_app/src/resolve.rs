@@ -33,6 +33,8 @@ pub(crate) enum Purpose {
     Fetch,
     /// Sent as a request: HTTP or gRPC.
     Send,
+    /// Asks a gRPC server what it offers.
+    GrpcList,
     /// Opens a WebSocket connection.
     Socket,
 }
@@ -42,6 +44,7 @@ impl Purpose {
         match self {
             Self::Fetch => &["http", "https"],
             Self::Send => &["http", "https", grpc::SCHEME, grpc::SCHEME_TLS],
+            Self::GrpcList => &grpc::SCHEMES,
             Self::Socket => &["ws", "wss"],
         }
     }

@@ -4,6 +4,8 @@ import type {
   AssistResult,
   Command,
   CommandAck,
+  GrpcMethod,
+  OutgoingRequest,
   Query,
   QueryResult,
 } from './types';
@@ -39,6 +41,8 @@ export interface Api {
   onEvent(handler: (event: AppEvent) => void): Promise<() => void>;
   /** Downloads and imports a collection from `url`; rejects with a `UserText` if it cannot. */
   importUrl(url: string): Promise<CommandAck>;
+  /** Lists the methods of the gRPC server `request` is for; rejects with a `UserText` if it cannot. */
+  grpcMethods(request: OutgoingRequest): Promise<GrpcMethod[]>;
   /** Checks or completes a script for the editor; rejects with a `UserText` if it cannot. */
   assist(request: AssistRequest): Promise<AssistResult>;
   /** Lets the user pick a folder; resolves to its path, or `null` if cancelled. */

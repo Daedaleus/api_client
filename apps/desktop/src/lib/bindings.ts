@@ -22,6 +22,11 @@ export const commands = {
 	 *  download must not block the window.
 	 */
 	importUrl: (url: string, options?: InvokeOptions) => __TAURI_INVOKE<CommandAck_Serialize>("import_url", { url }, options),
+	/**
+	 *  Lists the methods of the gRPC server a request is for. Async: asking the
+	 *  server must not block the window.
+	 */
+	grpcMethods: (request: OutgoingRequest_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<GrpcMethodView[]>("grpc_methods", { request }, options),
 };
 
 /** Events */
@@ -1610,6 +1615,20 @@ export type FormFieldDraft = {
 	value: string,
 	/**  Sent with the request. */
 	enabled: boolean,
+};
+
+/**  A method to choose; the URL then ends with `/service/name`. */
+export type GrpcMethodView = {
+	/**  Full name of its service, e.g. `shop.Orders`. */
+	service: string,
+	/**  Its name. */
+	name: string,
+	/**  It takes several messages (a list). */
+	takesStream: boolean,
+	/**  It gives several messages. */
+	givesStream: boolean,
+	/**  A body to start from (JSON). */
+	example: string,
 };
 
 /**  A header of a [`RequestDraft`]. */

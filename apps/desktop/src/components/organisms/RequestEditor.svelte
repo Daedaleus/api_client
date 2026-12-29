@@ -26,6 +26,8 @@
     onsave: () => void;
     /** The URL is a gRPC call (all variables considered). */
     isGrpc?: boolean;
+    /** Lets the user choose one of the gRPC methods. */
+    onmethods?: (() => void) | undefined;
     /** The URL is a WebSocket (all variables considered). */
     isSocket?: boolean;
     ondisconnect?: (() => void) | undefined;
@@ -58,6 +60,7 @@
     onsend,
     onsave,
     isGrpc = false,
+    onmethods,
     isSocket = false,
     ondisconnect,
     variables = new Map(),
@@ -202,6 +205,7 @@
     error={tab.error}
     {onsend}
     grpc={isGrpc}
+    {onmethods}
     socket={isSocket ? (tab.socket?.status ?? 'closed') : null}
     {ondisconnect}
     ondismisserror={() => (tab.error = null)}

@@ -24,6 +24,7 @@ use std::path::Path;
 use std::sync::{Arc, PoisonError, RwLock};
 use std::time::{Duration, Instant};
 
+use ac_app::ports::GrpcMethod;
 use ac_app::ports::SettingsError;
 use ac_app::ports::{SharedCookieJar, SocketIncoming, SocketOutgoing};
 use ac_app::settings::{ClientIdentity, NetworkSettings};
@@ -75,6 +76,11 @@ impl ReqwestSender {
         let clients = self.clients.read().unwrap_or_else(PoisonError::into_inner);
         clients.pick_socket(url, verify_tls)
     }
+
+    fn grpc_client(&self, origin: &url::Url, verify_tls: bool) -> reqwest::Client {
+        let clients = self.clients.read().unwrap_or_else(PoisonError::into_inner);
+        clients.pick_grpc(origin, verify_tls)
+    }
 }
 
 impl HttpSender for ReqwestSender {
@@ -99,6 +105,15 @@ impl HttpSender for ReqwestSender {
         cookies::with_jar(cookies, socket::connect(&client, request, messages)).await
     }
 
+    async fn grpc_methods(
+        &self,
+        request: ResolvedRequest,
+    ) -> Result<Vec<GrpcMethod>, TransportError> {
+        let origin = grpc::origin(&request.url)?;
+        let client = self.grpc_client(&origin, request.verify_tls);
+        grpc::methods(&client, &origin, &request).await
+    }
+
     fn configure(
         &self,
         network: &NetworkSettings,
@@ -114,10 +129,7 @@ impl ReqwestSender {
     /// Makes a gRPC call (which knows no cookies).
     async fn call(&self, request: ResolvedRequest) -> Result<Response, TransportError> {
         let target = grpc::Target::of(&request.url)?;
-        let client = {
-            let clients = self.clients.read().unwrap_or_else(PoisonError::into_inner);
-            clients.pick_grpc(&target.origin, request.verify_tls)
-        };
+        let client = self.grpc_client(&target.origin, request.verify_tls);
         grpc::call(&client, &target, request).await
     }
 
