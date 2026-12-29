@@ -40,6 +40,8 @@
     ondeleteexample?: ((index: number) => void) | undefined;
     /** Code that sends the request in another language (for the clipboard). */
     oncopysnippet?: ((language: SnippetLanguage) => Promise<string | null>) | undefined;
+    /** Shows the cookies the request is sent with. */
+    oncookies?: (() => void) | undefined;
     /** Lets the user pick a file for the body. */
     onpickfile?: () => Promise<string | null>;
     /** Checker and completion for the scripts. */
@@ -59,6 +61,7 @@
     onexamples,
     ondeleteexample,
     oncopysnippet,
+    oncookies,
     assist,
   }: Props = $props();
 
@@ -275,6 +278,11 @@
     {:else if section === 'settings'}
       <CertificateCheckField bind:check={tab.draft.certificateCheck} />
       <TransportFields bind:transport={tab.draft.transport} />
+      {#if oncookies}
+        <div>
+          <Button onclick={oncookies}>{i18n.t('cookies.show')}</Button>
+        </div>
+      {/if}
     {:else if section === 'scripts'}
       <ScriptsEditor bind:scripts={tab.draft.scripts} {assist} />
     {:else if section === 'docs'}

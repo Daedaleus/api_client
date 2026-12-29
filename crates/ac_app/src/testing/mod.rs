@@ -7,9 +7,11 @@
 //! - [`script`]: [`FakeScriptRunner`], scripts with queued results.
 //! - [`assist`]: [`FakeScriptAssist`], checks and completions with queued answers.
 //! - [`history`]: [`MemoryHistory`], the request history in memory.
+//! - [`cookies`]: [`MemoryCookies`], the kept cookies in memory.
 //! - [`settings`]: [`MemorySettings`], the app's settings in memory.
 
 pub mod assist;
+pub mod cookies;
 pub mod history;
 pub mod http;
 pub mod login;
@@ -19,6 +21,7 @@ pub mod settings;
 pub mod store;
 
 pub use assist::FakeScriptAssist;
+pub use cookies::MemoryCookies;
 pub use history::MemoryHistory;
 pub use http::{FAKE_NOW, FakeHttpSender, response};
 pub use login::{FAKE_PORT, FakeBrowserLogin, LoginAnswer};

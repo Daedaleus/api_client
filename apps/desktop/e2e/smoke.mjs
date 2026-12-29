@@ -57,6 +57,9 @@
 //      a tab,
 //  27. the collection is exported as Playwright tests without its secret
 //      (through the real IPC command),
+//  28. a flow is created, run and shown with its timeline,
+//  29. a cookie of a request without a collection is shown in the cookie
+//      manager and kept encrypted for the next start,
 // and the program is still running after each send.
 //
 // Usage: node e2e/smoke.mjs [path to the program]   (mise run e2e)
@@ -173,6 +176,11 @@ server = http.createServer((request, response) => {
   }
   response.setHeader('Content-Type', 'application/json');
   response.setHeader('X-Test', 'e2e');
+  if (request.url === '/login') {
+    response.setHeader('Set-Cookie', 'session=e2e-cookie; Path=/; HttpOnly');
+    response.end('{}');
+    return;
+  }
   if (request.url === '/redirect') {
     response.writeHead(302, { Location: '/echo?redirected=1' });
     response.end();
@@ -1630,5 +1638,29 @@ await waitFor(
   'response of the flow',
 );
 check(true, 'request of the timeline opened with its response');
+
+// --- 29. Cookies ----------------------------------------------------------------
+
+// A login outside a collection: its session cookie shows in the cookie
+// manager and is on disk for the next start, but not in plain text.
+await chooseFromMenu('.sidebar__toolbar .menu-button', 'new-request');
+await waitFor(`document.querySelector('.url-bar__input')?.value === ''`, 'new tab');
+await send(`${origin}/login`);
+await waitFor(text('.response__status'), 'login response');
+await evaluate(
+  `[...document.querySelectorAll('.request-editor__section')].find((tab) => tab.textContent.includes('Settings') || tab.textContent.includes('Einstellungen')).click()`,
+);
+await evaluate(`document.querySelector('.request-editor__panel .button').click()`);
+const cookieRow = await waitFor(text('.cookies-dialog__table tbody'), 'cookie manager');
+check(
+  cookieRow.includes('session') && cookieRow.includes('e2e-cookie'),
+  'cookie of a request without a collection shown',
+);
+const cookieFile = path.join(webviewData, 'cookies', 'no-collection.age');
+check(
+  existsSync(cookieFile) && !readFileSync(cookieFile, 'utf8').includes('e2e-cookie'),
+  'cookie kept encrypted for the next start',
+);
+await evaluate(`document.querySelector('.cookies-dialog__actions .button--primary').click()`);
 
 finish(null);

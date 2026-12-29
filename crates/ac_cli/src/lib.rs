@@ -151,6 +151,8 @@ impl Session {
                 history: ac_app::ports::NoHistory,
                 // The CLI takes no settings from the desktop app.
                 settings: ac_app::ports::DefaultSettings,
+                // Every run starts without cookies.
+                cookies: Box::new(ac_app::ports::NoCookieStore),
             },
             runtime.handle().clone(),
         );

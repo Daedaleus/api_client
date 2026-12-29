@@ -1,14 +1,13 @@
-// The cookie manager: the cookies of one collection's jar (in memory in the
-// backend), editing one of them, deleting and clearing.
+// The cookie manager: the cookies of one jar (kept by the backend), editing one of them, deleting and clearing.
 
 import type { Api } from '../api';
 import { toUserText } from '../errors';
 import type { CommandAck, CookieKeyView, CookieView, UserText } from '../types';
 import type { Dialogs } from './dialogs.svelte';
 
-/** The jar shown: a collection's (its id and name). */
+/** The jar shown: a collection's (its id and name) or the one for requests outside (`null`). */
 export interface CookieJarShown {
-  collectionId: string;
+  collectionId: string | null;
   name: string;
 }
 
@@ -40,7 +39,7 @@ export class CookiesState {
     this.#dialogs = dialogs;
   }
 
-  async open(collectionId: string, name: string): Promise<void> {
+  async open(collectionId: string | null, name: string): Promise<void> {
     this.shown = { collectionId, name };
     this.editing = null;
     this.error = null;

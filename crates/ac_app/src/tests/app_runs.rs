@@ -39,6 +39,7 @@ fn app(fake: FakeHttpSender) -> (TestApp, Arc<FakeHttpSender>) {
             assist: crate::ports::NoAssist,
             history: crate::ports::NoHistory,
             settings: crate::ports::DefaultSettings,
+            cookies: Box::new(crate::ports::NoCookieStore),
         },
         Handle::current(),
     );
@@ -294,22 +295,6 @@ async fn requests_of_a_collection_share_their_cookies() {
     assert_eq!(
         fixture.http.cookies_sent(),
         [None, Some("session=s3cret".into()), None, None]
-    );
-
-    // Closing the collection discards its cookies.
-    fixture
-        .app
-        .execute(Command::CloseCollection {
-            collection_id: fixture.collection.clone(),
-        })
-        .unwrap();
-    let jar = fixture.app.cookie_jar(Some(fixture.collection.clone()));
-    assert_eq!(
-        jar.lock()
-            .unwrap()
-            .cookies(crate::testing::FAKE_NOW)
-            .count(),
-        0
     );
 }
 

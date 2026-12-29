@@ -33,6 +33,33 @@ describe('WorkspacePage', () => {
     expect(within(sidebar).queryByText('Login')).not.toBeInTheDocument();
   });
 
+  it('shows the cookies of a request and why they were not kept', async () => {
+    const { api } = await setup();
+    await userEvent.click(screen.getByRole('button', { name: 'GET Health' }));
+    await screen.findByLabelText('Name');
+    await userEvent.click(screen.getByRole('tab', { name: 'Settings' }));
+    api.queryAnswers.push({ type: 'cookies', cookies: [] });
+    await userEvent.click(screen.getByRole('button', { name: 'View cookies …' }));
+    expect(api.queries.at(-1)).toEqual({ type: 'cookies', collectionId: 'c1' });
+    expect(await screen.findByRole('dialog')).toHaveTextContent('Cookies – Shop');
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+
+    // A request outside a collection has a jar of its own.
+    await fireEvent.keyDown(window, { key: 'n', ctrlKey: true });
+    await waitFor(() => expect(screen.queryByLabelText('Name')).not.toBeInTheDocument());
+    await userEvent.click(screen.getByRole('tab', { name: 'Settings' }));
+    api.queryAnswers.push({ type: 'cookies', cookies: [] });
+    await userEvent.click(screen.getByRole('button', { name: 'View cookies …' }));
+    expect(api.queries.at(-1)).toEqual({ type: 'cookies', collectionId: null });
+    expect(await screen.findByRole('dialog')).toHaveTextContent('Cookies – no collection');
+
+    api.handler!({
+      type: 'cookiesNotKept',
+      error: { key: 'error.cookies', args: { detail: 'disk full' } },
+    });
+    expect(await screen.findByText(/Cookies could not be read or kept: disk full/)).toBeVisible();
+  });
+
   it('opens a request in a tab, edits and saves it with Ctrl+S', async () => {
     const { api } = await setup();
     await userEvent.click(screen.getByRole('button', { name: 'GET Health' }));

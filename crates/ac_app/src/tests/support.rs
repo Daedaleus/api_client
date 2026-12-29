@@ -13,8 +13,8 @@ use crate::app::{App, Ports};
 use crate::command::{Command, CommandAck, Query, QueryResult};
 use crate::error::AppError;
 use crate::testing::{
-    FakeBrowserLogin, FakeHttpSender, FakeScriptAssist, FakeScriptRunner, FakeVault, MemoryHistory,
-    MemorySettings, MemoryStore,
+    FakeBrowserLogin, FakeHttpSender, FakeScriptAssist, FakeScriptRunner, FakeVault, MemoryCookies,
+    MemoryHistory, MemorySettings, MemoryStore,
 };
 use crate::view::{CollectionView, RequestDraft, TreeItemView};
 
@@ -38,6 +38,7 @@ pub(crate) struct Fixture {
     pub assist: Arc<FakeScriptAssist>,
     pub history: Arc<MemoryHistory>,
     pub settings: Arc<MemorySettings>,
+    pub cookies: Arc<MemoryCookies>,
     pub http: Arc<FakeHttpSender>,
     pub browser: Arc<FakeBrowserLogin>,
     pub store: Arc<MemoryStore>,
@@ -139,6 +140,7 @@ impl Fixture {
         let assist = Arc::new(assist);
         let history = Arc::new(MemoryHistory::new());
         let settings = Arc::new(MemorySettings::new());
+        let cookies = Arc::new(MemoryCookies::new());
         let app = App::new(
             Ports {
                 http: Arc::clone(&http),
@@ -149,6 +151,7 @@ impl Fixture {
                 assist: Arc::clone(&assist),
                 history: Arc::clone(&history),
                 settings: Arc::clone(&settings),
+                cookies: Box::new(Arc::clone(&cookies)),
             },
             Handle::current(),
         );
@@ -160,6 +163,7 @@ impl Fixture {
             assist,
             history,
             settings,
+            cookies,
             store,
             vault,
             root,

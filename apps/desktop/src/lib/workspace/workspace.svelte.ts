@@ -116,6 +116,15 @@ export class Workspace {
     return tab.saved ? this.collections.find(tab.saved.collectionId) : undefined;
   }
 
+  /** Shows the cookies a tab's request is sent with. */
+  openCookies(tab: RequestTab): Promise<void> {
+    const collection = this.collectionOf(tab);
+    return this.cookies.open(
+      collection?.id ?? null,
+      collection?.name ?? i18n.t('cookies.no_collection'),
+    );
+  }
+
   /** Opens the runner for a collection or folder, with the collection's environment. */
   openRunner(collectionId: string, itemId: string, name: string): void {
     const environment = this.environments.of(this.collections.find(collectionId));
@@ -132,6 +141,7 @@ export class Workspace {
   connect(): Promise<() => void> {
     return this.#api.onEvent((event) => {
       if (event.type === 'historyChanged') void this.history.changed(event.error);
+      else if (event.type === 'cookiesNotKept') this.collections.error = event.error;
       else if (event.type === 'runFinished') this.tabs.handle(event);
       else {
         // Runs of requests and of flows; each takes only its own.

@@ -1,6 +1,6 @@
-//! The cookie jars: one per open collection and one for requests outside a
-//! collection, in memory only. Sending uses them (see `runs`); the cookie
-//! manager lists, edits, deletes and clears their cookies.
+//! The cookie manager: lists, edits, deletes and clears the cookies of a
+//! jar (see `cookie_jars`) – one per open collection and one for requests
+//! outside a collection.
 
 use std::sync::PoisonError;
 
@@ -11,7 +11,7 @@ use crate::command::{CommandAck, QueryResult};
 use crate::error::AppError;
 use crate::ports::{
     BrowserLogin, CollectionStore, HistoryStore, HttpSender, ScriptAssist, ScriptRunner,
-    SecretVault, SettingsStore, SharedCookieJar,
+    SecretVault, SettingsStore,
 };
 use crate::signing::unix_now;
 use crate::view::{CookieKeyView, CookieView};
@@ -27,27 +27,6 @@ impl<
     Z: SettingsStore,
 > App<H, S, V, B, R, A, Y, Z>
 {
-    /// The cookie jar of a collection (`None`: outside a collection),
-    /// created empty when first needed.
-    pub(super) fn cookie_jar(&self, collection: Option<String>) -> SharedCookieJar {
-        self.inner
-            .cookie_jars
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .entry(collection)
-            .or_default()
-            .clone()
-    }
-
-    /// Discards the cookies of a closed collection.
-    pub(super) fn forget_cookies(&self, collection_id: &str) {
-        self.inner
-            .cookie_jars
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .remove(&Some(collection_id.to_owned()));
-    }
-
     pub(super) fn query_cookies(
         &self,
         collection_id: Option<&str>,
@@ -105,13 +84,16 @@ impl<
         if let Some(id) = collection_id {
             self.current(id)?;
         }
-        let jar = self.cookie_jar(collection_id.map(str::to_owned));
-        let mut jar = jar.lock().unwrap_or_else(PoisonError::into_inner);
-        change(&mut jar);
-        Ok(jar
-            .cookies(unix_now())
-            .map(CookieView::from_cookie)
-            .collect())
+        let shared = self.cookie_jar(collection_id);
+        let cookies = {
+            let mut jar = shared.lock().unwrap_or_else(PoisonError::into_inner);
+            change(&mut jar);
+            jar.cookies(unix_now())
+                .map(CookieView::from_cookie)
+                .collect()
+        };
+        self.keep_cookies(collection_id);
+        Ok(cookies)
     }
 }
 

@@ -9,9 +9,11 @@
 //! - [`flow`]: running flows, which send several requests ([`FlowHost`]).
 //! - [`assist`]: checking and completing scripts ([`ScriptAssist`]).
 //! - [`history`]: keeping the request history ([`HistoryStore`]).
+//! - [`cookies`]: keeping the cookies between two starts ([`CookieStore`]).
 //! - [`settings`]: keeping the app's own settings ([`SettingsStore`]).
 
 pub mod assist;
+pub mod cookies;
 pub mod flow;
 pub mod history;
 pub mod http;
@@ -25,6 +27,7 @@ pub use assist::{
     AssistError, CompletionKind, NoAssist, ScriptAssist, ScriptCheck, ScriptCompletion,
     ScriptDiagnostic, ScriptKind, Severity,
 };
+pub use cookies::{CookieStore, CookieStoreError, NoCookieStore};
 pub use flow::{
     FlowEntry, FlowEvent, FlowHost, FlowJob, FlowOverrides, FlowReply, FlowRow, FlowSend, FlowTest,
 };

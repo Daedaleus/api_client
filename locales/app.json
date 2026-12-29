@@ -85,9 +85,11 @@
   "runner.invalid_delay": { "de": "Pause: eine ganze Zahl in Millisekunden.", "en": "Pause: a whole number of milliseconds." },
   "cookies.title": { "de": "Cookies – {name}", "en": "Cookies – {name}" },
   "cookies.intro": {
-    "de": "Cookies, die Server gesetzt haben. Sie liegen nur im Speicher und sind weg, wenn die Collection geschlossen wird.",
-    "en": "Cookies servers have set. They are kept in memory only and are gone when the collection is closed."
+    "de": "Cookies, die Server gesetzt haben. Sie bleiben verschlüsselt auf diesem Rechner, bis sie ablaufen oder du sie löschst.",
+    "en": "Cookies servers have set. They stay on this machine, encrypted, until they expire or you delete them."
   },
+  "cookies.show": { "de": "Cookies ansehen …", "en": "View cookies …" },
+  "cookies.no_collection": { "de": "ohne Collection", "en": "no collection" },
   "cookies.empty": { "de": "Noch keine Cookies.", "en": "No cookies yet." },
   "cookies.name": { "de": "Name", "en": "Name" },
   "cookies.value": { "de": "Wert", "en": "Value" },
@@ -107,8 +109,8 @@
   "cookies.close": { "de": "Schließen", "en": "Close" },
   "cookies.clear_title": { "de": "Alle Cookies löschen?", "en": "Delete all cookies?" },
   "cookies.clear_message": {
-    "de": "Alle Cookies dieser Collection werden entfernt; eine Anmeldung muss danach evtl. wiederholt werden.",
-    "en": "All cookies of this collection are removed; you may have to sign in again afterwards."
+    "de": "Alle diese Cookies werden entfernt; eine Anmeldung muss danach evtl. wiederholt werden.",
+    "en": "All these cookies are removed; you may have to sign in again afterwards."
   },
   "response.filter": { "de": "JSON filtern", "en": "Filter JSON" },
   "response.filter_placeholder": {
@@ -914,6 +916,10 @@
   "error.history": {
     "de": "Verlauf nicht verfügbar: {detail}",
     "en": "History not available: {detail}"
+  },
+  "error.cookies": {
+    "de": "Cookies konnten nicht gelesen oder gespeichert werden: {detail}",
+    "en": "Cookies could not be read or kept: {detail}"
   },
   "error.script_assist": {
     "de": "Skriptprüfung nicht möglich: {detail}",

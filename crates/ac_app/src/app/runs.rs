@@ -126,7 +126,7 @@ impl<
         };
         prepared.masking = Masking::new(secrets, api_key);
         if prepared.request.transport.cookies {
-            let collection = outgoing.context.as_ref().map(|c| c.collection_id.clone());
+            let collection = outgoing.context.as_ref().map(|c| c.collection_id.as_str());
             prepared.cookies = Some(self.cookie_jar(collection));
         }
         Ok(prepared)
