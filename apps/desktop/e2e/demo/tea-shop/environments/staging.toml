@@ -1,0 +1,7 @@
+format = "api-client/environment"
+version = 1
+name = "Staging"
+
+[[variables]]
+name = "baseUrl"
+value = "http://api.teashop.example"

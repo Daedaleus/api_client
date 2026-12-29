@@ -1,0 +1,11 @@
+format = "api-client/request"
+version = 1
+name = "Sign in"
+
+[request]
+method = "POST"
+url = "{{baseUrl}}/sign-in"
+
+[request.body]
+type = "json"
+content = '{"user": "ada"}'
