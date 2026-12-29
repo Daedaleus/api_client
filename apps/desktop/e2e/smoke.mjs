@@ -82,6 +82,7 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
+import { createHash } from 'node:crypto';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
@@ -246,6 +247,27 @@ server = http.createServer((request, response) => {
         body: received,
       }),
     );
+  });
+});
+// /chat: a WebSocket that sends every (short) text message back.
+server.on('upgrade', (request, socket) => {
+  const accept = createHash('sha1')
+    .update(`${request.headers['sec-websocket-key']}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`)
+    .digest('base64');
+  socket.write(
+    `HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: websocket\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`,
+  );
+  socket.on('error', () => {});
+  socket.on('data', (frame) => {
+    const text = 0x81;
+    if (frame[0] !== text) {
+      socket.end();
+      return;
+    }
+    const mask = frame.subarray(2, 6);
+    const payload = frame.subarray(6).map((byte, index) => byte ^ mask[index % 4]);
+    const answer = Buffer.concat([Buffer.from('echo: '), payload]);
+    socket.write(Buffer.concat([Buffer.from([text, answer.length]), answer]));
   });
 });
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -1716,5 +1738,32 @@ check(
   graphqlSent.query === graphqlTexts[0] && graphqlSent.variables.id === 7,
   'GraphQL query and variables received',
 );
+
+// --- 31. WebSocket --------------------------------------------------------------
+
+// A ws:// URL connects instead of sending; the body is the message.
+await chooseFromMenu('.sidebar__toolbar .menu-button', 'new-request');
+await waitFor(`document.querySelector('.url-bar__input')?.value === ''`, 'new tab');
+await evaluate(`document.querySelectorAll('.request-editor__section')[2].click()`);
+await waitFor(`!!document.querySelector('input[name=body-kind][value=text]')`, 'body section');
+await evaluate(`document.querySelector('input[name=body-kind][value=text]').click()`);
+await waitFor(`!!document.querySelector('.body-editor .cm-content')`, 'body editor');
+await evaluate(`(() => {
+  document.querySelector('.body-editor .cm-content').focus();
+  document.execCommand('insertText', false, 'hello socket');
+})()`);
+await evaluate(setValue('.url-bar__input', `${origin.replace('http', 'ws')}/chat`));
+await waitFor(`!!document.querySelector('.socket')`, 'WebSocket panel');
+await evaluate(`document.querySelector('.url-bar button[type=submit]').click()`);
+await waitFor(`!!document.querySelector('.socket__status--open')`, 'open WebSocket');
+await evaluate(`document.querySelector('.socket__bar .button--primary').click()`);
+await waitFor(
+  `document.querySelector('.socket__log')?.textContent.includes('echo: hello socket')`,
+  'answer over the WebSocket',
+);
+steps.push('WebSocket connected, message sent and answered');
+await evaluate(`document.querySelector('.url-bar__row > .button').click()`);
+await waitFor(`!!document.querySelector('.socket__status--closed')`, 'closed WebSocket');
+check(driver.running(), 'program still running after closing the WebSocket');
 
 finish(null);

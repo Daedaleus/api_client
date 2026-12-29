@@ -54,6 +54,15 @@ pub enum AppError {
     /// (relative paths are relative to the collection folder).
     #[error("relative file path {0:?} without a collection")]
     RelativeFile(String),
+    /// HTTP Digest needs a second request, which a WebSocket has not.
+    #[error("HTTP Digest does not work for WebSocket connections")]
+    SocketDigest,
+    /// Only text can be sent as a WebSocket message.
+    #[error("only text can be sent as a WebSocket message")]
+    SocketMessageKind,
+    /// The WebSocket connection is closed.
+    #[error("the WebSocket connection is not open")]
+    SocketNotOpen,
     /// The variables of a GraphQL query are no JSON object.
     #[error("GraphQL variables: {0}")]
     GraphQlVariables(String),
@@ -165,6 +174,9 @@ impl AppError {
             Self::RelativeFile(path) => {
                 UserText::new(keys::FILE_RELATIVE).with("path", path.clone())
             }
+            Self::SocketDigest => UserText::new(keys::SOCKET_DIGEST),
+            Self::SocketMessageKind => UserText::new(keys::SOCKET_MESSAGE_KIND),
+            Self::SocketNotOpen => UserText::new(keys::SOCKET_NOT_OPEN),
             Self::GraphQlVariables(detail) => {
                 UserText::new(keys::GRAPHQL_VARIABLES).with("detail", detail.clone())
             }

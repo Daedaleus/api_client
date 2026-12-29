@@ -24,6 +24,9 @@
     tab: RequestTab;
     onsend: () => void;
     onsave: () => void;
+    /** The URL is a WebSocket (all variables considered). */
+    isSocket?: boolean;
+    ondisconnect?: (() => void) | undefined;
     /** The values `{{variables}}` get (all places, the stronger winning). */
     variables?: ReadonlyMap<string, string>;
     /** The same with where each comes from, for suggestions in the fields. */
@@ -52,6 +55,8 @@
     tab,
     onsend,
     onsave,
+    isSocket = false,
+    ondisconnect,
     variables = new Map(),
     variableInfo = new Map(),
     environment,
@@ -193,6 +198,8 @@
     sending={tab.sending}
     error={tab.error}
     {onsend}
+    socket={isSocket ? (tab.socket?.status ?? 'closed') : null}
+    {ondisconnect}
     ondismisserror={() => (tab.error = null)}
     variables={variableInfo}
   />

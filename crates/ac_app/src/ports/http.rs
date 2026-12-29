@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex};
 use ac_domain::cookie::CookieJar;
 use ac_domain::exchange::{ResolvedRequest, Response};
 
-use crate::ports::SettingsError;
+use crate::ports::{SettingsError, SocketIncoming, SocketOutgoing};
 use crate::settings::{ClientIdentity, NetworkSettings};
 use crate::text::{UserText, keys};
 
@@ -29,6 +29,17 @@ pub trait HttpSender: Send + Sync + 'static {
         cookies: Option<SharedCookieJar>,
     ) -> impl Future<Output = Result<Response, TransportError>> + Send;
 
+    /// Opens a WebSocket connection with the URL (`ws` or `wss`) and headers
+    /// of `request`; method and body do not matter, redirects are not
+    /// followed. Cookies as in [`HttpSender::send`]. `messages` are sent
+    /// from now on, and the connection is closed when their sender is gone.
+    fn connect(
+        &self,
+        request: ResolvedRequest,
+        cookies: Option<SharedCookieJar>,
+        messages: SocketOutgoing,
+    ) -> impl Future<Output = Result<SocketIncoming, TransportError>> + Send;
+
     /// Applies the app's network settings (proxy, extra CA certificates) and
     /// the client certificates (passphrases decrypted) to all later
     /// requests. Nothing changes if they cannot be applied.
@@ -50,6 +61,15 @@ impl<T: HttpSender> HttpSender for Arc<T> {
         cookies: Option<SharedCookieJar>,
     ) -> impl Future<Output = Result<Response, TransportError>> + Send {
         T::send(self, request, cookies)
+    }
+
+    fn connect(
+        &self,
+        request: ResolvedRequest,
+        cookies: Option<SharedCookieJar>,
+        messages: SocketOutgoing,
+    ) -> impl Future<Output = Result<SocketIncoming, TransportError>> + Send {
+        T::connect(self, request, cookies, messages)
     }
 
     fn configure(
@@ -78,6 +98,10 @@ pub enum TransportError {
         /// Why (from the operating system).
         detail: String,
     },
+    /// The server answered a WebSocket request with an HTTP status instead
+    /// of opening the connection.
+    #[error("no WebSocket: the server answered {0}")]
+    NoSocket(u16),
     /// Any other failure while sending or receiving.
     #[error("request failed: {0}")]
     Other(String),
@@ -93,6 +117,9 @@ impl TransportError {
             Self::File { path, detail } => UserText::new(keys::FILE_UNREADABLE)
                 .with("path", path.clone())
                 .with("detail", detail.clone()),
+            Self::NoSocket(status) => {
+                UserText::new(keys::SOCKET_REFUSED).with("status", status.to_string())
+            }
             Self::Other(detail) => UserText::new(keys::REQUEST).with("detail", detail.clone()),
         }
     }

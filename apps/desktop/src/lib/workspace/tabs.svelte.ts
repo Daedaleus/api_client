@@ -6,12 +6,15 @@ import { toUserText } from '../errors';
 import type { AppEvent, CollectionView, OutgoingRequest, RunOutcome, SendContext } from '../types';
 import { RequestTab } from './request-tab.svelte';
 import type { StoredSession } from './session';
+import { SocketsState } from './socket.svelte';
 import { requestIds } from './tree';
 
 export class TabsState {
   tabs = $state<RequestTab[]>([]);
   activeKey = $state<string | null>(null);
 
+  /** WebSocket connections of the tabs. */
+  readonly sockets: SocketsState;
   readonly #api: Api;
   /** Results that arrived before their acknowledgement; never rendered, so not reactive. */
   // eslint-disable-next-line svelte/prefer-svelte-reactivity
@@ -19,6 +22,7 @@ export class TabsState {
 
   constructor(api: Api) {
     this.#api = api;
+    this.sockets = new SocketsState(api);
     this.openScratch();
   }
 
@@ -57,6 +61,7 @@ export class TabsState {
   close(key: string): void {
     const index = this.tabs.findIndex((tab) => tab.key === key);
     if (index < 0) return;
+    void this.sockets.close(this.tabs[index]!);
     this.tabs.splice(index, 1);
     if (this.activeKey === key) {
       this.activeKey = (this.tabs[index] ?? this.tabs[index - 1])?.key ?? null;
@@ -209,8 +214,9 @@ export class TabsState {
     }
   }
 
-  /** Routes a run result to the tab waiting for it (other events are not for tabs). */
+  /** Routes a run result to the tab waiting for it and socket events to their connection. */
   handle(event: AppEvent): void {
+    if ('socketId' in event) this.sockets.handle(event);
     if (event.type !== 'runFinished') return;
     const tab = this.tabs.find((tab) => tab.pendingRun === event.runId);
     if (tab) {

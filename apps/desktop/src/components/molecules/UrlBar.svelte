@@ -6,6 +6,7 @@
   import { METHODS } from '../../lib/http';
   import type { UserText } from '../../lib/types';
   import type { VariableInfo } from '../../lib/variables';
+  import type { SocketStatus } from '../../lib/workspace/socket.svelte';
 
   interface Props {
     method: string;
@@ -13,6 +14,9 @@
     sending: boolean;
     error: UserText | null;
     onsend: () => void;
+    /** The URL is a WebSocket: connect instead of send. */
+    socket?: SocketStatus | null;
+    ondisconnect?: (() => void) | undefined;
     /** Closes the error message. */
     ondismisserror?: (() => void) | undefined;
     /** Variables for suggestions after `{{` and the tooltip. */
@@ -25,6 +29,8 @@
     sending,
     error,
     onsend,
+    socket = null,
+    ondisconnect,
     ondismisserror,
     variables = new Map(),
   }: Props = $props();
@@ -34,15 +40,18 @@
     (METHODS as readonly string[]).includes(method) ? METHODS : [...METHODS, method],
   );
 
+  let action = $derived(socket === null ? i18n.t('request.send') : i18n.t('socket.connect'));
+
   function submit(event: SubmitEvent) {
     event.preventDefault();
-    onsend();
+    // Enter in the URL of an open connection must neither send nor close.
+    if (socket === null || socket === 'closed') onsend();
   }
 </script>
 
 <form class="url-bar" onsubmit={submit}>
   <div class="url-bar__row">
-    <label class="url-bar__method">
+    <label class="url-bar__method" class:url-bar__method--hidden={socket !== null}>
       <span class="url-bar__label">{i18n.t('request.method')}</span>
       <select class="url-bar__select" bind:value={method}>
         {#each methods as option (option)}
@@ -61,17 +70,20 @@
         bind:value={url}
       />
     </label>
-    <Button
-      type="submit"
-      variant="primary"
-      disabled={sending}
-      title={i18n.t('shortcut.hint', {
-        action: i18n.t('request.send'),
-        keys: i18n.t('shortcut.send'),
-      })}
-    >
-      {sending ? i18n.t('request.sending') : i18n.t('request.send')}
-    </Button>
+    {#if socket === 'open' || socket === 'connecting'}
+      <Button onclick={() => ondisconnect?.()}>
+        {socket === 'open' ? i18n.t('socket.disconnect') : i18n.t('socket.cancel')}
+      </Button>
+    {:else}
+      <Button
+        type="submit"
+        variant="primary"
+        disabled={sending}
+        title={i18n.t('shortcut.hint', { action, keys: i18n.t('shortcut.send') })}
+      >
+        {sending ? i18n.t('request.sending') : action}
+      </Button>
+    {/if}
   </div>
   {#if error}
     <Alert text={error} ondismiss={ondismisserror} />
@@ -79,6 +91,10 @@
 </form>
 
 <style>
+  .url-bar__method--hidden {
+    display: none;
+  }
+
   .url-bar {
     display: flex;
     flex-direction: column;

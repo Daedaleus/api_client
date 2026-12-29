@@ -283,7 +283,7 @@ language only determines how they are implemented idiomatically.
     Postman, cURL, code and Playwright.
   - A CLI runner for CI, a collection runner and flows (TypeScript tests over
     several requests).
-  - Next: WebSocket, gRPC.
+  - Next: gRPC.
 - **Architecture:** domain crate (collection, request, environment,
   variable resolution – no I/O), storage crate (file format, migration),
   secrets crate (age encryption, recipients), HTTP crate (sending, behind a

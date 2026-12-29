@@ -304,6 +304,22 @@
     "de": "nur nötig, wenn die Query mehrere enthält",
     "en": "only needed if the query has several"
   },
+  "error.socket_digest": {
+    "de": "Digest-Authentifizierung funktioniert bei WebSocket-Verbindungen nicht.",
+    "en": "Digest authentication does not work for WebSocket connections."
+  },
+  "error.socket_message_kind": {
+    "de": "Als Nachricht lässt sich nur Text senden: Wähle unter „Body“ JSON, Text oder GraphQL.",
+    "en": "Only text can be sent as a message: choose JSON, Text or GraphQL under “Body”."
+  },
+  "error.socket_not_open": {
+    "de": "Die WebSocket-Verbindung ist nicht offen.",
+    "en": "The WebSocket connection is not open."
+  },
+  "error.socket_refused": {
+    "de": "Der Server hat keine WebSocket-Verbindung geöffnet, sondern mit Status {status} geantwortet.",
+    "en": "The server did not open a WebSocket connection but answered with status {status}."
+  },
   "error.graphql_variables": {
     "de": "Die GraphQL-Variablen sind kein gültiges JSON-Objekt: {detail}",
     "en": "The GraphQL variables are not a valid JSON object: {detail}"
@@ -489,6 +505,32 @@
   },
   "request.send": { "de": "Senden", "en": "Send" },
   "request.sending": { "de": "Wird gesendet …", "en": "Sending …" },
+  "socket.title": { "de": "WebSocket", "en": "WebSocket" },
+  "socket.connect": { "de": "Verbinden", "en": "Connect" },
+  "socket.cancel": { "de": "Abbrechen", "en": "Cancel" },
+  "socket.disconnect": { "de": "Trennen", "en": "Disconnect" },
+  "socket.send": { "de": "Nachricht senden", "en": "Send message" },
+  "socket.clear": { "de": "Leeren", "en": "Clear" },
+  "socket.hint": {
+    "de": "Gesendet wird der Inhalt von „Body“.",
+    "en": "The content of “Body” is sent."
+  },
+  "socket.empty": {
+    "de": "Noch keine Nachrichten. Verbinde dich mit dem Server.",
+    "en": "No messages yet. Connect to the server."
+  },
+  "socket.status_connecting": { "de": "Verbindet …", "en": "Connecting …" },
+  "socket.status_open": { "de": "Verbunden", "en": "Connected" },
+  "socket.status_closed": { "de": "Nicht verbunden", "en": "Not connected" },
+  "socket.opened": { "de": "Verbunden", "en": "Connected" },
+  "socket.closed": { "de": "Verbindung geschlossen", "en": "Connection closed" },
+  "socket.closed_with": {
+    "de": "Verbindung geschlossen ({detail})",
+    "en": "Connection closed ({detail})"
+  },
+  "socket.sent": { "de": "Gesendet", "en": "Sent" },
+  "socket.received": { "de": "Empfangen", "en": "Received" },
+  "socket.binary": { "de": "Binäre Nachricht", "en": "Binary message" },
   "response.title": { "de": "Antwort", "en": "Response" },
   "response.empty": {
     "de": "Noch keine Antwort. URL eingeben und senden.",

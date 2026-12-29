@@ -28,6 +28,8 @@ collections, environments and secrets, scripts, import, shortcuts.
   as tables, headers, bodies (JSON, text, form, multipart, GraphQL, file) and auth
   (Basic, Bearer, API key, Digest, AWS Signature v4, OAuth 2 with client
   credentials or browser sign-in).
+- **WebSocket** – connect to `ws://` and `wss://` URLs, send the body as a
+  message and follow both directions in a log.
 - **Variables and environments** – `{{variable}}` in every field, defined on
   the collection, environments, folders, the request or by scripts; a
   preview shows the URL as it will be sent.
@@ -65,7 +67,7 @@ collections, environments and secrets, scripts, import, shortcuts.
 - Keyboard shortcuts, interface in **English and German**, light and dark
   theme.
 
-Later: WebSocket and gRPC
+Later: gRPC
 ([all ideas](https://github.com/Daedaleus/api_client/issues?q=is%3Aopen+label%3Aenhancement)).
 
 ## Privacy and security

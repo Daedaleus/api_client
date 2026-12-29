@@ -15,9 +15,15 @@ use url::Url;
 
 use crate::{USER_AGENT, cookies, identity, root_cause};
 
-/// One client per certificate check and redirect policy, indexed by
-/// [`index`].
-pub(crate) type ClientSet = [reqwest::Client; 4];
+/// The clients that differ only per request.
+#[derive(Debug)]
+struct ClientSet {
+    /// One per certificate check and redirect policy, indexed by [`index`].
+    http: [reqwest::Client; 4],
+    /// For WebSocket connections, without and with certificate check: only
+    /// HTTP/1.1, which can be upgraded, no redirects and no total timeout.
+    socket: [reqwest::Client; 2],
+}
 
 /// Which client of a set fits a request.
 const fn index(verify_tls: bool, follow_redirects: bool) -> usize {
@@ -70,12 +76,19 @@ impl Clients {
         verify_tls: bool,
         follow_redirects: bool,
     ) -> reqwest::Client {
-        let set = self
-            .with_certificate
+        self.set(url).http[index(verify_tls, follow_redirects)].clone()
+    }
+
+    /// The client that opens a WebSocket connection to `url`.
+    pub(crate) fn pick_socket(&self, url: &Url, verify_tls: bool) -> reqwest::Client {
+        self.set(url).socket[usize::from(verify_tls)].clone()
+    }
+
+    fn set(&self, url: &Url) -> &ClientSet {
+        self.with_certificate
             .iter()
             .find(|(host, _)| host.matches(url))
-            .map_or(&self.plain, |(_, set)| set);
-        set[index(verify_tls, follow_redirects)].clone()
+            .map_or(&self.plain, |(_, set)| set)
     }
 }
 
@@ -132,16 +145,15 @@ fn certificates_in(path: &Path) -> Result<Vec<reqwest::Certificate>, SettingsErr
     Ok(certificates)
 }
 
-/// One client per certificate check and redirect policy.
+/// The clients for one client certificate (or none).
 fn build_set(
     timeout: Duration,
     network: &Network,
     identity: Option<&reqwest::Identity>,
 ) -> Result<ClientSet, reqwest::Error> {
-    let build = |verify_tls: bool, follow_redirects: bool| {
+    let builder = |verify_tls: bool, follow_redirects: bool| {
         let mut builder = reqwest::Client::builder()
             .user_agent(USER_AGENT)
-            .timeout(timeout)
             .danger_accept_invalid_certs(!verify_tls)
             .cookie_provider(Arc::new(cookies::JarProvider))
             .redirect(if follow_redirects {
@@ -160,12 +172,21 @@ fn build_set(
         if let Some(identity) = identity {
             builder = builder.identity(identity.clone());
         }
-        builder.build()
+        builder
     };
-    Ok([
-        build(false, false)?,
-        build(false, true)?,
-        build(true, false)?,
-        build(true, true)?,
-    ])
+    let http = |verify_tls, follow_redirects| {
+        builder(verify_tls, follow_redirects)
+            .timeout(timeout)
+            .build()
+    };
+    let socket = |verify_tls| builder(verify_tls, false).http1_only().build();
+    Ok(ClientSet {
+        http: [
+            http(false, false)?,
+            http(false, true)?,
+            http(true, false)?,
+            http(true, true)?,
+        ],
+        socket: [socket(false)?, socket(true)?],
+    })
 }

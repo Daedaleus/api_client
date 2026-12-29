@@ -10,6 +10,7 @@
 //! - [`assist`]: checking and completing scripts ([`ScriptAssist`]).
 //! - [`history`]: keeping the request history ([`HistoryStore`]).
 //! - [`cookies`]: keeping the cookies between two starts ([`CookieStore`]).
+//! - [`socket`]: WebSocket connections, opened by the [`HttpSender`].
 //! - [`settings`]: keeping the app's own settings ([`SettingsStore`]).
 
 pub mod assist;
@@ -21,6 +22,7 @@ pub mod login;
 pub mod script;
 pub mod secrets;
 pub mod settings;
+pub mod socket;
 pub mod store;
 
 pub use assist::{
@@ -39,6 +41,7 @@ pub use script::{
 };
 pub use secrets::{SecretError, SecretValues, SecretVault};
 pub use settings::{DefaultSettings, SettingsError, SettingsStore};
+pub use socket::{SOCKET_BUFFER, SocketEvent, SocketIncoming, SocketOutgoing};
 pub use store::{
     CollectionStore, FlowFile, Location, OpenedCollection, StoreError, StoreErrorKind, TextFile,
 };

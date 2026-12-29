@@ -14,6 +14,7 @@
   import RequestEditor from '../components/organisms/RequestEditor.svelte';
   import ResponseViewer from '../components/organisms/ResponseViewer.svelte';
   import Sidebar from '../components/organisms/Sidebar.svelte';
+  import SocketPanel from '../components/organisms/SocketPanel.svelte';
   import TabBar from '../components/organisms/TabBar.svelte';
   import type { Api } from '../lib/api';
   import { shortcutFor } from '../lib/shortcuts';
@@ -104,6 +105,8 @@
             {tab}
             assist={workspace.scriptAssist}
             onsend={() => workspace.send(tab)}
+            isSocket={workspace.isSocket(tab)}
+            ondisconnect={() => void workspace.tabs.sockets.close(tab)}
             onsave={() => workspace.save(tab)}
             variables={workspace.variablesFor(tab)}
             variableInfo={workspace.variableInfo(tab)}
@@ -128,14 +131,18 @@
               {/if}
             {/snippet}
           </RequestEditor>
-          <ResponseViewer
-            outcome={tab.outcome}
-            sending={tab.sending}
-            onsavebody={tab.outcomeRun === null ? undefined : () => workspace.saveResponse(tab)}
-            onsaveexample={workspace.examples.canSave(tab)
-              ? () => workspace.examples.saveFrom(tab)
-              : undefined}
-          />
+          {#if workspace.isSocket(tab)}
+            <SocketPanel connection={tab.socket} onsend={() => void workspace.send(tab)} />
+          {:else}
+            <ResponseViewer
+              outcome={tab.outcome}
+              sending={tab.sending}
+              onsavebody={tab.outcomeRun === null ? undefined : () => workspace.saveResponse(tab)}
+              onsaveexample={workspace.examples.canSave(tab)
+                ? () => workspace.examples.saveFrom(tab)
+                : undefined}
+            />
+          {/if}
         </div>
       {/if}
     </main>

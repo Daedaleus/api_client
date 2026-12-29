@@ -4,9 +4,9 @@
 
 use serde::Serialize;
 
-use crate::command::{CollectionRunId, RunId};
+use crate::command::{CollectionRunId, RunId, SocketId};
 use crate::text::UserText;
-use crate::view::{FlowResult, RunOutcomeView, RunResult, RunStop};
+use crate::view::{FlowResult, RunOutcomeView, RunResult, RunStop, SocketMessageView};
 
 /// Something happened that a UI may want to show.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -61,6 +61,29 @@ pub enum AppEvent {
         collection_run_id: CollectionRunId,
         /// Why it ended early, if it did.
         stopped: Option<RunStop>,
+    },
+    /// A WebSocket connection is open.
+    SocketOpened {
+        /// The connection from [`crate::CommandAck::SocketOpening`].
+        socket_id: SocketId,
+    },
+    /// The server sent a message.
+    SocketMessage {
+        /// The connection.
+        socket_id: SocketId,
+        /// The message.
+        message: SocketMessageView,
+    },
+    /// A WebSocket connection ended or could not be opened.
+    SocketClosed {
+        /// The connection.
+        socket_id: SocketId,
+        /// The close code, if one was given.
+        code: Option<u16>,
+        /// The reason given; may be empty.
+        reason: String,
+        /// Why it broke or could not be opened; `null` if closed in order.
+        error: Option<UserText>,
     },
     /// The request history changed (an entry was added or it was
     /// cleared).

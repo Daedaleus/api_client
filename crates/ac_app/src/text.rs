@@ -75,6 +75,14 @@ pub mod keys {
     /// A relative file path in a request that belongs to no collection.
     /// Argument: `path`.
     pub const FILE_RELATIVE: &str = "error.file_relative";
+    /// Digest authentication chosen for a WebSocket.
+    pub const SOCKET_DIGEST: &str = "error.socket_digest";
+    /// A message that is no text.
+    pub const SOCKET_MESSAGE_KIND: &str = "error.socket_message_kind";
+    /// A message for a closed connection.
+    pub const SOCKET_NOT_OPEN: &str = "error.socket_not_open";
+    /// The server did not open the WebSocket (`status`).
+    pub const SOCKET_REFUSED: &str = "error.socket_refused";
     /// GraphQL variables that are no JSON object (`detail`).
     pub const GRAPHQL_VARIABLES: &str = "error.graphql_variables";
     /// A pasted text is no usable cURL command. Argument: `detail`.
@@ -201,8 +209,12 @@ pub mod keys {
 
     /// All keys with the names of their placeholders, checked against the
     /// translation file by a test.
-    pub const ALL: [(&str, &[&str]); 74] = [
+    pub const ALL: [(&str, &[&str]); 78] = [
         (URL_EMPTY, &[]),
+        (SOCKET_DIGEST, &[]),
+        (SOCKET_MESSAGE_KIND, &[]),
+        (SOCKET_NOT_OPEN, &[]),
+        (SOCKET_REFUSED, &["status"]),
         (GRAPHQL_VARIABLES, &["detail"]),
         (URL_INVALID, &["reason"]),
         (URL_SCHEME, &["scheme"]),

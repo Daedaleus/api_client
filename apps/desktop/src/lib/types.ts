@@ -30,6 +30,7 @@ import type {
   TreeItemView_Serialize,
   UserText,
   VariableDraft_Serialize,
+  SocketMessageView,
 } from './bindings';
 
 export type {
@@ -97,6 +98,9 @@ export type FlowTimelineEntry = FlowTimelineEntry_Serialize;
 export type FlowRequestResult = FlowRequestResult_Serialize;
 /** How a run of a collection or folder should go. */
 export type CollectionRunSettings = CollectionRunSettings_Deserialize;
+
+/** A message of a WebSocket connection. */
+export type SocketMessage = SocketMessageView;
 
 /** The collection in a `collectionChanged` acknowledgement. */
 export type ChangedCollection = { collection: CollectionView; createdId: string | null };

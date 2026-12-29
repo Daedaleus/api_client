@@ -30,6 +30,20 @@ developer tools. A line starting with `//` is switched off; `name=value`
 works too. *Edit as table* switches back. The same is offered for query
 parameters and form fields.
 
+## WebSocket
+
+With a `ws://` or `wss://` URL (also from a variable) *Send* becomes
+*Connect*. Headers, authentication, cookies, certificates and proxy work as
+for other requests; Digest authentication does not. *Send message* (or
+`Ctrl+Enter`) sends what is under *Body* – JSON, text or GraphQL with
+`{{variables}}` – as a text message. The log below shows the messages of
+both directions with time and size, of binary ones only the size; it keeps
+the last 1000 entries and is not saved.
+
+A WebSocket request is saved like any other; its body is the message.
+Scripts do not run, connections are not in the history, and collection runs
+and flows cannot use them. Closing the tab closes the connection.
+
 ## Body
 
 | Type | What is sent |

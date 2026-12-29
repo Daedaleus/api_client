@@ -25,10 +25,28 @@ use crate::signing::aws::AwsCredentials;
 /// Scheme assumed when the user enters a URL without one, as other API
 /// clients do.
 const DEFAULT_SCHEME: &str = "http://";
-const SUPPORTED_SCHEMES: [&str; 2] = ["http", "https"];
+
+/// What a request is for; decides which schemes its URL may have.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Purpose {
+    /// Sent over HTTP.
+    Http,
+    /// Opens a WebSocket connection.
+    Socket,
+}
+
+impl Purpose {
+    const fn schemes(self) -> [&'static str; 2] {
+        match self {
+            Self::Http => ["http", "https"],
+            Self::Socket => ["ws", "wss"],
+        }
+    }
+}
 
 /// A request as the user entered it, with the authentication that applies.
 pub(crate) struct Entered<'a> {
+    pub purpose: Purpose,
     pub method: &'a str,
     pub url: &'a str,
     /// Values of the path variables (`:name`) in `url`.
@@ -84,7 +102,7 @@ pub(crate) fn resolve_request(
             .map(|param| fill(&param.value))
             .transpose()
     })?;
-    let mut url = resolve_url(&fill(&with_path)?)?;
+    let mut url = resolve_url_for(&fill(&with_path)?, entered.purpose)?;
     let headers: Vec<HeaderEntry> = entered
         .headers
         .iter()
@@ -135,6 +153,10 @@ pub(crate) fn resolve_request(
 }
 
 pub(crate) fn resolve_url(url: &str) -> Result<Url, AppError> {
+    resolve_url_for(url, Purpose::Http)
+}
+
+fn resolve_url_for(url: &str, purpose: Purpose) -> Result<Url, AppError> {
     let url = url.trim();
     if url.is_empty() {
         return Err(AppError::EmptyUrl);
@@ -145,7 +167,7 @@ pub(crate) fn resolve_url(url: &str) -> Result<Url, AppError> {
         format!("{DEFAULT_SCHEME}{url}")
     };
     let url = Url::parse(&with_scheme).map_err(|error| AppError::InvalidUrl(error.to_string()))?;
-    if !SUPPORTED_SCHEMES.contains(&url.scheme()) {
+    if !purpose.schemes().contains(&url.scheme()) {
         return Err(AppError::UnsupportedScheme(url.scheme().to_owned()));
     }
     Ok(url)

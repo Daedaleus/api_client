@@ -239,6 +239,35 @@ describe('WorkspacePage', () => {
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
   });
 
+  it('connects to a WebSocket and shows its messages', async () => {
+    const { api } = await setup();
+    const url = screen.getByRole('textbox', { name: 'URL' });
+    await fireEvent.input(url, { target: { value: 'ws://localhost/chat' } });
+    expect(screen.getByText(/No messages yet/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Send message' })).toBeDisabled();
+
+    api.answers.push({ type: 'socketOpening', socketId: 3 });
+    await userEvent.click(screen.getByRole('button', { name: 'Connect' }));
+    api.handler?.({ type: 'socketOpened', socketId: 3 });
+    const received = { sent: false, text: 'hello', binary: false, truncated: true, sizeBytes: 9 };
+    api.handler?.({ type: 'socketMessage', socketId: 3, message: received });
+    const binary = { ...received, text: '', binary: true };
+    api.handler?.({ type: 'socketMessage', socketId: 3, message: binary });
+    expect(await screen.findByText('hello …')).toBeInTheDocument();
+    expect(screen.getByText('Binary message')).toBeInTheDocument();
+
+    api.answers.push({ type: 'socketMessageSent', message: { ...received, sent: true } });
+    await userEvent.click(screen.getByRole('button', { name: 'Send message' }));
+    expect(await screen.findByRole('img', { name: 'Sent' })).toBeInTheDocument();
+    expect(api.commands.at(-1)).toMatchObject({ type: 'sendSocketMessage', socketId: 3 });
+
+    api.answers.push({ type: 'socketClosing' });
+    await userEvent.click(screen.getByRole('button', { name: 'Disconnect' }));
+    expect(screen.getByRole('button', { name: 'Connect' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Clear' }));
+    expect(screen.getByText(/No messages yet/)).toBeInTheDocument();
+  });
+
   it('shows load problems and errors of the collection', async () => {
     const api = new FakeApi();
     api.answers.push(

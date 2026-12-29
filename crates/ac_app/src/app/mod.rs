@@ -17,6 +17,7 @@
 //! - `arrange`: duplicating and moving requests and folders.
 //! - `assist`: checking and completing scripts in the editor.
 //! - `history`: recording sent requests; listing, opening, clearing them.
+//! - `sockets`: WebSocket connections and their messages.
 //! - `settings`: the app's own settings (network), applied to the sender.
 
 mod arrange;
@@ -40,6 +41,7 @@ mod runs;
 mod script_runs;
 mod secrets;
 mod settings;
+mod sockets;
 
 use defaults::DefaultsDraft;
 pub use flows::FlowPlan;
@@ -64,7 +66,9 @@ use crate::text::UserText;
 use script_runs::RuntimeVariables;
 
 /// Events kept for slow subscribers before they start missing some.
-const EVENT_CAPACITY: usize = 64;
+///
+/// WebSocket servers may send many messages at once.
+const EVENT_CAPACITY: usize = 1024;
 
 /// The adapters the application works with.
 pub struct Ports<H, S, V, B, R, A, Y, Z> {
@@ -129,6 +133,8 @@ struct Inner<H, S, V, B, R, A, Y, Z> {
     open: Mutex<Vec<(ItemId, PathBuf)>>,
     /// Cancel flags of the collection runs on their way.
     collection_runs: Mutex<HashMap<crate::command::CollectionRunId, Arc<AtomicBool>>>,
+    /// Open WebSocket connections.
+    sockets: Mutex<sockets::Sockets>,
     /// Open collections that are not saved yet (in a temporary folder).
     temporary: Mutex<HashSet<ItemId>>,
     /// Why the saved settings could not be applied at start, if so.
@@ -178,6 +184,7 @@ impl<
                 cookie_jars: Mutex::default(),
                 responses: Mutex::default(),
                 collection_runs: Mutex::default(),
+                sockets: Mutex::default(),
                 open: Mutex::new(Vec::new()),
                 temporary: Mutex::default(),
                 settings_problem: Mutex::default(),
@@ -339,6 +346,11 @@ impl<
             Command::CancelCollectionRun { collection_run_id } => {
                 Ok(self.cancel_collection_run(collection_run_id))
             }
+            Command::OpenSocket { request } => self.open_socket(&request),
+            Command::SendSocketMessage { socket_id, request } => {
+                self.send_socket_message(socket_id, &request)
+            }
+            Command::CloseSocket { socket_id } => Ok(self.close_socket(socket_id)),
             Command::ClearHistory => self.clear_history(),
             Command::SaveSettings { settings } => self.save_settings(&settings),
             tree_command => unreachable!("handled by execute: {tree_command:?}"),
