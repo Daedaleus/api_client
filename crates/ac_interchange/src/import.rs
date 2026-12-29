@@ -6,6 +6,7 @@ use ac_domain::environment::Environment;
 use serde_json::Value;
 use url::Url;
 
+use crate::insomnia::v5::Format5;
 use crate::{har, insomnia, openapi, postman};
 
 /// A converted collection.
@@ -104,9 +105,9 @@ pub enum ImportError {
     /// Swagger 2.0, the predecessor of `OpenAPI` 3.
     #[error("Swagger 2.0 is not supported; convert it to OpenAPI 3 first")]
     Swagger2,
-    /// Insomnia's export format 5 (YAML, Insomnia 11 and later).
-    #[error("Insomnia export format 5 is not supported yet; export as Insomnia v4 (JSON)")]
-    InsomniaV5,
+    /// An Insomnia file (format 5) without requests, e.g. `environment`.
+    #[error("this Insomnia file holds no requests ({0}); export a collection instead")]
+    InsomniaKind(String),
 }
 
 /// Converts a Postman collection, an Insomnia export, a HAR file or an
@@ -129,22 +130,17 @@ pub fn import_collection_from(text: &str, origin: Option<&Url>) -> Result<Import
     if document.get("swagger").is_some() {
         return Err(ImportError::Swagger2);
     }
-    if document
-        .get("type")
-        .and_then(Value::as_str)
-        .is_some_and(|kind| kind.starts_with(INSOMNIA_V5))
-    {
-        return Err(ImportError::InsomniaV5);
-    }
+    let document = match insomnia::v5::read(&document) {
+        Some(Format5::Requests(export)) => export,
+        Some(Format5::Other(kind)) => return Err(ImportError::InsomniaKind(kind)),
+        None => document,
+    };
     openapi::from_value(&document, origin)
         .or_else(|| insomnia::from_value(&document))
         .or_else(|| har::from_value(&document))
         .or_else(|| postman::from_value(&document))
         .ok_or(ImportError::Unknown)
 }
-
-/// Start of the `type` of Insomnia's export format 5.
-const INSOMNIA_V5: &str = "collection.insomnia.rest/5";
 
 /// Text of a string value; numbers and booleans as written.
 pub(crate) fn text_of(value: Option<&Value>) -> Option<String> {

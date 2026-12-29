@@ -1,4 +1,5 @@
-//! Insomnia exports (format 4, JSON or YAML) as collections.
+//! Insomnia exports (format 4, JSON or YAML; format 5, YAML, see [`v5`]) as
+//! collections.
 //!
 //! The export is a flat list of resources linked by `parentId`: the first
 //! workspace becomes the collection, its request groups folders (with their
@@ -10,7 +11,9 @@
 //! API knows `insomnia` (the same object as Postman's `pm`).
 
 mod request;
+pub(crate) mod v5;
 
+use ac_domain::auth::Auth;
 use ac_domain::collection::{Collection, Folder, Item, ItemId};
 use ac_domain::environment::{Environment, Variable};
 use ac_domain::script::Scripts;
@@ -32,6 +35,7 @@ mod kind {
     pub const ENVIRONMENT: &str = "environment";
     pub const GRPC: &str = "grpc_request";
     pub const WEBSOCKET: &str = "websocket_request";
+    pub const SOCKET_IO: &str = "socketio_request";
 }
 
 /// Converts an Insomnia export; `None` if `root` is none.
@@ -46,6 +50,10 @@ pub(crate) fn from_value(root: &Value) -> Option<Imported> {
         .unwrap_or_else(|| UNNAMED.to_owned());
     let root_id = workspace.and_then(|workspace| text_of(workspace.get("_id")));
     let mut skipped = Vec::new();
+    let auth = workspace.map_or(Auth::Inherit, |workspace| {
+        report_headers(workspace, &name, &mut skipped);
+        request::auth(workspace.get("authentication"), &name, &mut skipped)
+    });
     let items = match &root_id {
         Some(id) => resources.items_in(id, &mut skipped),
         None => resources.orphans(&mut skipped),
@@ -71,10 +79,10 @@ pub(crate) fn from_value(root: &Value) -> Option<Imported> {
         id: ItemId::new(),
         items,
         variables: base.map_or_default(|base| variables(base.get("data"))),
-        auth: ac_domain::auth::Auth::Inherit,
+        auth,
         certificate_check: CertificateCheck::Inherit,
         transport: TransportSettings::default(),
-        scripts: Scripts::default(),
+        scripts: workspace.map_or_else(Scripts::default, request::scripts),
         name,
         docs: workspace.map_or_default(request::docs),
     };
@@ -138,6 +146,7 @@ impl<'a> Resources<'a> {
         match kind_of(resource) {
             kind::GROUP => {
                 let id = text_of(resource.get("_id")).unwrap_or_default();
+                report_headers(resource, &name, skipped);
                 Some(Item::Folder(Folder {
                     id: ItemId::new(),
                     items: self.items_in(&id, skipped),
@@ -151,22 +160,31 @@ impl<'a> Resources<'a> {
                 }))
             }
             kind::REQUEST => Some(Item::Request(request::request_of(resource, skipped))),
-            other @ (kind::GRPC | kind::WEBSOCKET) => {
+            other => {
+                let what = match other {
+                    kind::GRPC => "gRPC",
+                    kind::WEBSOCKET => "WebSocket",
+                    kind::SOCKET_IO => "Socket.IO",
+                    _ => return None,
+                };
                 skipped.push(Skipped {
                     item: name,
-                    what: SkippedKind::RequestKind(
-                        if other == kind::GRPC {
-                            "gRPC"
-                        } else {
-                            "WebSocket"
-                        }
-                        .to_owned(),
-                    ),
+                    what: SkippedKind::RequestKind(what.to_owned()),
                 });
                 None
             }
-            _ => None,
         }
+    }
+}
+
+/// Only requests have headers here; those of a folder or the workspace are
+/// reported.
+fn report_headers(resource: &Value, name: &str, skipped: &mut Vec<Skipped>) {
+    if request::rows(resource.get("headers")).any(|row| !request::disabled(row)) {
+        skipped.push(Skipped {
+            item: name.to_owned(),
+            what: SkippedKind::Headers,
+        });
     }
 }
 
