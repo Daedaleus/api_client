@@ -116,3 +116,49 @@ fn an_own_content_type_wins_and_no_body_adds_nothing() {
     assert_eq!(headers.len(), 1);
     assert_eq!(resolve(&Body::None, None).unwrap(), (None, Vec::new()));
 }
+
+fn graphql(query: &str, variables: &str, operation: &str) -> Body {
+    Body::GraphQl(GraphQl {
+        query: query.into(),
+        variables: variables.into(),
+        operation: operation.into(),
+    })
+}
+
+#[test]
+fn graphql_is_sent_as_json_with_variables() {
+    let body = graphql(
+        "query Tea($q: String) {\n  find(q: $q)\n}",
+        " {\"q\": \"{{q}}\", \"id\": 12345678901234567890123} ",
+        " Tea ",
+    );
+    let (body, headers) = resolve(&body, None).unwrap();
+    assert_eq!(
+        body,
+        Some(RequestBody::Bytes(
+            concat!(
+                r#"{"query":"query Tea($q: String) {\n  find(q: $q)\n}","operationName":"Tea","#,
+                r#""variables":{"q": "tea & pot", "id": 12345678901234567890123}}"#
+            )
+            .into()
+        ))
+    );
+    assert_eq!(
+        headers,
+        [Header::new(header::CONTENT_TYPE, media_type::JSON)]
+    );
+    let (body, _) = resolve(&graphql("{ a }", " ", ""), None).unwrap();
+    assert_eq!(
+        body,
+        Some(RequestBody::Bytes(br#"{"query":"{ a }"}"#.to_vec()))
+    );
+}
+
+#[test]
+fn graphql_variables_must_be_a_json_object() {
+    for variables in ["[1]", "{oops", "\"x\""] {
+        let error = resolve(&graphql("{ a }", variables, ""), None).unwrap_err();
+        assert!(matches!(error, AppError::GraphQlVariables(_)));
+        assert_eq!(error.user_text().key, keys::GRAPHQL_VARIABLES);
+    }
+}

@@ -54,6 +54,8 @@ pub mod body_type {
     pub const MULTIPART: &str = "multipart";
     /// The contents of a file.
     pub const BINARY: &str = "binary";
+    /// A GraphQL query.
+    pub const GRAPHQL: &str = "graphql";
 }
 
 /// Whether a directory entry is part of the request tree at all: hidden

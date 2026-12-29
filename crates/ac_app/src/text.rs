@@ -75,6 +75,8 @@ pub mod keys {
     /// A relative file path in a request that belongs to no collection.
     /// Argument: `path`.
     pub const FILE_RELATIVE: &str = "error.file_relative";
+    /// GraphQL variables that are no JSON object (`detail`).
+    pub const GRAPHQL_VARIABLES: &str = "error.graphql_variables";
     /// A pasted text is no usable cURL command. Argument: `detail`.
     pub const CURL_INVALID: &str = "error.curl_invalid";
     /// A file cannot be imported. Argument: `detail`.
@@ -199,8 +201,9 @@ pub mod keys {
 
     /// All keys with the names of their placeholders, checked against the
     /// translation file by a test.
-    pub const ALL: [(&str, &[&str]); 73] = [
+    pub const ALL: [(&str, &[&str]); 74] = [
         (URL_EMPTY, &[]),
+        (GRAPHQL_VARIABLES, &["detail"]),
         (URL_INVALID, &["reason"]),
         (URL_SCHEME, &["scheme"]),
         (METHOD_INVALID, &["method"]),

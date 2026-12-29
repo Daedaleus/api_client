@@ -292,6 +292,22 @@
   },
   "editor.body_form": { "de": "Formular", "en": "Form" },
   "editor.body_multipart": { "de": "Multipart", "en": "Multipart" },
+  "editor.body_graphql": { "de": "GraphQL", "en": "GraphQL" },
+  "graphql.note": {
+    "de": "Wird als JSON gesendet; GraphQL-Server erwarten meist die Methode POST.",
+    "en": "Sent as JSON; GraphQL servers usually expect the method POST."
+  },
+  "graphql.query": { "de": "Query", "en": "Query" },
+  "graphql.variables": { "de": "Variablen (JSON)", "en": "Variables (JSON)" },
+  "graphql.operation": { "de": "Operation", "en": "Operation" },
+  "graphql.operation_placeholder": {
+    "de": "nur nötig, wenn die Query mehrere enthält",
+    "en": "only needed if the query has several"
+  },
+  "error.graphql_variables": {
+    "de": "Die GraphQL-Variablen sind kein gültiges JSON-Objekt: {detail}",
+    "en": "The GraphQL variables are not a valid JSON object: {detail}"
+  },
   "editor.body_binary": { "de": "Datei", "en": "File" },
   "editor.body_file": { "de": "Pfad", "en": "Path" },
   "editor.field_enabled": { "de": "Mitsenden", "en": "Send" },

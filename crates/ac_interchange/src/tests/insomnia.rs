@@ -1,5 +1,7 @@
 use ac_domain::auth::{Auth, KeyPlacement, OAuth2};
-use ac_domain::collection::{Body, Folder, FormField, HeaderEntry, Item, MultipartField, Request};
+use ac_domain::collection::{
+    Body, Folder, FormField, GraphQl, HeaderEntry, Item, MultipartField, Request,
+};
 use ac_domain::params::QueryParam;
 use ac_domain::protocol::HttpMethod;
 use ac_domain::transport::{Cookies, Redirects};
@@ -204,7 +206,14 @@ fn bodies_and_auth_types_are_converted() {
     let raw = request(items, "Raw file");
     assert_eq!(raw.body, Body::Binary("data.bin".into()));
     assert_eq!(raw.auth, Auth::Inherit);
-    assert_eq!(request(items, "Graph").body, Body::None);
+    assert_eq!(
+        request(items, "Graph").body,
+        Body::GraphQl(GraphQl {
+            query: "{ a(id: \"{{id}}\") }".into(),
+            variables: "{}".into(),
+            operation: String::new(),
+        })
+    );
 }
 
 #[test]
@@ -222,7 +231,6 @@ fn what_has_no_counterpart_is_reported() {
                 SkippedKind::TemplateTag("response".into())
             ),
             ("Raw file".to_owned(), SkippedKind::Auth("ntlm".into())),
-            ("Graph".to_owned(), SkippedKind::Body("graphql".into())),
             ("Stream".to_owned(), SkippedKind::RequestKind("gRPC".into())),
         ]
     );

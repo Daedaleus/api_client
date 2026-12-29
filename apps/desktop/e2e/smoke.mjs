@@ -941,7 +941,7 @@ const importAck = await evaluate(`window.__TAURI_INTERNALS__.invoke('execute', {
 check(
   importAck?.type === 'collectionImported' &&
     importAck.collection.name === 'Shop API' &&
-    importAck.skipped.length === 2,
+    importAck.skipped.length === 1,
   'Postman export imported, left-out parts reported',
 );
 const importedSettings = readFileSync(path.join(importedDir, 'collection.toml'), 'utf8');
@@ -1662,5 +1662,36 @@ check(
   'cookie kept encrypted for the next start',
 );
 await evaluate(`document.querySelector('.cookies-dialog__actions .button--primary').click()`);
+
+// --- 30. GraphQL ----------------------------------------------------------------
+
+// Query and variables arrive as the JSON object a GraphQL server expects.
+await chooseFromMenu('.sidebar__toolbar .menu-button', 'new-request');
+await waitFor(`document.querySelector('.url-bar__input')?.value === ''`, 'new tab');
+await evaluate(`document.querySelectorAll('.request-editor__section')[2].click()`);
+await waitFor(`!!document.querySelector('input[name=body-kind][value=graphql]')`, 'body section');
+await evaluate(`document.querySelector('input[name=body-kind][value=graphql]').click()`);
+await waitFor(
+  `document.querySelectorAll('.graphql-editor .cm-content').length === 2`,
+  'GraphQL editor',
+);
+const graphqlTexts = ['query Tea($id: ID!) { tea(id: $id) { name } }', '{"id": 7}'];
+for (const [index, content] of graphqlTexts.entries()) {
+  await evaluate(`(() => {
+    document.querySelectorAll('.graphql-editor .cm-content')[${index}].focus();
+    document.execCommand('selectAll');
+    document.execCommand('insertText', false, ${JSON.stringify(content)});
+  })()`);
+}
+await send(`${echoUrl}?graphql=1`);
+const graphqlShown = await echoWith('graphql=1', 'echo of the GraphQL request');
+// The code viewer's line numbers come first.
+const graphqlEcho = JSON.parse(graphqlShown.slice(graphqlShown.indexOf('{')));
+check(graphqlEcho.contentType === 'application/json', 'GraphQL sent as JSON');
+const graphqlSent = JSON.parse(graphqlEcho.body);
+check(
+  graphqlSent.query === graphqlTexts[0] && graphqlSent.variables.id === 7,
+  'GraphQL query and variables received',
+);
 
 finish(null);

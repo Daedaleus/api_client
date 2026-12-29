@@ -104,9 +104,14 @@ async fn postman_exports_become_new_open_collections() {
     assert_eq!(collection.name, "Shop API");
     assert_eq!(collection.items.len(), 4);
     let keys: Vec<_> = skipped.iter().map(|text| text.key).collect();
-    assert_eq!(keys, [keys::IMPORT_SKIPPED_BODY, keys::IMPORT_SKIPPED_AUTH]);
-    assert_eq!(skipped[1].args["kind"], "oauth2");
+    assert_eq!(keys, [keys::IMPORT_SKIPPED_AUTH]);
+    assert_eq!(skipped[0].args["kind"], "oauth2");
     assert_eq!(skipped[0].args["item"], "GraphQL");
+    let body = skipped_text(&Skipped {
+        item: "Login".into(),
+        what: SkippedKind::Body("stream".into()),
+    });
+    assert_eq!(body.key, keys::IMPORT_SKIPPED_BODY);
     let assertion = skipped_text(&Skipped {
         item: "Login".into(),
         what: SkippedKind::Assertion("res.status: between 1 2".into()),

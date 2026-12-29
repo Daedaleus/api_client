@@ -1,6 +1,7 @@
 use ac_domain::auth::{Auth, KeyPlacement, OAuth2};
 use ac_domain::collection::{
-    Body, Collection, Folder, FormField, HeaderEntry, Item, ItemId, MultipartField, Request,
+    Body, Collection, Folder, FormField, GraphQl, HeaderEntry, Item, ItemId, MultipartField,
+    Request,
 };
 use ac_domain::environment::{Environment, Variable};
 use ac_domain::params::PathParam;
@@ -100,6 +101,12 @@ fn sample() -> Collection {
     }]);
     let mut file = Request::new("File");
     file.body = Body::Binary("data.bin".into());
+    let mut graphql = Request::new("Graph");
+    graphql.body = Body::GraphQl(GraphQl {
+        query: "{ tea }".into(),
+        variables: "{}".into(),
+        operation: "Tea".into(),
+    });
     file.auth = Auth::Basic {
         username: "ada".into(),
         password: "{{password}}".into(),
@@ -129,6 +136,7 @@ fn sample() -> Collection {
             Item::Request(form),
             Item::Request(file),
             Item::Request(text),
+            Item::Request(graphql),
         ],
     );
     collection.variables = vec![
@@ -272,6 +280,9 @@ fn requests_carry_method_url_params_headers_bodies_and_settings() {
         "body: { kind: 'multipart', fields: [[\"title\", \"Me\", false], [\"image\", \"img/me.png\", true]] }"
     ));
     assert!(spec.contains("body: { kind: 'file', path: \"data.bin\" }"));
+    assert!(spec.contains(
+        "body: { kind: 'graphql', query: \"{ tea }\", variables: \"{}\", operation: \"Tea\" }"
+    ));
     // Login stops at redirects with 5 s; inside "Users" certificates are not checked.
     assert!(spec.contains(
         "followRedirects: false,\n      ignoreHTTPSErrors: true,\n      timeoutMs: 5000"
@@ -287,11 +298,11 @@ fn requests_carry_method_url_params_headers_bodies_and_settings() {
 fn auth_is_inherited_and_unsupported_kinds_are_reported() {
     let exported = to_playwright(&sample(), None, &[]);
     let spec = &exported.spec;
-    // Login and Form inherit the collection's bearer token.
+    // Login, Form and Graph inherit the collection's bearer token.
     assert_eq!(
         spec.matches("auth: { kind: 'bearer', token: \"{{token}}\" }")
             .count(),
-        2
+        3
     );
     assert!(spec.contains(
         "auth: { kind: 'apiKey', name: \"X-Key\", value: \"{{apiKey}}\", inQuery: true }"

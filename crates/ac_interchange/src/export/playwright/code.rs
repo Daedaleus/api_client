@@ -270,6 +270,12 @@ pub(super) fn body(body: &Body) -> String {
                 .collect();
             format!("{{ kind: 'multipart', fields: [{}] }}", items.join(", "))
         }
+        Body::GraphQl(graphql) => format!(
+            "{{ kind: 'graphql', query: {}, variables: {}, operation: {} }}",
+            literal(&graphql.query),
+            literal(&graphql.variables),
+            literal(&graphql.operation)
+        ),
         Body::Binary(path) => format!("{{ kind: 'file', path: {} }}", literal(path)),
     }
 }

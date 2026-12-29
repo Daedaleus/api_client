@@ -25,7 +25,7 @@ collections, environments and secrets, scripts, import, shortcuts.
   in a folder, made to be versioned in git next to your code
   ([format](docs/format/v1.md)).
 - **Requests** – any method, query parameters and path variables (`/users/:id`)
-  as tables, headers, bodies (JSON, text, form, multipart, file) and auth
+  as tables, headers, bodies (JSON, text, form, multipart, GraphQL, file) and auth
   (Basic, Bearer, API key, Digest, AWS Signature v4, OAuth 2 with client
   credentials or browser sign-in).
 - **Variables and environments** – `{{variable}}` in every field, defined on
@@ -65,7 +65,7 @@ collections, environments and secrets, scripts, import, shortcuts.
 - Keyboard shortcuts, interface in **English and German**, light and dark
   theme.
 
-Later: GraphQL, WebSocket and gRPC
+Later: WebSocket and gRPC
 ([all ideas](https://github.com/Daedaleus/api_client/issues?q=is%3Aopen+label%3Aenhancement)).
 
 ## Privacy and security

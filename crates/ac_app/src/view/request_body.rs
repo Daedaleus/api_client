@@ -1,6 +1,6 @@
 //! The body of a saved request as the editor shows and returns it.
 
-use ac_domain::collection::{Body, FormField, MultipartField};
+use ac_domain::collection::{Body, FormField, GraphQl, MultipartField};
 use serde::{Deserialize, Serialize};
 
 /// The body of a [`super::RequestDraft`].
@@ -39,6 +39,16 @@ pub enum BodyDraft {
     Binary {
         /// Path of the file; relative = to the collection folder.
         file: String,
+    },
+    /// A GraphQL query.
+    #[serde(rename = "graphql")]
+    GraphQl {
+        /// The document.
+        query: String,
+        /// The variables as the text of a JSON object; may be empty.
+        variables: String,
+        /// The operation to run; may be empty.
+        operation: String,
     },
 }
 
@@ -103,6 +113,11 @@ impl BodyDraft {
                     .collect(),
             },
             Body::Binary(file) => Self::Binary { file: file.clone() },
+            Body::GraphQl(graphql) => Self::GraphQl {
+                query: graphql.query.clone(),
+                variables: graphql.variables.clone(),
+                operation: graphql.operation.clone(),
+            },
         }
     }
 
@@ -135,6 +150,15 @@ impl BodyDraft {
                     .collect(),
             ),
             Self::Binary { file } => Body::Binary(file.clone()),
+            Self::GraphQl {
+                query,
+                variables,
+                operation,
+            } => Body::GraphQl(GraphQl {
+                query: query.clone(),
+                variables: variables.clone(),
+                operation: operation.clone(),
+            }),
         }
     }
 }

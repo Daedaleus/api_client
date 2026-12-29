@@ -9,11 +9,13 @@ export const BODY_KINDS: readonly BodyKind[] = [
   'text',
   'form',
   'multipart',
+  'graphql',
   'binary',
 ];
 
-/** The text of a JSON or text body (empty for every other kind). */
+/** The text of a JSON or text body or a GraphQL query (else empty). */
 export function bodyContent(body: BodyDraft): string {
+  if (body.kind === 'graphql') return body.query;
   return body.kind === 'json' || body.kind === 'text' ? body.content : '';
 }
 
@@ -29,8 +31,8 @@ function textFields(body: BodyDraft): FormFieldDraft[] {
 }
 
 /**
- * A body of `kind`, keeping what fits: the text between JSON and text, the
- * fields between form and multipart.
+ * A body of `kind`, keeping what fits: the text between JSON, text and
+ * GraphQL, the fields between form and multipart.
  */
 export function withKind(body: BodyDraft, kind: BodyKind): BodyDraft {
   switch (kind) {
@@ -48,6 +50,10 @@ export function withKind(body: BodyDraft, kind: BodyKind): BodyDraft {
           : textFields(body).map((field) => ({ ...field, file: false }));
       return { kind, fields };
     }
+    case 'graphql':
+      return body.kind === 'graphql'
+        ? body
+        : { kind, query: bodyContent(body), variables: '', operation: '' };
     case 'binary':
       return { kind, file: body.kind === 'binary' ? body.file : '' };
   }

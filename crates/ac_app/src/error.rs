@@ -54,6 +54,9 @@ pub enum AppError {
     /// (relative paths are relative to the collection folder).
     #[error("relative file path {0:?} without a collection")]
     RelativeFile(String),
+    /// The variables of a GraphQL query are no JSON object.
+    #[error("GraphQL variables: {0}")]
+    GraphQlVariables(String),
     /// A pasted text is no usable cURL command.
     #[error(transparent)]
     Curl(#[from] ac_interchange::curl::CurlError),
@@ -161,6 +164,9 @@ impl AppError {
             }
             Self::RelativeFile(path) => {
                 UserText::new(keys::FILE_RELATIVE).with("path", path.clone())
+            }
+            Self::GraphQlVariables(detail) => {
+                UserText::new(keys::GRAPHQL_VARIABLES).with("detail", detail.clone())
             }
             Self::Curl(error) => {
                 UserText::new(keys::CURL_INVALID).with("detail", error.to_string())

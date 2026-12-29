@@ -4,7 +4,7 @@
 
 use std::path::{Path, PathBuf};
 
-use ac_domain::collection::Body;
+use ac_domain::collection::{Body, GraphQl};
 use ac_domain::environment::UnresolvedVariable;
 use ac_domain::exchange::{Header, Part, PartContent, RequestBody};
 use ac_domain::protocol::{header, media_type};
@@ -66,6 +66,10 @@ pub(crate) fn resolve_body(
             RequestBody::File(path_of(path)?),
             Some(media_type::OCTET_STREAM),
         ),
+        Body::GraphQl(graphql) => (
+            RequestBody::Bytes(graphql_json(graphql, fill)?.into_bytes()),
+            Some(media_type::JSON),
+        ),
     };
     if let Some(content_type) = content_type {
         let has_type = headers
@@ -76,6 +80,30 @@ pub(crate) fn resolve_body(
         }
     }
     Ok(Some(body))
+}
+
+/// The JSON that GraphQL servers expect. The variables stay the text the
+/// user wrote, so large numbers do not lose digits.
+fn graphql_json(
+    graphql: &GraphQl,
+    fill: &impl Fn(&str) -> Result<String, UnresolvedVariable>,
+) -> Result<String, AppError> {
+    let string = |text: String| serde_json::Value::from(text).to_string();
+    let mut json = format!("{{\"query\":{}", string(fill(&graphql.query)?));
+    let operation = fill(&graphql.operation)?;
+    if !operation.trim().is_empty() {
+        json.push_str(",\"operationName\":");
+        json.push_str(&string(operation.trim().to_owned()));
+    }
+    let variables = fill(&graphql.variables)?;
+    if !variables.trim().is_empty() {
+        serde_json::from_str::<serde_json::Map<String, serde_json::Value>>(&variables)
+            .map_err(|error| AppError::GraphQlVariables(error.to_string()))?;
+        json.push_str(",\"variables\":");
+        json.push_str(variables.trim());
+    }
+    json.push('}');
+    Ok(json)
 }
 
 /// An absolute path for `text`: relative ones start at `base`.

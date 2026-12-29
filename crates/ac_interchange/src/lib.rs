@@ -21,6 +21,7 @@ pub mod bruno;
 pub mod curl;
 pub mod data_file;
 pub mod export;
+mod graphql;
 mod har;
 pub mod import;
 mod insomnia;

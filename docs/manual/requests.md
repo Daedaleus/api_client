@@ -39,6 +39,7 @@ parameters and form fields.
 | Text | The text as typed, `Content-Type: text/plain`. |
 | Form | URL-encoded fields (`application/x-www-form-urlencoded`). |
 | Multipart | Text fields and files (`multipart/form-data`). |
+| GraphQL | Query, variables (a JSON object) and operation name as the JSON that GraphQL servers expect, `application/json`. Set the method to `POST`; that is what most servers want. |
 | File | The contents of a file, as they are. |
 
 JSON and text bodies have syntax colours; a text body is recognised as XML,

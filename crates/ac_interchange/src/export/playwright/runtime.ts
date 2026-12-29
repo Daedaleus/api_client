@@ -14,7 +14,8 @@ type Body =
   | { kind: 'text'; text: string; contentType: string }
   | { kind: 'form'; fields: [string, string][] }
   | { kind: 'multipart'; fields: [string, string, boolean][] }
-  | { kind: 'file'; path: string };
+  | { kind: 'file'; path: string }
+  | { kind: 'graphql'; query: string; variables: string; operation: string };
 type Auth =
   | { kind: 'none' }
   | { kind: 'basic'; username: string; password: string }
@@ -133,9 +134,12 @@ async function perform(request: APIRequestContext, call: Call, strongest: Layer 
     ignoreHTTPSErrors: call.ignoreHTTPSErrors,
     timeout: call.timeoutMs,
   };
-  if (body.kind === 'text') {
+  const defaultType = (contentType: string) => {
     const hasType = Object.keys(sent).some((name) => name.toLowerCase() === 'content-type');
-    if (!hasType) sent['Content-Type'] = body.contentType;
+    if (!hasType) sent['Content-Type'] = contentType;
+  };
+  if (body.kind === 'text') {
+    defaultType(body.contentType);
     // As bytes: Playwright would encode a text that is not valid JSON again.
     options.data = Buffer.from(fill(req.body ?? '', now));
   } else if (body.kind === 'form') {
@@ -151,6 +155,16 @@ async function perform(request: APIRequestContext, call: Call, strongest: Layer 
     );
   } else if (body.kind === 'file') {
     options.data = read(body.path);
+  } else if (body.kind === 'graphql') {
+    defaultType('application/json');
+    const variables = fill(body.variables, now).trim();
+    options.data = Buffer.from(
+      JSON.stringify({
+        query: fill(body.query, now),
+        operationName: fill(body.operation, now).trim() || undefined,
+        variables: variables ? JSON.parse(variables) : undefined,
+      }),
+    );
   }
 
   const started = Date.now();

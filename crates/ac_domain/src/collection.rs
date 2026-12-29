@@ -338,6 +338,19 @@ pub enum Body {
     /// The contents of a file, sent as they are. A relative path is relative
     /// to the collection folder.
     Binary(String),
+    /// A GraphQL query.
+    GraphQl(GraphQl),
+}
+
+/// A GraphQL query, sent as JSON (GraphQL over HTTP).
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct GraphQl {
+    /// The document: queries, mutations and fragments.
+    pub query: String,
+    /// The query's variables as the text of a JSON object; may be empty.
+    pub variables: String,
+    /// Which operation runs if the document has several; may be empty.
+    pub operation: String,
 }
 
 /// A field of a URL-encoded form; disabled fields are kept but not sent.

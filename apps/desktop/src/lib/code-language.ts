@@ -8,7 +8,9 @@ import { json } from '@codemirror/lang-json';
 import { xml } from '@codemirror/lang-xml';
 import type { Extension } from '@codemirror/state';
 
-export type CodeLanguage = 'json' | 'xml' | 'html' | 'javascript' | 'css' | 'plain';
+import { graphql } from './graphql-language';
+
+export type CodeLanguage = 'json' | 'xml' | 'html' | 'javascript' | 'css' | 'graphql' | 'plain';
 
 const SUPPORT: Record<CodeLanguage, () => Extension> = {
   json,
@@ -16,6 +18,7 @@ const SUPPORT: Record<CodeLanguage, () => Extension> = {
   html,
   javascript,
   css,
+  graphql,
   plain: () => [],
 };
 

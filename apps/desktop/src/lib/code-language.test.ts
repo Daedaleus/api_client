@@ -37,8 +37,8 @@ describe('languageOf', () => {
     const parser = (name: Parameters<typeof languageSupport>[0]) =>
       EditorState.create({ extensions: languageSupport(name) }).facet(language)?.name;
     expect(
-      ['json', 'xml', 'html', 'javascript', 'css'].map((name) => parser(name as 'json')),
-    ).toEqual(['json', 'xml', 'html', 'javascript', 'css']);
+      ['json', 'xml', 'html', 'javascript', 'css', 'graphql'].map((name) => parser(name as 'json')),
+    ).toEqual(['json', 'xml', 'html', 'javascript', 'css', 'graphql']);
     expect(parser('plain')).toBeUndefined();
   });
 });
