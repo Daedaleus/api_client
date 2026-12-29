@@ -55,8 +55,11 @@ tab are not kept that way (`{{variables}}` are); put them into
   bodies are not shown.
 - **Filter JSON:** a JSONPath such as `$.items[*].id`, `$..name` or
   `$.items[-1]` narrows a JSON body down to what it selects (members,
-  `[0]`, `[*]`, `..`, slices like `[1:3]`, lists like `[0,2]`; filter
-  expressions like `[?(@.x > 1)]` are not supported yet). *Copy body* or
+  `[0]`, `[*]`, `..`, slices like `[1:3]`, lists like `[0,2]`). Filters pick
+  elements by their content: `$.items[?(@.price > 10 && @.stock)]`, with
+  `== != < <= > >=`, `&&`, `||`, `!` and the functions `length`, `count`,
+  `match`, `search` and `value` ([RFC 9535](https://www.rfc-editor.org/rfc/rfc9535)).
+  A path alone (`@.stock`) asks whether the member exists, not whether it is true. *Copy body* or
   *Copy result* puts the body or the selection on the clipboard.
 - **Save …** writes the body exactly as received – also binary data and
   bodies too large to show – to a file you choose. The app keeps the bodies

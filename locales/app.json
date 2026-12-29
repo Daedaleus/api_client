@@ -136,8 +136,12 @@
     "en": "The bracket at position {at} is not closed."
   },
   "jsonpath.selector": {
-    "de": "„[{selector}]“ an Stelle {at} wird nicht unterstützt (Filter-Ausdrücke gibt es noch nicht).",
-    "en": "“[{selector}]” at position {at} is not supported (no filter expressions yet)."
+    "de": "„[{selector}]“ an Stelle {at} wird nicht unterstützt.",
+    "en": "“[{selector}]” at position {at} is not supported."
+  },
+  "jsonpath.filter": {
+    "de": "Der Filter „{filter}“ ist unvollständig oder ungültig. Beispiel: [?(@.price > 10)]",
+    "en": "The filter “{filter}” is incomplete or invalid. Example: [?(@.price > 10)]"
   },
   "error.example_not_text": {
     "de": "Nur Antworten mit Text-Body können als Beispiel gespeichert werden.",

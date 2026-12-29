@@ -61,10 +61,7 @@ describe('queryJson', () => {
     expect(error('items')).toEqual(['jsonpath.start', {}]);
     expect(error('$items')).toEqual(['jsonpath.unexpected', { at: '2' }]);
     expect(error('$.items[0')).toEqual(['jsonpath.unclosed', { at: '8' }]);
-    expect(error('$.items[?(@.id > 1)]')).toEqual([
-      'jsonpath.selector',
-      { selector: '?(@.id > 1)', at: '8' },
-    ]);
+    expect(error('$.items[x]')).toEqual(['jsonpath.selector', { selector: 'x', at: '8' }]);
     expect(error('$.')).toEqual(['jsonpath.unexpected', { at: '3' }]);
     expect(error("$['a]b']")).toBeNull();
   });
