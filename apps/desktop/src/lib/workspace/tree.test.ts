@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { shop } from '../../test/fake-api';
 import type { CollectionView, TreeItemView } from '../types';
-import { dropPlace, dropPosition, locate, moveTargets } from './tree';
+import { dropPlace, dropPosition, locate, moveTargets, requestNames } from './tree';
 
 /** Shop with a third top-level request and a subfolder in Auth. */
 function tree(): CollectionView {
@@ -76,5 +76,15 @@ describe('tree places', () => {
     expect(dropPlace(collection, 'r2', item(collection, 'r2'), 'after')).toBeNull();
     expect(dropPlace(collection, 'f1', item(collection, 'f2'), 'inside')).toBeNull();
     expect(dropPlace(collection, 'nope', item(collection, 'r2'), 'after')).toBeNull();
+  });
+});
+
+describe('requestNames', () => {
+  it('lists every path once, in tree order', () => {
+    const collection = shop();
+    const names = requestNames(collection);
+    expect(names[0]).toEqual({ path: 'Auth/Login', method: 'POST' });
+    collection.items.push(...collection.items);
+    expect(requestNames(collection)).toEqual(names);
   });
 });

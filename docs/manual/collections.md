@@ -82,7 +82,10 @@ responses, e.g. sign in, create an order, delete it again
 ([what flows can do](../scripting.md#flows)).
 
 - **New flow …** creates one with an example that sends the first request.
-  The editor marks mistakes and suggests names while you type.
+  The editor marks mistakes and suggests names while you type: the API,
+  TypeScript, in `send('…')` the requests of the collection with their
+  folders, and in `env.get('…')` its variables. **Ctrl+Space** asks for
+  suggestions.
 - **Run flow** and **Run all** save first, then run with the chosen
   environment. Every test is listed with its time; open one to see its
   timeline: steps, requests, checks and log lines in order, with a bar for

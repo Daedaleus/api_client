@@ -129,6 +129,29 @@ async fn completions_offer_the_api_and_what_types_say() {
 }
 
 #[tokio::test]
+async fn flows_complete_their_api_and_the_language() {
+    for (source, expected) in [
+        ("exp", "expect"),
+        ("sen", "send"),
+        ("dataF", "dataFile"),
+        ("awa", "await"),
+        ("whi", "while"),
+        ("JSO", "JSON"),
+        ("Pro", "Promise"),
+    ] {
+        let found = ASSIST
+            .complete(ScriptKind::Flow, source.into(), source.len())
+            .await
+            .unwrap();
+        assert!(
+            found.iter().any(|completion| completion.label == expected),
+            "{expected} missing in {} suggestions",
+            found.len()
+        );
+    }
+}
+
+#[tokio::test]
 async fn a_checker_that_cannot_load_says_so_every_time() {
     let broken = TsAssist::new(|| Err("no TypeScript here".into()));
     for _ in 0..2 {

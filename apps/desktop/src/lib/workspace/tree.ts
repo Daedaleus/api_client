@@ -1,5 +1,6 @@
 // Helpers for the collection tree the backend sends.
 
+import type { RequestName } from '../script-names';
 import type { CollectionView, TreeItemView } from '../types';
 
 export type FolderView = Extract<TreeItemView, { kind: 'folder' }>;
@@ -17,17 +18,26 @@ export function requestIds(collection: CollectionView): Set<string> {
   return ids;
 }
 
+/**
+ * The requests as flows name them, in tree order. Of several with the same
+ * path a flow sends the first, so only that one is listed.
+ */
+export function requestNames(collection: CollectionView): RequestName[] {
+  const names = new Map<string, RequestName>();
+  const walk = (items: TreeItemView[], folder: string) => {
+    for (const item of items) {
+      const path = folder + item.name;
+      if (item.kind === 'folder') walk(item.items, `${path}/`);
+      else if (!names.has(path)) names.set(path, { path, method: item.method });
+    }
+  };
+  walk(collection.items, '');
+  return [...names.values()];
+}
+
 /** The path of the first request as flows name it, e.g. `Auth/Login`. */
 export function firstRequestPath(collection: CollectionView): string | null {
-  const walk = (items: TreeItemView[]): string | null => {
-    for (const item of items) {
-      if (item.kind === 'request') return item.name;
-      const inside = walk(item.items);
-      if (inside !== null) return `${item.name}/${inside}`;
-    }
-    return null;
-  };
-  return walk(collection.items);
+  return requestNames(collection)[0]?.path ?? null;
 }
 
 /** The folders around the item `id`, outermost first. */

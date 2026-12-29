@@ -8,6 +8,7 @@ import type { Diagnostic } from '@codemirror/lint';
 import type { Api } from './api';
 import { toUserText } from './errors';
 import { i18n } from './i18n/i18n.svelte';
+import { completeName, type ScriptNames } from './script-names';
 import type { CompletionView, DiagnosticView, ScriptKind } from './types';
 
 /** The answer to a check. */
@@ -21,11 +22,17 @@ export interface Checked {
 export interface ScriptAssist {
   check(source: string): Promise<Checked>;
   complete(source: string, offset: number): Promise<CompletionView[]>;
+  /** What the script can name now; without it, strings are not completed. */
+  names?(): ScriptNames;
 }
 
-/** The backend's checker. A checker that cannot answer is reported as a note at the start. */
-export function apiAssist(api: Api, kind: ScriptKind = 'request'): ScriptAssist {
+/**
+ * The backend's checker, with the `names` of the collection for strings. A
+ * checker that cannot answer is reported as a note at the start.
+ */
+export function apiAssist(api: Api, kind: ScriptKind, names: () => ScriptNames): ScriptAssist {
   return {
+    names,
     async check(source) {
       try {
         const result = await api.assist({ type: 'check', kind, source });
@@ -65,13 +72,16 @@ export function toDiagnostics(items: DiagnosticView[], length: number): Diagnost
 const WORD = /[\w$]*/;
 
 /**
- * Suggestions at the cursor: after a `.`, while typing a name, or when asked
+ * Suggestions at the cursor: names of the collection in strings (see
+ * `completeName`), else what the checker knows – after a `.`, while typing a name, or when asked
  * (Ctrl+Space). Nothing in the middle of nowhere.
  */
 export async function complete(
   assist: ScriptAssist,
   context: CompletionContext,
 ): Promise<CompletionResult | null> {
+  const names = assist.names && completeName(assist.names(), context);
+  if (names) return names.options.length > 0 ? names : null;
   const word = context.matchBefore(WORD);
   if (!word) return null;
   const afterDot = context.state.sliceDoc(word.from - 1, word.from) === '.';
@@ -81,6 +91,8 @@ export async function complete(
   return {
     from: word.from,
     options: items.map((item) => ({ label: item.label, type: item.kind })),
-    validFor: /^[\w$]*$/,
+    // Not if the text around the name was replaced.
+    validFor: (text, from, _to, state) =>
+      /^[\w$]*$/.test(text) && (state.sliceDoc(from - 1, from) === '.') === afterDot,
   };
 }

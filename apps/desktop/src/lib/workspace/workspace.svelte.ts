@@ -102,8 +102,11 @@ export class Workspace {
   #reloadWanted = false;
 
   constructor(api: Api, storage: KeyValueStorage | null) {
-    this.scriptAssist = apiAssist(api);
-    this.flowAssist = apiAssist(api, 'flow');
+    this.scriptAssist = apiAssist(api, 'request', () => ({
+      requests: [],
+      variables: this.#scriptVariables(),
+    }));
+    this.flowAssist = apiAssist(api, 'flow', () => this.flows.scriptNames);
     this.#api = api;
     this.#storage = storage;
     this.collections = new CollectionsState(api, storage);
@@ -553,6 +556,19 @@ export class Workspace {
     }
     layers.push({ source: 'request', variables: tab.draft.variables });
     return scopeInfo(layers);
+  }
+
+  /** Names of the variables for the script being edited: of the dialog for folders, else of the active tab. */
+  #scriptVariables(): string[] {
+    const { editing } = this.defaults;
+    if (editing) {
+      const collection = this.collections.find(editing.collectionId);
+      const environment = collection && this.environments.of(collection);
+      const lists = [collection?.variables, environment?.variables, editing.variables];
+      return [...scopeValues(lists.map((list) => list ?? [])).keys()].filter(Boolean);
+    }
+    const tab = this.tabs.active;
+    return tab ? [...this.variableInfo(tab).keys()] : [];
   }
 
   /**

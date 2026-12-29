@@ -29,6 +29,18 @@ const frame = EditorView.theme({
   '.cm-panels': { backgroundColor: 'var(--color-raised)', color: 'var(--color-text)' },
   '.cm-variable, .cm-variable *': { color: 'var(--color-accent)', fontWeight: '500' },
   '.cm-panels input, .cm-panels button': { color: 'inherit' },
+  // Suggestions and the checker's messages.
+  '.cm-tooltip': {
+    border: '1px solid var(--color-border)',
+    borderRadius: '6px',
+    backgroundColor: 'var(--color-raised)',
+    color: 'var(--color-text)',
+  },
+  '.cm-tooltip.cm-tooltip-autocomplete > ul > li': { padding: '2px 8px' },
+  '.cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected]': {
+    backgroundColor: 'var(--color-accent)',
+    color: 'var(--color-accent-text)',
+  },
 });
 
 const colours = HighlightStyle.define([

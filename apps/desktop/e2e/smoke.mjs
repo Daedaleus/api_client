@@ -1753,6 +1753,43 @@ check(
   readFileSync(flowFile, 'utf8').includes('await send('),
   'new flow written with an example that sends a request',
 );
+// Suggestions: requests in `send`, and what TypeScript and the API know.
+const typeInFlow = (text) => `(() => {
+  document.querySelector('.flows-dialog .cm-content').focus();
+  document.execCommand('selectAll');
+  document.execCommand('insertText', false, ${JSON.stringify(text)});
+})()`;
+const flowSuggestions = (expected) =>
+  waitFor(
+    `(() => {
+      const list = document.querySelector('.cm-tooltip-autocomplete');
+      if (!list?.textContent.includes(${JSON.stringify(expected)})) return false;
+      const { top, bottom, left } = list.getBoundingClientRect();
+      const shown = document.elementFromPoint(left + 5, (top + bottom) / 2);
+      return list.contains(shown);
+    })()`,
+    `suggestion ${expected}`,
+  );
+await evaluate(typeInFlow("send('Prod"));
+await flowSuggestions('Products/');
+check(true, 'flow editor suggests the requests of the collection');
+check(
+  await evaluate(`(() => {
+    const background = (selector) =>
+      getComputedStyle(document.querySelector('.flows-dialog ' + selector)).backgroundColor;
+    return background('.cm-tooltip') === background('.cm-gutters');
+  })()`),
+  'suggestions have the colours of the theme',
+);
+await evaluate(typeInFlow('expect(1).toBe'));
+await flowSuggestions('toBeGreaterThan');
+await evaluate(typeInFlow('"a,b".spl'));
+await flowSuggestions('split');
+await evaluate(typeInFlow('exp'));
+await flowSuggestions('expect');
+await evaluate(typeInFlow('awa'));
+await flowSuggestions('await');
+check(true, 'flow editor suggests the API and TypeScript');
 writeFileSync(path.join(collectionDir, 'flows', 'users.csv'), 'name\nAda\nBob\n');
 const flowSource = `test.each(dataFile('users.csv'))('greets $name', { retries: 1 }, (user) => {
   expect(user.name).toHaveLength(3);
