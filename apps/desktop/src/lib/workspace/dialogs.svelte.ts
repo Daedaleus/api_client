@@ -1,7 +1,7 @@
 // Questions to the user (a name, a confirmation) and notes to read, shown
 // in the page's dialog. Callers simply await the answer.
 
-import type { UserText } from '../types';
+import type { Login, UserText } from '../types';
 
 export type DialogRequest =
   | {
@@ -11,6 +11,15 @@ export type DialogRequest =
       label: UserText;
       value: string;
       answer(value: string | null): void;
+    }
+  | {
+      kind: 'login';
+      title: UserText;
+      message: UserText;
+      /** What happens with the login. */
+      note: UserText;
+      username: string;
+      answer(login: Login | null): void;
     }
   | { kind: 'confirm'; title: UserText; message: UserText; answer(ok: boolean): void }
   | {
@@ -51,6 +60,28 @@ export class Dialogs {
           this.current = null;
           const trimmed = name?.trim() ?? '';
           resolve(trimmed === '' ? null : trimmed);
+        },
+      };
+    });
+  }
+
+  /** Asks for user name and password; resolves to them as entered or `null` if cancelled. */
+  askLogin(
+    title: UserText,
+    message: UserText,
+    note: UserText,
+    username = '',
+  ): Promise<Login | null> {
+    return new Promise((resolve) => {
+      this.current = {
+        kind: 'login',
+        title,
+        message,
+        note,
+        username,
+        answer: (login) => {
+          this.current = null;
+          resolve(login);
         },
       };
     });

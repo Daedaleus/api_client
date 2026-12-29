@@ -25,7 +25,7 @@ function openDialog(workspace: Workspace) {
 async function answer(workspace: Workspace, value: string | boolean | null) {
   const dialog = await openDialog(workspace);
   if (dialog.kind === 'name' || dialog.kind === 'choose') dialog.answer(value as string | null);
-  else dialog.answer(value as boolean);
+  else if (dialog.kind !== 'login') dialog.answer(value as boolean);
 }
 
 const health: TreeItemView = shop().items[1]!;

@@ -8,7 +8,7 @@ export const tauriApi: Api = {
   execute: (command) => commands.execute(command),
   query: (query) => commands.query(query),
   assist: (request) => commands.assist(request),
-  importUrl: (url) => commands.importUrl(url),
+  importUrl: (url, login) => commands.importUrl(url, login),
   grpcMethods: (request) => commands.grpcMethods(request),
   onEvent: (handler) => events.appEventMessage.listen((event) => handler(event.payload)),
   pickFolder: async (options = {}) => {

@@ -102,6 +102,10 @@ pub enum AppError {
     /// An import from a URL got nothing usable.
     #[error("download failed: {0}")]
     Download(String),
+    /// An import from a URL needs a user name and password for this host
+    /// (or others than those sent).
+    #[error("{0} asks for a login")]
+    LoginRequired(String),
     /// "Save as" for a collection that is saved already.
     #[error("collection is saved already")]
     AlreadySaved,
@@ -208,6 +212,9 @@ impl AppError {
             Self::AlreadySaved => UserText::new(keys::ALREADY_SAVED),
             Self::Download(detail) => {
                 UserText::new(keys::IMPORT_DOWNLOAD).with("detail", detail.clone())
+            }
+            Self::LoginRequired(host) => {
+                UserText::new(keys::IMPORT_LOGIN).with("host", host.clone())
             }
             Self::UnknownItem => UserText::new(keys::UNKNOWN_ITEM),
             Self::NotAFolder => UserText::new(keys::NOT_A_FOLDER),

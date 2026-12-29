@@ -200,6 +200,12 @@ fn checked_header(name: &str, value: &str) -> Result<Header, AppError> {
     }
 }
 
+/// The `Authorization` value of HTTP Basic.
+pub(crate) fn basic_credentials(username: &str, password: &str) -> String {
+    let credentials = BASE64.encode(format!("{username}:{password}"));
+    format!("{} {credentials}", auth_scheme::BASIC)
+}
+
 /// Adds the header or query parameter of `auth`, unless the request already
 /// has one of that name.
 fn apply_auth(
@@ -215,8 +221,7 @@ fn apply_auth(
             return Ok(());
         }
         Auth::Basic { username, password } => {
-            let credentials = format!("{}:{}", fill(username)?, fill(password)?);
-            let value = format!("{} {}", auth_scheme::BASIC, BASE64.encode(credentials));
+            let value = basic_credentials(&fill(username)?, &fill(password)?);
             (header::AUTHORIZATION.to_owned(), value)
         }
         Auth::Bearer { token } => (

@@ -484,7 +484,7 @@ async fn descriptions_are_imported_from_a_url_with_their_relative_server() {
     let CommandAck::CollectionImported {
         collection,
         skipped,
-    } = fixture.app.import_from_url(url).await.unwrap()
+    } = fixture.app.import_from_url(url, None).await.unwrap()
     else {
         panic!("expected an import");
     };
@@ -501,14 +501,14 @@ async fn descriptions_are_imported_from_a_url_with_their_relative_server() {
     assert!(sent.verify_tls);
     assert!(sent.headers.iter().any(|header| header.name == "accept"));
 
-    let status = fixture.app.import_from_url(url).await.unwrap_err();
+    let status = fixture.app.import_from_url(url, None).await.unwrap_err();
     assert_eq!(status.user_text().key, keys::IMPORT_DOWNLOAD);
     assert_eq!(status.user_text().args["detail"], "status 404");
-    let timeout = fixture.app.import_from_url(url).await.unwrap_err();
+    let timeout = fixture.app.import_from_url(url, None).await.unwrap_err();
     assert_eq!(timeout.user_text().key, keys::IMPORT_DOWNLOAD);
-    let unknown = fixture.app.import_from_url(url).await.unwrap_err();
+    let unknown = fixture.app.import_from_url(url, None).await.unwrap_err();
     assert_eq!(unknown.user_text().key, keys::IMPORT_INVALID);
-    let empty = fixture.app.import_from_url("  ").await.unwrap_err();
+    let empty = fixture.app.import_from_url("  ", None).await.unwrap_err();
     assert_eq!(empty.user_text().key, keys::URL_EMPTY);
     assert_eq!(fixture.http.sent().len(), 4);
 }

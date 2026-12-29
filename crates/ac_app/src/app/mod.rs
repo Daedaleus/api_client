@@ -12,7 +12,8 @@
 //! - `flow_host`: what a running flow can do with the app.
 //! - `flow_files`: reading and writing flows for the editor.
 //! - `flows`: running flows, tests that send several requests.
-//! - `interchange`: cURL export and import.
+//! - `interchange`: import from files, exports, cURL.
+//! - `import_url`: import from a URL, with a login if needed.
 //! - `defaults`: what the collection and its folders pass on to requests.
 //! - `arrange`: duplicating and moving requests and folders.
 //! - `assist`: checking and completing scripts in the editor.
@@ -34,6 +35,7 @@ mod flow_host;
 mod flows;
 mod grpc;
 mod history;
+mod import_url;
 mod interchange;
 mod recipients;
 mod responses;

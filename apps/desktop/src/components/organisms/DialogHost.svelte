@@ -6,16 +6,22 @@
   let { dialogs }: { dialogs: Dialogs } = $props();
 
   let value = $state('');
+  let password = $state('');
   let input = $state<HTMLInputElement | null>(null);
   let form = $state<HTMLFormElement | null>(null);
 
   // A name question starts with its suggested value, selected for typing over;
-  // a confirmation focuses its OK button. So the keyboard is in the dialog.
+  // a login with the first empty field, a confirmation focuses its OK button. So the keyboard is in the dialog.
   $effect(() => {
     const current = dialogs.current;
     if (current?.kind === 'name') {
       value = current.value;
       queueMicrotask(() => input?.select());
+    } else if (current?.kind === 'login') {
+      const next = current.username === '' ? 'text' : 'password';
+      value = current.username;
+      password = '';
+      queueMicrotask(() => form?.querySelector<HTMLInputElement>(`[type=${next}]`)?.focus());
     } else if (current?.kind === 'choose') {
       value = current.value;
       queueMicrotask(() => form?.querySelector<HTMLSelectElement>('select')?.focus());
@@ -28,13 +34,14 @@
     event.preventDefault();
     const current = dialogs.current;
     if (current?.kind === 'name' || current?.kind === 'choose') current.answer(value);
+    else if (current?.kind === 'login') current.answer({ username: value, password });
     else current?.answer(true);
   }
 
   function cancel() {
     const current = dialogs.current;
-    if (current?.kind === 'name' || current?.kind === 'choose') current.answer(null);
-    else current?.answer(false);
+    if (current?.kind === 'confirm' || current?.kind === 'info') current.answer(false);
+    else current?.answer(null);
   }
 
   // Escape cancels wherever the focus is while a dialog is open.
@@ -60,6 +67,22 @@
             <!-- svelte-ignore a11y_autofocus -->
             <input class="dialog-host__input" type="text" bind:value bind:this={input} autofocus />
           </label>
+        {:else if current.kind === 'login'}
+          <p class="dialog-host__message">{i18n.text(current.message)}</p>
+          <label class="dialog-host__field">
+            <span>{i18n.t('auth.username')}</span>
+            <input class="dialog-host__input" type="text" autocomplete="off" bind:value />
+          </label>
+          <label class="dialog-host__field">
+            <span>{i18n.t('auth.password')}</span>
+            <input
+              class="dialog-host__input"
+              type="password"
+              autocomplete="off"
+              bind:value={password}
+            />
+          </label>
+          <p class="dialog-host__note">{i18n.text(current.note)}</p>
         {:else if current.kind === 'choose'}
           <label class="dialog-host__field">
             <span>{i18n.text(current.label)}</span>
@@ -139,6 +162,12 @@
   .dialog-host__message {
     margin: 0;
     line-height: 1.5;
+  }
+
+  .dialog-host__note {
+    margin: 0;
+    color: var(--color-muted);
+    font-size: var(--font-size-s);
   }
 
   .dialog-host__items {
