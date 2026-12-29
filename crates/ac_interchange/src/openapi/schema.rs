@@ -44,6 +44,15 @@ impl<'a> Document<'a> {
             .get(name)
     }
 
+    /// All security schemes, in the order of the description.
+    pub(super) fn schemes(&self) -> impl Iterator<Item = &'a Value> {
+        self.root
+            .pointer("/components/securitySchemes")
+            .and_then(Value::as_object)
+            .into_iter()
+            .flat_map(|schemes| schemes.values())
+    }
+
     /// An example value for `schema`: its own example, default or first
     /// enum value, else one built from its type.
     pub(super) fn example(&self, schema: &Value) -> Value {

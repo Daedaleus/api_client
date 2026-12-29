@@ -218,7 +218,7 @@ fn fields(document: &Document<'_>, schema: Option<&Value>) -> Vec<(String, Strin
 
 /// The auth of a `security` list: `Some(None)` for an empty list (no auth),
 /// `None` if there is no list. Only the first scheme of the first
-/// requirement is used.
+/// requirement that names one is used (`{}` means that auth is optional).
 pub(super) fn security(
     document: &Document<'_>,
     security: Option<&Value>,
@@ -227,15 +227,32 @@ pub(super) fn security(
 ) -> Option<Auth> {
     let requirements = security?.as_array()?;
     let Some((name, scopes)) = requirements
-        .first()
-        .and_then(Value::as_object)
-        .and_then(|requirement| requirement.iter().next())
+        .iter()
+        .filter_map(Value::as_object)
+        .find_map(|requirement| requirement.iter().next())
     else {
         return Some(Auth::None);
     };
-    let scheme = document
-        .scheme(name)
-        .map(|scheme| document.resolve(scheme))?;
+    scheme_auth(document, document.scheme(name)?, scopes, item, skipped)
+}
+
+/// The first security scheme that has a counterpart, for descriptions that
+/// only declare it.
+pub(super) fn declared_auth(document: &Document<'_>) -> Option<Auth> {
+    document
+        .schemes()
+        .find_map(|scheme| scheme_auth(document, scheme, &Value::Null, "", &mut Vec::new()))
+}
+
+/// The auth of a security scheme with the `scopes` an operation requires.
+fn scheme_auth(
+    document: &Document<'_>,
+    scheme: &Value,
+    scopes: &Value,
+    item: &str,
+    skipped: &mut Vec<Skipped>,
+) -> Option<Auth> {
+    let scheme = document.resolve(scheme);
     let kind = scheme
         .get("type")
         .and_then(Value::as_str)

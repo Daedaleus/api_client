@@ -50,7 +50,9 @@ and tests. Bruno's `assert` blocks become tests.
 request per operation, in folders by tag. Path parameters and required query
 parameters become `{{variables}}` of the request with their examples,
 bodies are filled with an example, and security schemes become auth with
-placeholders like `{{token}}` (put the values into an environment). The first
+placeholders like `{{token}}` (put the values into an environment). Auth that
+most operations or all requests of a folder share is set on the collection or
+folder, and the requests inherit it. The first
 server becomes the collection variable `baseUrl`.
 
 ## From a URL
