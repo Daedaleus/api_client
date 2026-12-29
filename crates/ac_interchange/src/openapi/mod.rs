@@ -11,14 +11,17 @@
 //! value; header parameters become headers. Bodies are filled with the
 //! example of the description, or one built from its schema. Security
 //! schemes become auth with `{{token}}`, `{{username}}`, `{{password}}` or
-//! `{{apiKey}}` – their values belong in an environment.
+//! `{{apiKey}}` – their values belong in an environment. Auth that most
+//! operations or a whole folder share is set there and inherited.
 //!
 //! - this file: the tree.
 //! - `request`: one operation as a request.
+//! - `shared_auth`: auth moved to the collection and its folders.
 //! - `schema`: `$ref`s and examples from schemas.
 
 mod request;
 mod schema;
+mod shared_auth;
 
 use ac_domain::auth::Auth;
 use ac_domain::collection::{Collection, Folder, Item, ItemId};
@@ -55,7 +58,7 @@ pub(crate) fn from_value(root: &Value, origin: Option<&Url>) -> Option<Imported>
         .unwrap_or(UNNAMED)
         .to_owned();
     let mut skipped = Vec::new();
-    let auth = request::security(&document, root.get("security"), &name, &mut skipped)
+    let mut auth = request::security(&document, root.get("security"), &name, &mut skipped)
         .unwrap_or(Auth::Inherit);
     let mut folders = Folders::new(root);
     for (path, path_item) in root
@@ -89,6 +92,8 @@ pub(crate) fn from_value(root: &Value, origin: Option<&Url>) -> Option<Imported>
             folders.add(tag, Item::Request(converted));
         }
     }
+    let mut items = folders.into_items();
+    shared_auth::share(&mut auth, &mut items, request::declared_auth(&document));
     let (base_url, relative) = server_url(root, origin);
     if let Some(url) = relative {
         skipped.push(Skipped {
@@ -101,7 +106,7 @@ pub(crate) fn from_value(root: &Value, origin: Option<&Url>) -> Option<Imported>
             transport: ac_domain::transport::TransportSettings::default(),
             scripts: ac_domain::script::Scripts::default(),
             id: ItemId::new(),
-            items: folders.into_items(),
+            items,
             variables: vec![Variable::plain(BASE_URL, base_url)],
             auth,
             certificate_check: CertificateCheck::Inherit,
