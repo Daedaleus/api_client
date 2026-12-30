@@ -1,11 +1,11 @@
-//! Tables in the docs of a request.
+//! Tables in the docs of an imported request.
 
 /// Marks a required one, explained below the table.
 const REQUIRED: &str = " \\*";
 
 /// A line of a table.
 #[derive(Default)]
-pub(super) struct Row {
+pub(crate) struct Row {
     pub name: String,
     /// Where a parameter goes.
     pub place: Option<String>,
@@ -20,7 +20,7 @@ type Cell = fn(&Row) -> String;
 
 /// A Markdown table below `title`, with the columns that say something;
 /// empty if none but the first does.
-pub(super) fn table(title: &str, first: &str, rows: &[Row]) -> String {
+pub(crate) fn table(title: &str, first: &str, rows: &[Row]) -> String {
     let content = lines(first, rows);
     if content.is_empty() {
         content
@@ -30,7 +30,7 @@ pub(super) fn table(title: &str, first: &str, rows: &[Row]) -> String {
 }
 
 /// Like [`table`] without a title.
-pub(super) fn lines(first: &str, rows: &[Row]) -> String {
+pub(crate) fn lines(first: &str, rows: &[Row]) -> String {
     let tells = |row: &Row| {
         [&row.kind, &row.values, &row.description]
             .iter()

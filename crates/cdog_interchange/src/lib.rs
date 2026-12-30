@@ -6,8 +6,9 @@
 //!   command as a request.
 //! - [`import`]: importing a collection, the format detected from the
 //!   file – `postman` (Postman collections v2.1, v2.0), `insomnia`
-//!   (Insomnia exports, format 4 and 5), `har` (recorded browser requests) or
-//!   `openapi` (`OpenAPI` 3.0 and 3.1 descriptions, JSON or YAML).
+//!   (Insomnia exports, format 4 and 5), `har` (recorded browser requests),
+//!   `openapi` (`OpenAPI` 3.0 and 3.1 descriptions, JSON or YAML) or `wsdl`
+//!   (SOAP services, WSDL 1.1).
 //!
 //! - [`bruno`]: Bruno collections (a folder of `.bru` files) with their
 //!   environments.
@@ -35,7 +36,9 @@ mod openapi;
 mod postman;
 pub mod signalr;
 pub mod snippet;
+mod table;
 pub mod update;
+mod wsdl;
 
 pub use files::ImportFiles;
 pub use import::{

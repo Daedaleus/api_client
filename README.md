@@ -54,7 +54,7 @@ early development, but usable.
   JSON reports
 - **Response viewer** with search, JSONPath filter, saved examples and a history;
   click a value to test it or keep it as a variable
-- **Imports** Postman, Insomnia, Bruno, OpenAPI, HAR and cURL
+- **Imports** Postman, Insomnia, Bruno, OpenAPI, WSDL (SOAP), HAR and cURL
 - **Follows the API:** an imported collection is updated from its OpenAPI
   description, with a preview of every change; your auth, variables and scripts stay
 - **Exports** to Postman, cURL, Playwright tests and code (JavaScript, Python, Go,

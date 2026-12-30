@@ -1275,6 +1275,26 @@ check(
     splitRequest.includes('X-Subscription'),
   'OpenAPI description spread over several files imported with its second login',
 );
+const wsdlFile = path.join(ROOT, 'crates/cdog_interchange/src/tests/fixtures/wsdl/tea-shop.wsdl');
+const fromWsdl = path.join(collections, 'imported-from-wsdl');
+const wsdlAck = await evaluate(`window.__TAURI_INTERNALS__.invoke('execute', {
+  command: {
+    type: 'importCollection',
+    file: ${JSON.stringify(wsdlFile)},
+    path: ${JSON.stringify(fromWsdl)},
+  },
+})`);
+const soapRequest = readdirSync(fromWsdl, { recursive: true })
+  .filter((file) => file.endsWith('.toml'))
+  .map((file) => readFileSync(path.join(fromWsdl, file), 'utf8'))
+  .find((text) => text.includes('name = "PlaceOrder"'));
+check(
+  wsdlAck?.type === 'collectionImported' &&
+    wsdlAck.skipped.length === 1 &&
+    soapRequest?.includes('<ns:tea>green</ns:tea>') &&
+    soapRequest.includes('urn:tea:PlaceOrder'),
+  'WSDL description imported with its schemas as SOAP requests',
+);
 const brunoFile = path.join(
   ROOT,
   'crates/cdog_interchange/src/tests/fixtures/bruno-shop/bruno.json',

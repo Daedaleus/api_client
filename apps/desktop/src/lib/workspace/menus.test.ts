@@ -64,6 +64,7 @@ describe('sidebar menus', () => {
       'import-postman',
       'import-insomnia',
       'import-openapi',
+      'import-wsdl',
       'import-har',
       'import-bruno',
       'import-url',
@@ -77,6 +78,7 @@ describe('sidebar menus', () => {
       ['postman'],
       ['insomnia'],
       ['openapi'],
+      ['wsdl'],
       ['har'],
       ['bruno'],
     ]);

@@ -13,11 +13,14 @@ use url::Url;
 
 use crate::import::{ImportError, Imported, from_document, parse};
 use crate::openapi::FILES;
+use crate::wsdl;
 
 /// How many other files are read at most.
 const MAX_FILES: usize = 500;
 /// What descriptions are written in.
 const EXTENSIONS: [&str; 3] = [".json", ".yaml", ".yml"];
+/// The same for those in XML.
+const XML_EXTENSIONS: [&str; 3] = [".wsdl", ".xsd", ".xml"];
 const FILE_SCHEME: &str = "file";
 
 /// A file to import, with the others it refers to.
@@ -25,6 +28,11 @@ pub struct ImportFiles {
     location: Url,
     document: Value,
     files: Vec<File>,
+    /// The files of a WSDL description, the first one first; empty for
+    /// other formats.
+    sources: Vec<wsdl::Source>,
+    /// The namespace a file takes on from the one including it.
+    adopted: Vec<(Url, String)>,
     wanted: VecDeque<Url>,
     /// Every address asked for so far.
     known: Vec<Url>,
@@ -41,16 +49,23 @@ impl ImportFiles {
     /// The file `text` at `location` (`file:` or `http(s):`).
     ///
     /// # Errors
-    /// [`ImportError::Parse`] if it is neither JSON nor YAML.
+    /// [`ImportError::Parse`] if it is neither JSON, YAML nor XML.
     pub fn new(text: &str, location: Url) -> Result<Self, ImportError> {
-        let document = parse(text)?;
+        let is_xml = wsdl::is_xml(text);
+        let document = if is_xml { Value::Null } else { parse(text)? };
         let mut files = Self {
+            sources: Vec::new(),
+            adopted: Vec::new(),
             known: vec![location.clone()],
             location,
             files: Vec::new(),
             wanted: VecDeque::new(),
             document: Value::Null,
         };
+        if is_xml {
+            files.add_xml(files.location.clone(), text)?;
+            return Ok(files);
+        }
         // Only descriptions have references of this kind.
         if document.get("openapi").is_some() || document.get("swagger").is_some() {
             files.look_through(&document, &files.location.clone());
@@ -64,10 +79,15 @@ impl ImportFiles {
         self.wanted.pop_front()
     }
 
-    /// The content of a wanted file. One that is no JSON or YAML counts as
+    /// The content of a wanted file. One in another language counts as
     /// missing, like one that is never added: that is pointed out by
     /// [`Self::import`].
     pub fn add(&mut self, location: Url, text: &str) {
+        if !self.sources.is_empty() {
+            // What cannot be read counts as missing.
+            let _ = self.add_xml(location, text);
+            return;
+        }
         let Ok(document) = parse(text) else {
             return;
         };
@@ -84,8 +104,37 @@ impl ImportFiles {
     /// # Errors
     /// [`ImportError`] if the file is none of the known formats.
     pub fn import(self) -> Result<Imported, ImportError> {
+        if !self.sources.is_empty() {
+            return wsdl::import(&self.sources);
+        }
         let origin = (self.location.scheme() != FILE_SCHEME).then_some(&self.location);
         from_document(self.combined(), origin)
+    }
+
+    fn add_xml(&mut self, location: Url, text: &str) -> Result<(), ImportError> {
+        let adopted = self.adopted.iter().find(|(file, _)| *file == location);
+        let source = wsdl::Source {
+            adopted: adopted.map(|(_, namespace)| namespace.clone()),
+            ..wsdl::Source::new(text, location)
+        };
+        for reference in wsdl::references(&source)? {
+            let Some(url) = neighbour(&source.location, &reference.file, &XML_EXTENSIONS) else {
+                continue;
+            };
+            if let Some(namespace) = reference.adopts {
+                self.adopted.push((url.clone(), namespace));
+            }
+            self.want(url);
+        }
+        self.sources.push(source);
+        Ok(())
+    }
+
+    fn want(&mut self, url: Url) {
+        if self.known.len() <= MAX_FILES && !self.known.contains(&url) {
+            self.known.push(url.clone());
+            self.wanted.push_back(url);
+        }
     }
 
     /// Asks for the files `document` refers to.
@@ -93,12 +142,8 @@ impl ImportFiles {
         let mut references = Vec::new();
         file_references(document, &mut references);
         for reference in references {
-            let Some(url) = neighbour(location, reference) else {
-                continue;
-            };
-            if self.known.len() <= MAX_FILES && !self.known.contains(&url) {
-                self.known.push(url.clone());
-                self.wanted.push_back(url);
+            if let Some(url) = neighbour(location, reference, &EXTENSIONS) {
+                self.want(url);
             }
         }
     }
@@ -170,7 +215,7 @@ impl ImportFiles {
         if file.is_empty() {
             return format!("#{place}{pointer}");
         }
-        let Some(url) = neighbour(location, file) else {
+        let Some(url) = neighbour(location, file, &EXTENSIONS) else {
             return reference.to_owned();
         };
         if url == self.location {
@@ -206,7 +251,7 @@ fn file_references<'v>(value: &'v Value, found: &mut Vec<&'v str>) {
 /// The address of `file` as seen from `location`, if it may be read: for a
 /// file on disk a relative path (no other drive or network share), for a
 /// downloaded one the same server.
-fn neighbour(location: &Url, file: &str) -> Option<Url> {
+fn neighbour(location: &Url, file: &str, extensions: &[&str]) -> Option<Url> {
     let url = location.join(file).ok()?;
     let same_place = url.scheme() == location.scheme()
         && url.host() == location.host()
@@ -217,7 +262,7 @@ fn neighbour(location: &Url, file: &str) -> Option<Url> {
     if location.scheme() == FILE_SCHEME {
         let path = url.path().to_ascii_lowercase();
         let absolute = file.starts_with(['/', '\\']) || file.contains(':');
-        if absolute || !EXTENSIONS.iter().any(|extension| path.ends_with(extension)) {
+        if absolute || !extensions.iter().any(|extension| path.ends_with(extension)) {
             return None;
         }
     }

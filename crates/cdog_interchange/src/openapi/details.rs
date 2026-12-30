@@ -5,8 +5,8 @@
 use serde_json::Value;
 
 use super::schema::{Direction, Document, entries_of, given, text, type_of};
-use super::table::{Row, lines, table};
 use super::{body, responses};
+use crate::table::{Row, lines, table};
 
 /// How deep fields are listed.
 const MAX_DEPTH: usize = 4;

@@ -88,9 +88,33 @@ no token URL (the app uses signing in in the browser instead and suggests the
 usual address), and *OpenID Connect* only names the address where the others
 are listed.
 
+## WSDL (SOAP)
+
+*WSDL description (SOAP) …* reads the description of a SOAP service (WSDL 1.1),
+usually found at the address of the service with `?wsdl` – that address also
+works with *From a URL …*. Every operation becomes a `POST` request with the
+complete XML envelope, filled with example values; you only change the values.
+
+- **Address:** the server becomes the collection variable `baseUrl`. If the
+  service offers several ports, e.g. SOAP 1.1 and 1.2, each becomes a folder.
+- **Headers:** `Content-Type` and `SOAPAction` are set as the SOAP version
+  needs them.
+- **Docs** list the fields with type and allowed values, and what may be left
+  out (all without `*`). Of alternatives the first one is in the XML.
+- **Examples** hold the answer the description promises.
+- **Several files:** schemas in other files (`.xsd`) are read like the
+  parts of an OpenAPI description, with the same limits.
+
+Not taken over, but pointed out after the import: files that are missing or
+somewhere else, ports that do not use SOAP over HTTP, and *WS-Security*. A
+user name with password can be added by hand to `soap:Header`, with variables
+for the values; signed or encrypted messages, attachments (MTOM) and WSDL 2.0
+are not supported. For old services in the *RPC/encoded* style the XML is a
+starting point that may need type information added.
+
 ## From a URL
 
-*From a URL (OpenAPI, Postman) …* downloads a description or collection
+*From a URL (OpenAPI, WSDL, Postman) …* downloads a description or collection
 (any of the file formats above) and imports it, e.g. `https://petstore3.swagger.io/api/v3/openapi.json`. A
 relative server (`/api/v3`) is resolved against that URL.
 

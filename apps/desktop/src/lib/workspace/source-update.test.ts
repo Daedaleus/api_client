@@ -75,7 +75,7 @@ describe('updating a collection from its source', () => {
     );
     const done = workspace.updateFromUrl(collection.id);
     const field = await screen.findByLabelText(
-      'Address of the OpenAPI description or Postman collection',
+      'Address of the OpenAPI or WSDL description or Postman collection',
     );
     expect(field).toHaveValue(URL);
     await userEvent.clear(field);

@@ -29,7 +29,7 @@ Rechner.
 6. [Skripte und Tests](../scripting.md) – TypeScript vor dem Request und nach
    der Response, Tests, Skripte aus Postman und Bruno.
 7. [Import und Export](import-export.md) – Postman (auch Export), Insomnia, HAR,
-   Bruno, OpenAPI, cURL.
+   Bruno, OpenAPI, WSDL (SOAP), cURL.
 8. [Verlauf](history.md) – jeder Request, den du gesendet hast.
 9. [Tastenkürzel](shortcuts.md)
 10. [Einstellungen](settings.md) – Sprache, Proxy, zusätzliche CA-Zertifikate,

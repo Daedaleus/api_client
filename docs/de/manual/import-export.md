@@ -84,9 +84,32 @@ nachsehen, die App sagt es dir nach dem Import: Der veraltete *Implicit*-Ablauf 
 Token-URL (die App nimmt stattdessen die Anmeldung im Browser und schlägt die übliche
 Adresse vor), und *OpenID Connect* nennt nur die Adresse, unter der die anderen stehen.
 
+## WSDL (SOAP)
+
+*WSDL-Beschreibung (SOAP) …* liest die Beschreibung eines SOAP-Dienstes (WSDL 1.1). Meist
+findest du sie unter der Adresse des Dienstes mit `?wsdl`. Diese Adresse geht auch über
+*Von einer URL …*. Jede Operation wird ein `POST`-Request mit dem kompletten XML-Umschlag
+und Beispielwerten, du änderst nur noch die Werte.
+
+- **Adresse:** Der Server wird zur Collection-Variable `baseUrl`. Bietet der Dienst mehrere
+  Ports an, z. B. SOAP 1.1 und 1.2, wird jeder ein Ordner.
+- **Header:** `Content-Type` und `SOAPAction` sind so gesetzt, wie die SOAP-Version sie
+  braucht.
+- **Docs** nennen die Felder mit Typ und erlaubten Werten. Alles ohne `*` darf fehlen. Gibt
+  es Alternativen, steht die erste im XML.
+- **Beispiele** enthalten die Antwort, die die Beschreibung verspricht.
+- **Mehrere Dateien:** Schemas in anderen Dateien (`.xsd`) liest die App mit, wie die Teile
+  einer OpenAPI-Beschreibung und mit denselben Grenzen.
+
+Nicht übernommen, aber nach dem Import genannt: Dateien, die fehlen oder woanders liegen,
+Ports ohne SOAP über HTTP und *WS-Security*. Benutzername und Passwort kannst du von Hand in
+`soap:Header` ergänzen, mit Variablen für die Werte. Signierte oder verschlüsselte
+Nachrichten, Anhänge (MTOM) und WSDL 2.0 gehen nicht. Bei alten Diensten im Stil
+*RPC/encoded* ist das XML ein Anfang, dem eventuell noch Typangaben fehlen.
+
 ## Von einer URL
 
-*Von einer URL (OpenAPI, Postman) …* lädt eine Beschreibung oder Collection herunter (alle
+*Von einer URL (OpenAPI, WSDL, Postman) …* lädt eine Beschreibung oder Collection herunter (alle
 Dateiformate oben) und importiert sie, z. B.
 `https://petstore3.swagger.io/api/v3/openapi.json`. Ein relativer Server (`/api/v3`) bezieht
 sich auf diese URL.
