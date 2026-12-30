@@ -62,6 +62,7 @@ async fn shows_the_own_key_and_the_recipients() {
         RecipientsView {
             own: FakeVault::OWN_KEY.into(),
             recipients: Vec::new(),
+            source_login: false,
         }
     );
     with_token(&fixture);
@@ -137,7 +138,7 @@ async fn secrets_the_user_cannot_decrypt_leave_everything_as_it_was() {
     assert_eq!(
         error,
         AppError::NotReencrypted {
-            environment: "Dev".into(),
+            environment: Some("Dev".into()),
             reason: SecretError::NoKey,
         }
     );

@@ -35,12 +35,12 @@ pub enum AppError {
         /// Why it cannot be decrypted.
         reason: SecretError,
     },
-    /// Recipients not changed: the secrets of an environment cannot be
-    /// decrypted for re-encrypting.
+    /// Recipients not changed: secrets cannot be decrypted for
+    /// re-encrypting.
     #[error("secrets of {environment:?} not re-encrypted: {reason}")]
     NotReencrypted {
-        /// The environment.
-        environment: String,
+        /// The environment they belong to; `None` for the collection itself.
+        environment: Option<String>,
         /// Why they cannot be decrypted.
         reason: SecretError,
     },
@@ -169,9 +169,11 @@ impl AppError {
             Self::NotReencrypted {
                 environment,
                 reason: SecretError::NoKey,
-            } => {
-                UserText::new(keys::SECRET_NOT_REENCRYPTED).with("environment", environment.clone())
-            }
+            } => match environment {
+                Some(environment) => UserText::new(keys::SECRET_NOT_REENCRYPTED)
+                    .with("environment", environment.clone()),
+                None => UserText::new(keys::SECRET_COLLECTION_NOT_REENCRYPTED),
+            },
             Self::SecretUnavailable { reason, .. }
             | Self::NotReencrypted { reason, .. }
             | Self::Secret(reason) => reason.user_text(),

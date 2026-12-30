@@ -10,8 +10,8 @@ use ac_domain::environment::interpolate;
 use ac_domain::exchange::RequestBody;
 use tokio::sync::mpsc;
 
-use super::environments::Context;
-use super::runs::{scope, secrets_of};
+use super::environments::{Context, own_variables, secrets_of};
+use super::runs::scope;
 use super::secrets::explain;
 use super::{App, Inner};
 use crate::command::{CommandAck, SocketId};
@@ -25,7 +25,7 @@ use crate::resolve::Prepared;
 use crate::resolve_body::resolve_body;
 use crate::signing::{Signer, aws, unix_now};
 use crate::text::UserText;
-use crate::view::{OutgoingRequest, SocketMessageView, VariableDraft};
+use crate::view::{OutgoingRequest, SocketMessageView};
 
 /// Open connections; dropping a sender closes its connection.
 pub(super) type Sockets = HashMap<SocketId, mpsc::UnboundedSender<String>>;
@@ -98,25 +98,22 @@ impl<
     /// The body as text, with variables filled in, and what to mask in it.
     fn socket_text(&self, outgoing: &OutgoingRequest) -> Result<(String, Masking), AppError> {
         let context = self.context(outgoing.context.as_ref())?;
-        let own = VariableDraft::to_plain_variables(&outgoing.variables);
+        let own = own_variables(context.as_ref(), &outgoing.variables);
         let runtime = self.runtime_variables(outgoing);
         let variables = scope(context.as_ref(), &own, &runtime).values();
-        let unlocked = context
-            .as_ref()
-            .and_then(|context| context.unlocked.as_ref());
         let body = resolve_body(
             &outgoing.body.to_body(),
             &mut Vec::new(),
             context.as_ref().map(Context::root),
             &|text: &str| interpolate(text, |name| variables.get(name).copied()),
         )
-        .map_err(|error| explain(error, unlocked))?;
+        .map_err(|error| explain(error, context.as_ref(), &own))?;
         let Some(RequestBody::Bytes(bytes)) = body else {
             return Err(AppError::SocketMessageKind);
         };
         Ok((
             String::from_utf8_lossy(&bytes).into_owned(),
-            Masking::new(secrets_of(unlocked), None),
+            Masking::new(secrets_of(context.as_ref(), &own), None),
         ))
     }
 }

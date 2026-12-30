@@ -1,8 +1,8 @@
-//! A login the user enters for a single action.
+//! A login the user enters for a download.
 
 use serde::Deserialize;
 
-/// User name and password, used once and never stored.
+/// User name and password, stored only if the user wants that (encrypted).
 #[derive(Clone, PartialEq, Eq, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
@@ -11,6 +11,9 @@ pub struct LoginView {
     pub username: String,
     /// Password.
     pub password: String,
+    /// Remember it, encrypted in the collection, for the next update.
+    #[serde(default)]
+    pub remember: bool,
 }
 
 impl std::fmt::Debug for LoginView {
@@ -18,6 +21,7 @@ impl std::fmt::Debug for LoginView {
         f.debug_struct("LoginView")
             .field("username", &self.username)
             .field("password", &"***")
+            .field("remember", &self.remember)
             .finish()
     }
 }

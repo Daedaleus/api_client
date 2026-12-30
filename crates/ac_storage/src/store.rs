@@ -4,8 +4,8 @@
 use std::path::{Path, PathBuf};
 
 use ac_app::ports::{
-    CollectionStore, Location, OpenedCollection, OpenedProject, ProjectChange, StoreError,
-    StoreErrorKind, TextFile,
+    CollectionStore, Location, OpenedCollection, OpenedProject, ProjectChange, SecretsOf,
+    StoreError, StoreErrorKind, TextFile,
 };
 use ac_domain::collection::{Collection, ItemId, Request, RequestDefaults};
 use ac_domain::environment::Environment;
@@ -112,7 +112,7 @@ impl CollectionStore for FileStore {
     fn remove(&self, path: &Path) -> Result<(), StoreError> {
         remove::remove_item(path, self.discard).map_err(store_error)?;
         if is_environment_file(path) {
-            self.discard_secrets(path)?;
+            self.discard_secrets(SecretsOf::Environment(path))?;
         }
         Ok(())
     }
@@ -189,18 +189,14 @@ impl CollectionStore for FileStore {
         }
     }
 
-    fn read_secrets(&self, environment_file: &Path) -> Result<Option<Vec<u8>>, StoreError> {
-        secrets_file::read_secrets(environment_file).map_err(store_error)
+    fn read_secrets(&self, of: SecretsOf<'_>) -> Result<Option<Vec<u8>>, StoreError> {
+        secrets_file::read_secrets(of).map_err(store_error)
     }
 
-    fn write_secrets(
-        &self,
-        environment_file: &Path,
-        data: Option<&[u8]>,
-    ) -> Result<(), StoreError> {
+    fn write_secrets(&self, of: SecretsOf<'_>, data: Option<&[u8]>) -> Result<(), StoreError> {
         match data {
-            Some(data) => secrets_file::write_secrets(environment_file, data).map_err(store_error),
-            None => self.discard_secrets(environment_file),
+            Some(data) => secrets_file::write_secrets(of, data).map_err(store_error),
+            None => self.discard_secrets(of),
         }
     }
 
@@ -250,9 +246,9 @@ impl CollectionStore for FileStore {
 }
 
 impl FileStore {
-    /// Discards the secrets file of an environment, if there is one.
-    fn discard_secrets(&self, environment_file: &Path) -> Result<(), StoreError> {
-        let path = secrets_file::secrets_path(environment_file);
+    /// Discards a secrets file, if there is one.
+    fn discard_secrets(&self, of: SecretsOf<'_>) -> Result<(), StoreError> {
+        let path = secrets_file::secrets_path(of);
         if !path.exists() {
             return Ok(());
         }

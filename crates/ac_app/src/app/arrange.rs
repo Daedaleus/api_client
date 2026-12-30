@@ -42,6 +42,7 @@ where
         let item = opened.collection.find(id).ok_or(AppError::UnknownItem)?;
         let (parent, index) = parent_of(&opened.collection, id).ok_or(AppError::UnknownItem)?;
         let dir = writable(&opened, parent)?;
+        let mut copies = Vec::new();
         let (path, copy) = match item {
             Item::Request(request) => {
                 let copy = Request {
@@ -49,11 +50,13 @@ where
                     name: name.to_owned(),
                     ..request.clone()
                 };
+                copies.push((request.id, copy.id));
                 (self.inner.store.create_request(dir, &copy)?, copy.id)
             }
-            Item::Folder(folder) => self.copy_folder(folder, dir, name)?,
+            Item::Folder(folder) => self.copy_folder(folder, dir, name, &mut copies)?,
         };
         self.inner.store.move_item(&path, dir, index + 1)?;
+        self.copy_item_secrets(&opened, &copies)?;
         self.reload(&opened.root, Some(copy))
     }
 
@@ -93,15 +96,18 @@ where
     }
 
     /// Copies `folder` with new ids into `parent` as `name`, keeping the
-    /// order of its items; returns the new folder's path and id.
+    /// order of its items; returns the new folder's path and id. The ids of
+    /// everything copied go to `copies`, `(from, to)`.
     fn copy_folder(
         &self,
         folder: &Folder,
         parent: &Path,
         name: &str,
+        copies: &mut Vec<(ItemId, ItemId)>,
     ) -> Result<(std::path::PathBuf, ItemId), AppError> {
         let store = &self.inner.store;
         let (dir, id) = store.create_folder(parent, name)?;
+        copies.push((folder.id, id));
         store.save_folder_defaults(
             &dir,
             id,
@@ -117,14 +123,15 @@ where
         )?;
         for (position, item) in folder.items.iter().enumerate() {
             let path = match item {
-                Item::Request(request) => store.create_request(
-                    &dir,
-                    &Request {
+                Item::Request(request) => {
+                    let copy = Request {
                         id: ItemId::new(),
                         ..request.clone()
-                    },
-                )?,
-                Item::Folder(inner) => self.copy_folder(inner, &dir, &inner.name)?.0,
+                    };
+                    copies.push((request.id, copy.id));
+                    store.create_request(&dir, &copy)?
+                }
+                Item::Folder(inner) => self.copy_folder(inner, &dir, &inner.name, copies)?.0,
             };
             store.move_item(&path, &dir, position)?;
         }

@@ -15,6 +15,7 @@ use ac_interchange::update::source_of;
 use ac_interchange::{ImportError, Imported, ItemSetting, Skipped, SkippedKind, import_collection};
 
 use super::App;
+use super::import_url::Download;
 use crate::command::{CommandAck, QueryResult};
 use crate::error::AppError;
 use crate::oauth::{TOKEN_PLACEHOLDER, authorize};
@@ -60,13 +61,13 @@ impl<
     }
 
     /// Writes an import into `path` – or, without one, an unsaved collection
-    /// in a temporary folder – and opens it. `url` and what came from there
-    /// are recorded for later updates.
+    /// in a temporary folder – and opens it. The address it was downloaded
+    /// from and what came from there are recorded for later updates.
     pub(super) fn store_import(
         &self,
         imported: &Imported,
         path: Option<&str>,
-        url: Option<String>,
+        download: Option<Download<'_>>,
     ) -> Result<CommandAck, AppError> {
         let root = match path {
             Some(path) => Path::new(path).to_owned(),
@@ -77,8 +78,16 @@ impl<
             &imported.collection,
             &imported.environments,
         )?;
-        let source = ImportSource {
+        if let Some(Download {
             url,
+            login: Some(login),
+        }) = &download
+            && login.remember
+        {
+            self.keep_source_login(&opened, url, login)?;
+        }
+        let source = ImportSource {
+            url: download.map(|download| download.url.into()),
             requests: source_of(&opened.collection),
         };
         self.inner.store.write_import_source(&root, &source)?;

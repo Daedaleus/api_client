@@ -279,7 +279,7 @@ impl RequestDraft {
     /// If the id, name or method is not valid.
     pub fn to_request(&self) -> Result<Request, AppError> {
         Ok(Request {
-            variables: VariableDraft::to_plain_variables(&self.variables),
+            variables: VariableDraft::to_variables(&self.variables),
             auth: self.auth.to_auth(),
             certificate_check: self.certificate_check.to_check(),
             transport: self.transport.to_settings(),

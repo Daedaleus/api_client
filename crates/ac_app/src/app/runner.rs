@@ -379,6 +379,8 @@ fn with_data(variables: &mut Vec<VariableDraft>, row: &DataRow) {
         {
             variable.value.clone_from(value);
             variable.enabled = true;
+            // The row decides, also with an empty value; it is no secret.
+            variable.secret = false;
             found = true;
         }
         if !found {

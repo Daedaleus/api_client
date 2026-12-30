@@ -1,24 +1,34 @@
 //! Encrypted secrets and their recipients (ADR S4): `secrets/<name>.age`
-//! belongs to `environments/<name>.toml`; `.age-recipients` in the collection
-//! root lists the public keys to encrypt for. This module only moves bytes
+//! belongs to `environments/<name>.toml`, `secrets/.collection.age` to the
+//! collection with its folders and requests; `.age-recipients` in the
+//! collection root lists the public keys to encrypt for. This module only moves bytes
 //! and lines – encryption is the job of `ac_secrets`.
 
 use std::path::{Path, PathBuf};
 
+use ac_app::ports::SecretsOf;
+
 use crate::document;
 use crate::error::StorageError;
-use crate::format::{RECIPIENTS_FILE, SECRETS_EXTENSION, SECRETS_FOLDER};
+use crate::format::{COLLECTION_SECRETS, RECIPIENTS_FILE, SECRETS_EXTENSION, SECRETS_FOLDER};
 
 /// Comment at the top of a new recipients file.
 const RECIPIENTS_HEADER: &str = "\
 # Public keys the secrets of this collection are encrypted for, one per line
-# (age1… or ssh-ed25519 …/ssh-rsa …). After a change, save an environment
-# with secrets to re-encrypt them.
+# (age1… or ssh-ed25519 …/ssh-rsa …). Better change them in the app: it
+# re-encrypts the secrets.
 ";
 
-/// The secrets file of the environment file `environment_file`.
+/// The secrets file of an environment or a collection.
 #[must_use]
-pub fn secrets_path(environment_file: &Path) -> PathBuf {
+pub fn secrets_path(of: SecretsOf<'_>) -> PathBuf {
+    let environment_file = match of {
+        SecretsOf::Collection(root) => {
+            let name = format!("{COLLECTION_SECRETS}.{SECRETS_EXTENSION}");
+            return root.join(SECRETS_FOLDER).join(name);
+        }
+        SecretsOf::Environment(file) => file,
+    };
     let stem = environment_file.file_stem().unwrap_or_default();
     let root = environment_file
         .parent()
@@ -29,12 +39,13 @@ pub fn secrets_path(environment_file: &Path) -> PathBuf {
         .with_extension(SECRETS_EXTENSION)
 }
 
-/// The encrypted secrets of an environment, `None` if it has none.
+/// The encrypted secrets of an environment or collection, `None` if it has
+/// none.
 ///
 /// # Errors
 /// If the file exists but cannot be read.
-pub fn read_secrets(environment_file: &Path) -> Result<Option<Vec<u8>>, StorageError> {
-    let path = secrets_path(environment_file);
+pub fn read_secrets(of: SecretsOf<'_>) -> Result<Option<Vec<u8>>, StorageError> {
+    let path = secrets_path(of);
     match std::fs::read(&path) {
         Ok(data) => Ok(Some(data)),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
@@ -42,12 +53,12 @@ pub fn read_secrets(environment_file: &Path) -> Result<Option<Vec<u8>>, StorageE
     }
 }
 
-/// Writes the encrypted secrets of an environment atomically.
+/// Writes the encrypted secrets of an environment or collection atomically.
 ///
 /// # Errors
 /// If the folder or file cannot be written.
-pub fn write_secrets(environment_file: &Path, data: &[u8]) -> Result<(), StorageError> {
-    let path = secrets_path(environment_file);
+pub fn write_secrets(of: SecretsOf<'_>, data: &[u8]) -> Result<(), StorageError> {
+    let path = secrets_path(of);
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir).map_err(|error| StorageError::io(dir, error))?;
     }

@@ -3,13 +3,25 @@
 //! user's public key and encrypted bytes.
 
 use std::collections::BTreeMap;
+use std::path::Path;
 
 use crate::text::{UserText, keys};
 
-/// Secret values of one environment by variable name.
+/// Secret values by name: the variables of an environment, or the entries of
+/// a collection (see `app::item_secrets`).
 pub type SecretValues = BTreeMap<String, String>;
 
-/// Encrypts and decrypts the secret values of environments.
+/// Whose secret values are meant; each of them has its own encrypted file.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SecretsOf<'a> {
+    /// The environment in this file.
+    Environment(&'a Path),
+    /// The collection in this folder: the secrets of the collection itself,
+    /// its folders and requests, and the login of its import source.
+    Collection(&'a Path),
+}
+
+/// Encrypts and decrypts secret values.
 pub trait SecretVault: Send + Sync + 'static {
     /// The user's own public key; creates the key on first use.
     ///

@@ -20,6 +20,7 @@ use ac_domain::script::{ScriptPhase, Scripts};
 
 use super::App;
 use super::collections::item_id_from;
+use super::environments::own_variables;
 use super::runs::scope;
 use crate::error::AppError;
 use crate::ports::{
@@ -30,7 +31,6 @@ use crate::resolve::Prepared;
 use crate::text::UserText;
 use crate::view::{
     BodyDraft, HeaderDraft, OutgoingRequest, ResponseView, RunOutcomeView, TestResultView,
-    VariableDraft,
 };
 
 /// Variables set by scripts, per open collection (`None`: requests outside
@@ -248,7 +248,7 @@ where
         outgoing: &OutgoingRequest,
     ) -> Result<Vec<(String, String)>, AppError> {
         let context = self.context(outgoing.context.as_ref())?;
-        let own = VariableDraft::to_plain_variables(&outgoing.variables);
+        let own = own_variables(context.as_ref(), &outgoing.variables);
         let runtime = self.runtime_variables(outgoing);
         let mut variables: Vec<(String, String)> = scope(context.as_ref(), &own, &runtime)
             .values()
