@@ -35,6 +35,9 @@ issue it closes ("Closes #N").
 
 - README, CONTRIBUTING, SECURITY, this file, issues, PR texts and commit
   messages in **English**.
+- **The user documentation exists in English and German:** `docs/manual`,
+  `docs/scripting.md`, `docs/cli.md` and the same paths below `docs/de`. Change
+  both together; a frontend test checks pages, links and language links.
 - **Code comments and doc comments in English**, as are identifiers (types,
   functions, variables, files).
 - **Bilingual interface (German/English)** via i18n: language taken from the
