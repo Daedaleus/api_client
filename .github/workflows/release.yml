@@ -116,23 +116,23 @@ jobs:
       - name: Command line runner
         shell: bash
         env:
-          NAME: api-client-cli-${{ matrix.cli }}
+          NAME: clidog-${{ matrix.cli }}
           TARGETS: ${{ matrix.targets }}
         run: |
           mise run licenses:cli
           mkdir -p "cli/$NAME/licenses"
           built=()
           for target in $TARGETS; do
-            cargo build --release --locked -p ac_cli --target "$target"
-            built+=("target/$target/release/api-client-cli")
+            cargo build --release --locked -p cdog_cli --target "$target"
+            built+=("target/$target/release/clidog")
           done
           case "$RUNNER_OS" in
             Windows) cp "${built[0]}.exe" "cli/$NAME/" ;;
             macOS)
-              lipo -create "${built[@]}" -output "cli/$NAME/api-client-cli"
+              lipo -create "${built[@]}" -output "cli/$NAME/clidog"
               # Without a developer account, like the app: the linker signs
               # only the Apple Silicon half.
-              codesign --force --sign - "cli/$NAME/api-client-cli"
+              codesign --force --sign - "cli/$NAME/clidog"
               ;;
             *) cp "${built[0]}" "cli/$NAME/" ;;
           esac
@@ -146,7 +146,7 @@ jobs:
       - name: Check the command line runner in its archive
         shell: bash
         env:
-          NAME: api-client-cli-${{ matrix.cli }}
+          NAME: clidog-${{ matrix.cli }}
         run: |
           mkdir unpacked
           if [ "$RUNNER_OS" = Windows ]; then
@@ -156,14 +156,14 @@ jobs:
           fi
           cd "unpacked/$NAME"
           test -s licenses/third-party-cli.txt
-          ./api-client-cli --version
+          ./clidog --version
           if [ "$RUNNER_OS" = macOS ]; then
-            codesign --verify --strict api-client-cli
-            lipo api-client-cli -verify_arch arm64 x86_64
+            codesign --verify --strict clidog
+            lipo clidog -verify_arch arm64 x86_64
           fi
           # Reads the example collection and reports; its server is not there.
           code=0
-          ./api-client-cli run "$GITHUB_WORKSPACE/crates/ac_storage/src/tests/fixtures/shop-api" \
+          ./clidog run "$GITHUB_WORKSPACE/crates/cdog_storage/src/tests/fixtures/shop-api" \
             --format junit > report.xml || code=$?
           cat report.xml
           test "$code" -eq 1
@@ -179,9 +179,9 @@ jobs:
           hdiutil detach "$RUNNER_TEMP/dmg"
           app="$RUNNER_TEMP/CDog.app"
           codesign --verify --deep --strict --verbose=2 "$app"
-          lipo "$app/Contents/MacOS/api-client" -verify_arch arm64 x86_64
+          lipo "$app/Contents/MacOS/cdog" -verify_arch arm64 x86_64
           test -s "$app/Contents/Resources/licenses/third-party-rust.txt"
-          "$app/Contents/MacOS/api-client" &
+          "$app/Contents/MacOS/cdog" &
           pid=$!
           sleep 15
           kill "$pid"

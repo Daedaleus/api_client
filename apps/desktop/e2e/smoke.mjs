@@ -104,17 +104,16 @@ if (!(process.platform in DRIVERS)) {
 }
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const program =
-  process.argv[2] ??
-  path.join(ROOT, 'target', 'release', WINDOWS ? 'api-client.exe' : 'api-client');
+  process.argv[2] ?? path.join(ROOT, 'target', 'release', WINDOWS ? 'cdog.exe' : 'cdog');
 
 const steps = [];
 /** stdout and stderr of the program, shown when the test fails. */
 let output = '';
-const webviewData = mkdtempSync(path.join(os.tmpdir(), 'api-client-e2e-'));
+const webviewData = mkdtempSync(path.join(os.tmpdir(), 'cdog-e2e-'));
 /** A copy of the example collection the test may change. */
-const collections = mkdtempSync(path.join(os.tmpdir(), 'api-client-e2e-collection-'));
+const collections = mkdtempSync(path.join(os.tmpdir(), 'cdog-e2e-collection-'));
 const collectionDir = path.join(collections, 'shop-api');
-cpSync(path.join(ROOT, 'crates/ac_storage/src/tests/fixtures/shop-api'), collectionDir, {
+cpSync(path.join(ROOT, 'crates/cdog_storage/src/tests/fixtures/shop-api'), collectionDir, {
   recursive: true,
 });
 /** The running program and its window (drivers/). */
@@ -362,7 +361,7 @@ const closedUrl = `http://127.0.0.1:${await freePort()}/`;
 const identityFile = path.join(webviewData, 'identity.txt');
 // A CI key of the user must not mix into the test.
 const environment = { ...process.env };
-delete environment.API_CLIENT_IDENTITY;
+delete environment.CDOG_IDENTITY;
 const { start } = await import(DRIVERS[process.platform]);
 const started = Date.now();
 try {
@@ -372,12 +371,12 @@ try {
     onOutput: (chunk) => (output += chunk),
     env: {
       ...environment,
-      API_CLIENT_IDENTITY_FILE: identityFile,
+      CDOG_IDENTITY_FILE: identityFile,
       // The request history goes there too, never into the user's.
-      API_CLIENT_DATA_DIR: webviewData,
-      API_CLIENT_CONFIG_DIR: webviewData,
+      CDOG_DATA_DIR: webviewData,
+      CDOG_CONFIG_DIR: webviewData,
       // The newest version is looked up here, never on GitHub.
-      API_CLIENT_LATEST_RELEASE: `${origin}/releases/latest`,
+      CDOG_LATEST_RELEASE: `${origin}/releases/latest`,
       // The browser for OAuth 2 sign-ins: a script that follows the redirect.
       BROWSER: `'${process.execPath}' '${path.join(ROOT, 'apps', 'desktop', 'e2e', 'fake-browser.mjs')}'`,
       RUST_BACKTRACE: '1',
@@ -490,6 +489,7 @@ writeFileSync(devFile, readFileSync(devFile, 'utf8').replace('http://localhost:8
 const projectDir = path.join(path.dirname(collectionDir), 'depot-project');
 const projectFile = path.join(projectDir, 'project.toml');
 mkdirSync(path.join(projectDir, 'stock'), { recursive: true });
+// Both files as they were written before 0.6.
 writeFileSync(
   path.join(projectDir, 'stock', 'collection.toml'),
   `format = "api-client/collection"
@@ -561,7 +561,7 @@ check(
 );
 writeFileSync(
   path.join(collectionDir, 'products', 'broken.toml'),
-  'format = "api-client/request"\nversion = 1\nid = "0198c5a0-0000-7000-8000-0000000000e2"\nname = "Repaired"\n\n[request]\nmethod = "GET"\nurl = "{{baseUrl}}/repaired"\n',
+  'format = "cdog/request"\nversion = 1\nid = "0198c5a0-0000-7000-8000-0000000000e2"\nname = "Repaired"\n\n[request]\nmethod = "GET"\nurl = "{{baseUrl}}/repaired"\n',
 );
 rmSync(path.join(collectionDir, 'products', 'wrong.toml'));
 writeFileSync(healthFile, saved.replace('saved=1', 'saved=2'));
@@ -1174,7 +1174,7 @@ check(driver.running(), 'program still running after the cURL round trip');
 
 const postmanFile = path.join(
   ROOT,
-  'crates/ac_interchange/src/tests/fixtures/shop.postman_collection.json',
+  'crates/cdog_interchange/src/tests/fixtures/shop.postman_collection.json',
 );
 const importedDir = path.join(collections, 'imported-from-postman');
 const importAck = await evaluate(`window.__TAURI_INTERNALS__.invoke('execute', {
@@ -1201,7 +1201,7 @@ check(
   login.includes('[request.scripts]') && login.includes('pm.environment.set'),
   'imported Postman test script taken over',
 );
-const openapiFile = path.join(ROOT, 'crates/ac_interchange/src/tests/fixtures/shop.openapi.yaml');
+const openapiFile = path.join(ROOT, 'crates/cdog_interchange/src/tests/fixtures/shop.openapi.yaml');
 const fromOpenapi = path.join(collections, 'imported-from-openapi');
 const openapiAck = await evaluate(`window.__TAURI_INTERNALS__.invoke('execute', {
   command: {
@@ -1235,7 +1235,7 @@ check(
     .some((text) => text.includes('Name already taken')),
   'OpenAPI responses are described in the docs',
 );
-const swaggerFile = path.join(ROOT, 'crates/ac_interchange/src/tests/fixtures/pets.swagger.yaml');
+const swaggerFile = path.join(ROOT, 'crates/cdog_interchange/src/tests/fixtures/pets.swagger.yaml');
 const fromSwagger = path.join(collections, 'imported-from-swagger');
 const swaggerAck = await evaluate(`window.__TAURI_INTERNALS__.invoke('execute', {
   command: {
@@ -1252,7 +1252,10 @@ check(
     ),
   'Swagger 2.0 description imported',
 );
-const brunoFile = path.join(ROOT, 'crates/ac_interchange/src/tests/fixtures/bruno-shop/bruno.json');
+const brunoFile = path.join(
+  ROOT,
+  'crates/cdog_interchange/src/tests/fixtures/bruno-shop/bruno.json',
+);
 const fromBruno = path.join(collections, 'imported-from-bruno');
 const brunoAck = await evaluate(`window.__TAURI_INTERNALS__.invoke('execute', {
   command: {
@@ -1278,7 +1281,7 @@ const unsavedAck = await evaluate(`window.__TAURI_INTERNALS__.invoke('execute', 
 })`);
 const unsavedRoot = unsavedAck?.collection?.root ?? '';
 check(
-  unsavedAck?.collection?.temporary === true && unsavedRoot.includes('api-client-unsaved'),
+  unsavedAck?.collection?.temporary === true && unsavedRoot.includes('cdog-unsaved'),
   'import without a folder stays unsaved in a temporary folder',
 );
 const savedAs = path.join(collections, 'saved-from-unsaved');

@@ -55,12 +55,12 @@ const server = http.createServer((request, response) => {
 });
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 
-const data = mkdtempSync(path.join(os.tmpdir(), 'api-client-screenshots-'));
+const data = mkdtempSync(path.join(os.tmpdir(), 'cdog-screenshots-'));
 const collection = path.join(data, 'tea-shop');
 cpSync(path.join(HERE, 'demo', 'tea-shop'), collection, { recursive: true });
 writeFileSync(
   path.join(data, 'settings.toml'),
-  `format = "api-client/settings"
+  `format = "cdog/settings"
 version = 1
 
 [proxy]
@@ -70,21 +70,21 @@ url = "http://127.0.0.1:${server.address().port}"
 );
 
 const environment = { ...process.env };
-delete environment.API_CLIENT_IDENTITY;
+delete environment.CDOG_IDENTITY;
 const { start } = await import('./drivers/devtools.mjs');
 let driver;
 try {
   driver = await start({
-    program: path.join(ROOT, 'target', 'release', 'api-client.exe'),
+    program: path.join(ROOT, 'target', 'release', 'cdog.exe'),
     dataDir: data,
     onOutput: () => {},
     env: {
       ...environment,
       // Never asks GitHub; without a redirect there is no hint in the pictures.
-      API_CLIENT_LATEST_RELEASE: `http://127.0.0.1:${server.address().port}/`,
-      API_CLIENT_IDENTITY_FILE: path.join(data, 'identity.txt'),
-      API_CLIENT_DATA_DIR: data,
-      API_CLIENT_CONFIG_DIR: data,
+      CDOG_LATEST_RELEASE: `http://127.0.0.1:${server.address().port}/`,
+      CDOG_IDENTITY_FILE: path.join(data, 'identity.txt'),
+      CDOG_DATA_DIR: data,
+      CDOG_CONFIG_DIR: data,
     },
   });
   mkdirSync(IMAGES, { recursive: true });

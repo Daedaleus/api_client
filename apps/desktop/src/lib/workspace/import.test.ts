@@ -91,7 +91,7 @@ describe('collection import', () => {
     const api = new FakeApi();
     const workspace = new Workspace(api, storage);
     api.file = 'C:\\exports\\shop.json';
-    const unsaved = { ...shop(), temporary: true, root: 'C:\\Temp\\api-client-unsaved\\x' };
+    const unsaved = { ...shop(), temporary: true, root: 'C:\\Temp\\cdog-unsaved\\x' };
     api.answers.push({ type: 'collectionImported', collection: unsaved, skipped: [] });
     await workspace.importCollection('postman');
     expect(storage.data.get('openCollections')).toBe('[]');

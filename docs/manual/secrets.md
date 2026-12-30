@@ -57,7 +57,7 @@ A pipeline is a colleague without a computer: it gets a key pair of its own.
    the private key, and the public key as a comment.
 2. Add the public key as a recipient and commit, as above.
 3. Store the content of `ci-key.txt` as a protected variable of your CI system
-   and hand it to the runner as `API_CLIENT_IDENTITY`. Then delete the file.
+   and hand it to the runner as `CDOG_IDENTITY`. Then delete the file.
 
 More on the [command line runner](../cli.md).
 

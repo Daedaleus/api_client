@@ -16,43 +16,45 @@ Decisions with lasting impact are recorded as ADRs in [`docs/adr/`](https://gith
 
 ## Workspace and dependency direction
 
-Local crates use the neutral prefix `ac_` until the product name is chosen.
+Local crates are called after the product, `cdog_…`; the command line program
+is `clidog`. Before 0.6 both had other names: `cdog_domain::product` knows the
+former ones, so that files, folders and variables from then still work.
 
 ```
-       apps/desktop (ac_desktop, Tauri)   crates/ac_cli   [ac_egui, fallback]
+       apps/desktop (cdog_desktop, Tauri)   crates/cdog_cli   [egui, fallback]
                           \                        |                   /
-                           +---- composition roots: wire adapters into ac_app ----+
+                           +---- composition roots: wire adapters into cdog_app ----+
                                        |                     |
-   adapters:   ac_storage   ac_http   ac_secrets   ac_scripting   ac_interchange
+   adapters:   cdog_storage   cdog_http   cdog_secrets   cdog_scripting   cdog_interchange
                     \          |          |             |              /
                      +-------- implement the ports defined in --------+
-                                        ac_app   use cases, commands/queries/events,
+                                        cdog_app   use cases, commands/queries/events,
                                           |      view models, ports (traits)
-                                        ac_domain  pure: types, rules, interpolation
+                                        cdog_domain  pure: types, rules, interpolation
 ```
 
-- Dependencies point **inwards only**. `ac_domain` has no internal
-  dependencies, no I/O and no async. `ac_app` depends only on `ac_domain`.
-- Adapters depend on `ac_app`/`ac_domain`, never on each other or on a UI.
-- Only composition roots (`apps/desktop`, `crates/ac_cli`) know the adapters.
+- Dependencies point **inwards only**. `cdog_domain` has no internal
+  dependencies, no I/O and no async. `cdog_app` depends only on `cdog_domain`.
+- Adapters depend on `cdog_app`/`cdog_domain`, never on each other or on a UI.
+- Only composition roots (`apps/desktop`, `crates/cdog_cli`) know the adapters.
 - Test doubles for the ports (`FakeHttpSender`, `MemoryStore`, …) live
-  in `ac_app::testing`, compiled for `ac_app`'s own tests and for other
+  in `cdog_app::testing`, compiled for `cdog_app`'s own tests and for other
   crates via the `testing` feature. A separate test-util crate would see a
-  different copy of the port traits in `ac_app`'s unit tests.
+  different copy of the port traits in `cdog_app`'s unit tests.
 
 | Crate | Milestone | Responsibility |
 |---|---|---|
-| `ac_domain` | M0 | Collection, folder, request, environment, variable, response, protocol types, `{{var}}` resolution |
-| `ac_app` | M1 | Facade, use cases, ports, view models, events |
-| `ac_http` | M1 | `HttpSender` adapter (reqwest), one shared client |
-| `ac_desktop` | M1 | Tauri app: thin commands, event forwarding |
-| `ac_storage` | M2 | File format, migrations, backups |
-| `ac_secrets` | M3 | age encryption, recipients, key store |
-| `ac_scripting` | M4 | JavaScript engine, TypeScript transpiling, sandbox, checker and completion |
-| `ac_interchange` | M6 | Import (Postman, Insomnia, Bruno, OpenAPI, HAR, cURL), export (Postman, cURL, code snippets, Playwright), data files |
-| `ac_cli` | M6 | Command line runner for CI |
+| `cdog_domain` | M0 | Collection, folder, request, environment, variable, response, protocol types, `{{var}}` resolution |
+| `cdog_app` | M1 | Facade, use cases, ports, view models, events |
+| `cdog_http` | M1 | `HttpSender` adapter (reqwest), one shared client |
+| `cdog_desktop` | M1 | Tauri app: thin commands, event forwarding |
+| `cdog_storage` | M2 | File format, migrations, backups |
+| `cdog_secrets` | M3 | age encryption, recipients, key store |
+| `cdog_scripting` | M4 | JavaScript engine, TypeScript transpiling, sandbox, checker and completion |
+| `cdog_interchange` | M6 | Import (Postman, Insomnia, Bruno, OpenAPI, HAR, cURL), export (Postman, cURL, code snippets, Playwright), data files |
+| `cdog_cli` | M6 | Command line runner for CI |
 
-## Application layer (`ac_app`)
+## Application layer (`cdog_app`)
 
 An `App` facade built from `Ports`:
 
@@ -67,20 +69,20 @@ acts on the files the store reports and answers with the tree as it is
 afterwards – so changes made outside the app (an editor, `git pull`) show up
 without a watcher, and there is no cache to get out of step.
 
-Ports (traits) live in `ac_app::ports`; their test doubles in
-`ac_app::testing`:
+Ports (traits) live in `cdog_app::ports`; their test doubles in
+`cdog_app::testing`:
 
 | Port | Adapter | Purpose |
 |---|---|---|
-| `HttpSender` | `ac_http` | Send a request, open a WebSocket connection |
-| `BrowserLogin` | `ac_http` | OAuth 2 sign-in in the browser |
-| `CollectionStore` | `ac_storage` | Collections, environments, flows on disk |
-| `HistoryStore` | `ac_storage` | Request history |
-| `SettingsStore` | `ac_storage` | Settings of the app |
-| `CookieStore` | `ac_storage` | Cookie jars between two starts (already encrypted by `ac_app`) |
-| `SecretVault` | `ac_secrets` | Encrypt and decrypt secrets, own key |
-| `ScriptRunner` | `ac_scripting` | Run scripts and flows (a flow sends through `FlowHost`, implemented by `ac_app`) |
-| `ScriptAssist` | `ac_scripting` | Diagnostics and completion |
+| `HttpSender` | `cdog_http` | Send a request, open a WebSocket connection |
+| `BrowserLogin` | `cdog_http` | OAuth 2 sign-in in the browser |
+| `CollectionStore` | `cdog_storage` | Collections, environments, flows on disk |
+| `HistoryStore` | `cdog_storage` | Request history |
+| `SettingsStore` | `cdog_storage` | Settings of the app |
+| `CookieStore` | `cdog_storage` | Cookie jars between two starts (already encrypted by `cdog_app`) |
+| `SecretVault` | `cdog_secrets` | Encrypt and decrypt secrets, own key |
+| `ScriptRunner` | `cdog_scripting` | Run scripts and flows (a flow sends through `FlowHost`, implemented by `cdog_app`) |
+| `ScriptAssist` | `cdog_scripting` | Diagnostics and completion |
 
 View models are plain serde structs. Display texts travel as
 `UserText { key, args }` and are translated only in the UI, so a language
@@ -88,8 +90,8 @@ switch also covers messages that are already shown.
 
 ## Desktop UI (Tauri)
 
-- `apps/desktop/src-tauri` (`ac_desktop`): `main.rs` only starts; each Tauri
-  command is a thin call into `ac_app`; events are forwarded to the window.
+- `apps/desktop/src-tauri` (`cdog_desktop`): `main.rs` only starts; each Tauri
+  command is a thin call into `cdog_app`; events are forwarded to the window.
   Tauri's tokio runtime is the single background runtime.
 - `apps/desktop/src`: Svelte 5 + Vite + TypeScript (strict), components by
   Atomic Design, BEM CSS, design tokens for light/dark, CodeMirror 6 as
@@ -101,12 +103,12 @@ switch also covers messages that are already shown.
   (actions that touch several of them). Components only render and call
   them; tests drive them through a fake `Api`.
 - **Typed boundary:** `tauri-specta` generates `src/lib/bindings.ts` from the
-  Rust types (behind an optional `specta` feature in `ac_app`). The program
-  `ac_desktop --bin bindings` writes it (`mise run bindings`) or checks it
+  Rust types (behind an optional `specta` feature in `cdog_app`). The program
+  `cdog_desktop --bin bindings` writes it (`mise run bindings`) or checks it
   (`--check`, part of `mise run lint` and CI). A program, not a unit test:
   test binaries linking Tauri cannot start on Windows (missing application
-  manifest), so `ac_desktop` has no unit tests – its logic lives in
-  `ac_app`. The UI imports the types through `src/lib/types.ts`.
+  manifest), so `cdog_desktop` has no unit tests – its logic lives in
+  `cdog_app`. The UI imports the types through `src/lib/types.ts`.
 - Large response bodies: metadata plus a preview in the view model, the raw
   body via a binary IPC response – never one huge JSON string.
 - **egui fallback:** `apps/egui` would build the same `App` with the same
@@ -123,7 +125,7 @@ switch also covers messages that are already shown.
 - `Variable` value is `Plain(String)` or `Secret(SecretRef)`; secret values
   are zeroized in memory and masked in `Debug`/`Display`.
 - Variable precedence: runtime > request > folder > environment > collection
-  (`ac_domain::scope`; runtime variables are set by scripts).
+  (`cdog_domain::scope`; runtime variables are set by scripts).
 - A failed request is a normal outcome (`RunOutcome::Failed`), not an error
   that crashes anything.
 
@@ -134,7 +136,7 @@ TOML, one file per request, comments and order preserved on save
 are rewritten only when the user saves, atomically (temporary file, then
 rename). Damaged files are reported, skipped and never overwritten; files from
 a newer version open read-only. Specification: [`docs/format/v1.md`](format/v1.md);
-implementation: `ac_storage`.
+implementation: `cdog_storage`.
 
 ```
 my-api/

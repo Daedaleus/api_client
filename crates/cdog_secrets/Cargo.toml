@@ -1,0 +1,20 @@
+[package]
+name = "cdog_secrets"
+description = "Secrets adapter: age encryption for several recipients (ADR S4)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+cdog_app.workspace = true
+cdog_domain.workspace = true
+age.workspace = true
+toml_edit.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

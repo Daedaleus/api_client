@@ -1,4 +1,4 @@
-// Environments below other environments (as in ac_domain::environment_tree):
+// Environments below other environments (as in cdog_domain::environment_tree):
 // a stage with one environment per role. The inner one has the variables of
 // the outer ones and overrides them. A missing parent or a circle, possible
 // in files edited by hand, ends the chain.

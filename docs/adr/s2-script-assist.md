@@ -57,7 +57,7 @@ three completion cases against a sample `api.d.ts`, for three approaches:
 ## Decision
 
 1. **The TypeScript language service in QuickJS** checks and completes
-   scripts, in `ac_scripting` behind the `ScriptAssist` port. The application
+   scripts, in `cdog_scripting` behind the `ScriptAssist` port. The application
    layer exposes diagnostics and completions as view models; CodeMirror only
    shows them. This keeps the full type checker below the replaceable UI.
 2. **One long-lived language service on its own worker thread**, started in

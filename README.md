@@ -28,7 +28,7 @@ A fast desktop app for Windows, Linux and macOS, written in Rust – an
 alternative to tools like Bruno or Postman. **No premium tier, no account, no
 cloud:** every feature is available to everyone.
 
-CDog is short for *Courierdog*. The name is provisional, and the app is still in
+CDog is short for *Courierdog*. The app is still in
 early development, but usable.
 
 ## Features
@@ -89,7 +89,7 @@ gh attestation verify <file> --repo Daedaleus/api_client
 </details>
 
 The [command line runner](https://daedaleus.github.io/api_client/cli.html) for CI and scripts is a download of its
-own: `api-client-cli-….zip` for Windows, `….tar.gz` for Linux and macOS. To build it or
+own: `clidog-….zip` for Windows, `….tar.gz` for Linux and macOS. To build it or
 the app yourself, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Quick start
@@ -103,12 +103,12 @@ the app yourself, see [CONTRIBUTING.md](CONTRIBUTING.md).
 4. **Test the response** under *Scripts*, e.g.
    `test('is created', () => { expect(res.status).toBe(201); });`
 5. **Commit the folder** to git. Your team opens it in the app, and CI runs it
-   with `api-client-cli run ./my-collection --env Staging`.
+   with `clidog run ./my-collection --env Staging`.
 
 ### A request file
 
 ```toml
-format = "api-client/request"
+format = "cdog/request"
 version = 1
 name = "Create order"
 

@@ -14,7 +14,7 @@ work/                        ← folder of the project
 ```
 
 ```toml
-format = "api-client/project"
+format = "cdog/project"
 version = 1
 id = "0193a8f2-7c1e-7b40-9d3a-5f2c8e1b4a70"
 name = "Work"

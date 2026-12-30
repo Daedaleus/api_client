@@ -139,7 +139,7 @@ can no longer decrypt the secrets yourself.
 
 For CI, create a key for the pipeline, add its public key as a recipient,
 and give the pipeline the private key in the environment variable
-`API_CLIENT_IDENTITY` ([command line runner](../cli.md)). Unencrypted SSH
+`CDOG_IDENTITY` ([command line runner](../cli.md)). Unencrypted SSH
 keys in `~/.ssh` (`id_ed25519`, `id_rsa`) are used too.
 
 If a secret cannot be decrypted (no matching key), plain variables keep

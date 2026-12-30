@@ -2,7 +2,7 @@
 
 [Deutsch](de/cli.md)
 
-`api-client-cli` runs the requests of a collection one after another – all of
+`clidog` runs the requests of a collection one after another – all of
 them, a folder or one request – with an environment, and reports what
 happened. It is meant for CI pipelines and scripts.
 
@@ -13,29 +13,29 @@ always lead to the newest version:
 
 | System | File |
 |---|---|
-| Windows | [api-client-cli-windows-x64.zip](https://github.com/Daedaleus/api_client/releases/latest/download/api-client-cli-windows-x64.zip) |
-| Linux (glibc 2.35 or later) | [api-client-cli-linux-x64.tar.gz](https://github.com/Daedaleus/api_client/releases/latest/download/api-client-cli-linux-x64.tar.gz) |
-| macOS | [api-client-cli-macos-universal.tar.gz](https://github.com/Daedaleus/api_client/releases/latest/download/api-client-cli-macos-universal.tar.gz) |
+| Windows | [clidog-windows-x64.zip](https://github.com/Daedaleus/api_client/releases/latest/download/clidog-windows-x64.zip) |
+| Linux (glibc 2.35 or later) | [clidog-linux-x64.tar.gz](https://github.com/Daedaleus/api_client/releases/latest/download/clidog-linux-x64.tar.gz) |
+| macOS | [clidog-macos-universal.tar.gz](https://github.com/Daedaleus/api_client/releases/latest/download/clidog-macos-universal.tar.gz) |
 
 In a pipeline on Linux:
 
 ```sh
-curl -fsSL https://github.com/Daedaleus/api_client/releases/latest/download/api-client-cli-linux-x64.tar.gz | tar -xz
-./api-client-cli-linux-x64/api-client-cli run ./my-api --env Staging
+curl -fsSL https://github.com/Daedaleus/api_client/releases/latest/download/clidog-linux-x64.tar.gz | tar -xz
+./clidog-linux-x64/clidog run ./my-api --env Staging
 ```
 
 For the same result every time, use a fixed version: replace `latest/download`
-with `download/v0.5.0`. macOS blocks a program downloaded with the browser;
+with `download/v0.6.0`. macOS blocks a program downloaded with the browser;
 downloaded with `curl` as above it runs. From source:
-`cargo build --release -p ac_cli`.
+`cargo build --release -p cdog_cli`.
 
 ## Running requests
 
 ```sh
-api-client-cli run ./my-api --env Staging
-api-client-cli run ./my-api --env Staging --only Auth/Login
-api-client-cli run ./my-api --env Staging --format junit > report.xml
-api-client-cli run ./my-api --env Staging --data users.csv --delay 200 --bail
+clidog run ./my-api --env Staging
+clidog run ./my-api --env Staging --only Auth/Login
+clidog run ./my-api --env Staging --format junit > report.xml
+clidog run ./my-api --env Staging --data users.csv --delay 200 --bail
 ```
 
 | Option | Meaning |
@@ -75,8 +75,10 @@ response, or a status of 400 or more), `2` when the run could not start
 
 **Secrets** are decrypted with the user's own key (the same as the desktop
 app's). In CI, put the content of an age key file into the environment
-variable `API_CLIENT_IDENTITY` and add its public key to the collection's
-recipients ([ADR S4](adr/s4-age-keys.md)).
+variable `CDOG_IDENTITY` and add its public key to the collection's
+recipients ([ADR S4](adr/s4-age-keys.md)). Before 0.6 the variable was called
+`API_CLIENT_IDENTITY` and the program `api-client-cli`; the variable still works
+under that name.
 
 **OAuth 2:** client credentials work as in the app. The authorization code
 opens the browser for signing in, so it is meant for runs on a developer's
@@ -96,12 +98,12 @@ test.
 
 ## Flows
 
-`api-client-cli flows` runs the [flows](scripting.md#flows) of a collection,
+`clidog flows` runs the [flows](scripting.md#flows) of a collection,
 its tests over several requests:
 
 ```sh
-api-client-cli flows ./my-api --env Staging
-api-client-cli flows ./my-api --env Staging --only order --format junit > report.xml
+clidog flows ./my-api --env Staging
+clidog flows ./my-api --env Staging --only order --format junit > report.xml
 ```
 
 | Option | Meaning |

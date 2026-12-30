@@ -9,6 +9,10 @@
   "error.ambiguous_environment": {"de": "Mehrere Umgebungen heißen „{name}“. Gib den vollen Namen an: {paths}.", "en": "Several environments are named “{name}”. Use the full name: {paths}."},
   "error.environment_cycle": {"de": "Eine Umgebung kann nicht zu sich selbst oder zu ihrer eigenen Unter-Umgebung gehören.", "en": "An environment cannot belong to itself or to one of its own sub-environments."},
   "error.environment_in_use": {"de": "„{name}“ hat Unter-Umgebungen. Lösche sie zuerst oder ordne sie einer anderen Umgebung zu.", "en": "“{name}” has sub-environments. Delete them first or move them to another environment."},
+  "error.folders_in_use": {
+    "de": "CDog kann Einstellungen und Schlüssel der früheren Version nicht übernehmen. Läuft sie noch? Dann schließe sie und starte CDog neu. Es ist nichts verloren.",
+    "en": "CDog cannot take over the settings and keys of the earlier version. Is it still running? Then close it and start CDog again. Nothing is lost."
+  },
   "error.unknown_environment": {"de": "Keine Umgebung namens „{name}“.", "en": "No environment named “{name}”."},
   "error.nothing_to_run": {"de": "Kein Ordner oder Request unter „{path}“.", "en": "No folder or request at “{path}”."},
   "error.no_flows": {"de": "Die Collection hat keine Flows.", "en": "The collection has no flows."},

@@ -15,7 +15,7 @@ $root = Split-Path $PSScriptRoot -Parent
 Set-Location $root
 
 $name = "CDog"
-$built = Join-Path $root "target\release\api-client.exe"
+$built = Join-Path $root "target\release\cdog.exe"
 $dist = Join-Path $root "dist"
 $target = Join-Path $dist "$name.exe"
 

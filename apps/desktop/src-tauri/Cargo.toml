@@ -1,13 +1,13 @@
 [package]
-name = "ac_desktop"
-description = "Desktop app (Tauri): wires the adapters into ac_app and forwards commands and events."
+name = "cdog_desktop"
+description = "Desktop app (Tauri): wires the adapters into cdog_app and forwards commands and events."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
 publish.workspace = true
 # The app itself; `bindings` is a helper program (see below).
-default-run = "ac_desktop"
+default-run = "cdog_desktop"
 
 # Checks or writes the TypeScript bindings. No test harness: test binaries
 # linking Tauri cannot start on Windows (see src/lib.rs). Behind a feature
@@ -29,16 +29,19 @@ miniz_oxide.workspace = true
 tauri-build.workspace = true
 
 [dependencies]
-ac_app = { workspace = true, features = ["specta"] }
-ac_http.workspace = true
-ac_scripting.workspace = true
-ac_secrets.workspace = true
-ac_storage.workspace = true
+cdog_app = { workspace = true, features = ["specta"] }
+cdog_http.workspace = true
+cdog_scripting.workspace = true
+cdog_secrets.workspace = true
+cdog_storage.workspace = true
 serde.workspace = true
 specta.workspace = true
 specta-typescript = { workspace = true, optional = true }
 tauri.workspace = true
 tauri-plugin-dialog.workspace = true
+# rfd: a message before the window exists (the dialog plugin uses it, too).
+rfd.workspace = true
+serde_json.workspace = true
 tauri-specta.workspace = true
 tokio = { workspace = true, features = ["sync"] }
 

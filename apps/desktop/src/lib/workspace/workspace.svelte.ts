@@ -802,7 +802,7 @@ export class Workspace {
   /**
    * Whether the server certificate is checked for a tab's request: its own
    * setting, else the innermost folder or the collection that has one; on
-   * by default (as when sending, ac_domain::tls).
+   * by default (as when sending, cdog_domain::tls).
    */
   checksCertificates(tab: RequestTab): boolean {
     const chain: CertificateCheckView[] = [tab.draft.certificateCheck];
