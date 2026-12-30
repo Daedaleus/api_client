@@ -2,8 +2,9 @@
 // scripts can ask for (see `XmlElement` of the script API), why it is not
 // valid, and the names to suggest while it is written.
 
-import type { CompletionContext, CompletionResult } from '@codemirror/autocomplete';
+import { CompletionContext, type CompletionResult } from '@codemirror/autocomplete';
 import { completeFromSchema } from '@codemirror/lang-xml';
+import { ensureSyntaxTree } from '@codemirror/language';
 
 /** A path or attribute of a document, with a value it has there. */
 export interface XmlName {
@@ -69,6 +70,9 @@ export function xmlProblem(text: string): string | null {
   return message ? `${line}:${column} ${message.trim()}` : problem.trim();
 }
 
+/** Wait at most this long for the text up to the cursor to be parsed (ms). */
+const PARSE_TIME = 200;
+
 /** An opened element's name, as far as it is written out. */
 const OPENED = /<([\p{L}_][\p{L}\p{N}_.:-]*)/gu;
 
@@ -84,5 +88,12 @@ export function completeXml(context: CompletionContext): CompletionResult | null
     if (name !== undefined && !isTyped) names.add(name);
   }
   const elements = [...names].map((name) => ({ name }));
-  return completeFromSchema(elements, [])(context) as CompletionResult | null;
+  // The editor parses in small steps: on a busy computer it may not have come
+  // to the cursor yet. An empty update takes over what is parsed here.
+  ensureSyntaxTree(context.state, context.pos, PARSE_TIME);
+  const { state } = context.state.update({});
+  return completeFromSchema(
+    elements,
+    [],
+  )(new CompletionContext(state, context.pos, context.explicit)) as CompletionResult | null;
 }

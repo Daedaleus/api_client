@@ -1,5 +1,6 @@
 import { CompletionContext } from '@codemirror/autocomplete';
 import { xml } from '@codemirror/lang-xml';
+import { syntaxTree } from '@codemirror/language';
 import { EditorState } from '@codemirror/state';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -9,6 +10,8 @@ const ORDER = `<s:Envelope xmlns:s="urn:s" xmlns="urn:o">
   <s:Body><item id="7" s:kind="tea">green
      tea</item><item id="8"/><long>${'x'.repeat(60)}</long></s:Body>
 </s:Envelope>`;
+
+afterEach(() => vi.restoreAllMocks());
 
 describe('xmlNames', () => {
   it('lists every path and attribute once, with its first value', () => {
@@ -35,8 +38,6 @@ describe('xmlNames', () => {
 });
 
 describe('xmlProblem', () => {
-  afterEach(() => vi.restoreAllMocks());
-
   it('is null for valid and empty text', () => {
     for (const text of ['', '  ', ORDER, '<a>{{value}}</a>']) expect(xmlProblem(text)).toBeNull();
   });
@@ -69,6 +70,18 @@ describe('completeXml', () => {
   it('suggests the elements of the text, but not the one being typed', () => {
     expect(at('<o:a><o:b>1</o:b><o|</o:a>')).toEqual(['o:a', 'o:b']);
     expect(at('<a><b/><|</a>')).toEqual(['a', 'b']);
+  });
+
+  it('does not depend on how far the editor has parsed', () => {
+    // A clock that jumps leaves the editor no time to parse the text at first.
+    let now = 0;
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => (now += 1000));
+    const doc = `<all>${'<a>1</a>'.repeat(2000)}<`;
+    const state = EditorState.create({ doc, extensions: xml() });
+    clock.mockRestore();
+    expect(syntaxTree(state).length).toBeLessThan(doc.length);
+    const result = completeXml(new CompletionContext(state, doc.length, false));
+    expect(result?.options.map(({ label }) => label)).toEqual(['all', 'a']);
   });
 
   it('suggests the end tag that is due', () => {
