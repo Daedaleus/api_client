@@ -4,6 +4,7 @@
 // or a look at another area loses none of them.
 
 import type { Api } from '../api';
+import { environmentColor, environmentLayers, environmentTree } from '../environment-tree';
 import { toUserText } from '../errors';
 import type {
   CollectionView,
@@ -25,6 +26,7 @@ export const COLLECTION_COLUMN = 'collection';
 
 export interface Column {
   id: string;
+  /** The environment's full name. */
   name: string;
   color: EnvironmentColor | null;
   readOnly: boolean;
@@ -124,7 +126,14 @@ export class EnvironmentTable {
     const { collection } = this;
     if (!collection) return [];
     const own: Column = { id: COLLECTION_COLUMN, name: '', color: null, readOnly: false };
-    return [own, ...collection.environments];
+    const { environments } = collection;
+    const columns = environmentTree(environments).map(({ environment, path }) => ({
+      id: environment.id,
+      name: path,
+      color: environmentColor(environments, environment.id),
+      readOnly: environment.readOnly ?? false,
+    }));
+    return [own, ...columns];
   }
 
   /** The variables' names: defined ones, new ones, and those only requests mention. */
@@ -157,7 +166,7 @@ export class EnvironmentTable {
     }
     let state: CellState = 'empty';
     if (this.#lacks(column, name)) state = 'missing';
-    else if (column !== COLLECTION_COLUMN && this.#usable(COLLECTION_COLUMN, name)) {
+    else if (this.#sources(column).some((id) => id !== column && this.#usable(id, name))) {
       state = 'inherited';
     }
     return { state, value: '', secret: false, stored: false };
@@ -256,9 +265,10 @@ export class EnvironmentTable {
 
   /**
    * Where `name` can get its value for the request of `tab`, weakest first;
-   * without a request of this collection only collection and environment.
+   * without a request of this collection only collection and environments
+   * (the chosen one after those it belongs to).
    */
-  origin(name: string, environment: EnvironmentDraft | null, tab: RequestTab | null): Step[] {
+  origin(name: string, environments: EnvironmentDraft[], tab: RequestTab | null): Step[] {
     const { collection } = this;
     if (!collection) return [];
     const shown = (variable: VariableDraft | undefined) => {
@@ -268,7 +278,7 @@ export class EnvironmentTable {
     const steps: Step[] = [
       { kind: 'collection', name: '', value: shown(this.#variable(COLLECTION_COLUMN, name)) },
     ];
-    if (environment) {
+    for (const environment of environments) {
       const value = shown(this.#variable(environment.id, name));
       steps.push({ kind: 'environment', name: environment.name, value });
     }
@@ -282,12 +292,21 @@ export class EnvironmentTable {
     return steps;
   }
 
-  /** Requests need `name`, and neither `column` nor the collection has it. */
+  /** The columns whose variables apply in `column`, itself included. */
+  #sources(column: string): string[] {
+    const layers = environmentLayers(this.collection?.environments ?? [], column);
+    return [COLLECTION_COLUMN, ...layers.map(({ id }) => id)];
+  }
+
+  /** Requests need `name`, and `column` neither has it nor takes it over. */
   #lacks(column: string, name: string): boolean {
     if (!this.#uses.some((use) => use.name === name)) return false;
-    if (this.#usable(COLLECTION_COLUMN, name) || this.#usable(column, name)) return false;
-    // The collection need not have it if environments can.
-    return column !== COLLECTION_COLUMN || this.columns.length === 1;
+    if (this.#sources(column).some((id) => this.#usable(id, name))) return false;
+    // What passes its variables on need not have it: those below can.
+    const environments = this.collection?.environments ?? [];
+    return column === COLLECTION_COLUMN
+      ? environments.length === 0
+      : environments.every(({ parentId }) => parentId !== column);
   }
 
   #usable(column: string, name: string): boolean {

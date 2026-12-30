@@ -13,11 +13,12 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use ac_domain::collection::{Item, ItemId, Request};
+use ac_domain::environment_tree::{self, NotFound};
 use ac_interchange::data_file::{DataFormat, DataRow, parse_data_file};
 
 use super::App;
 use super::script_runs::Execution;
-use crate::error::AppError;
+use crate::error::{AppError, EnvironmentTreeError};
 use crate::ports::{
     BrowserLogin, CollectionStore, HttpSender, OpenedCollection, ScriptRunner, SecretVault,
 };
@@ -239,7 +240,7 @@ impl<
     }
 }
 
-/// The id of the environment `name`, if one is wanted.
+/// The id of the environment `name` (or `Outer/Inner`), if one is wanted.
 pub(super) fn environment_id(
     opened: &OpenedCollection,
     name: Option<&str>,
@@ -247,12 +248,15 @@ pub(super) fn environment_id(
     let Some(name) = name else {
         return Ok(None);
     };
-    opened
-        .environments
-        .iter()
-        .find(|environment| environment.name == name)
-        .map(|environment| Some(environment.id.to_string()))
-        .ok_or_else(|| AppError::UnknownEnvironment(name.to_owned()))
+    match environment_tree::find(&opened.environments, name) {
+        Ok(environment) => Ok(Some(environment.id.to_string())),
+        Err(NotFound::Unknown) => Err(AppError::UnknownEnvironment(name.to_owned())),
+        Err(NotFound::Ambiguous(paths)) => Err(EnvironmentTreeError::Ambiguous {
+            name: name.to_owned(),
+            paths,
+        }
+        .into()),
+    }
 }
 
 /// The saved `request` as the editor would send it.

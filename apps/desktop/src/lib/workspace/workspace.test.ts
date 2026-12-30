@@ -381,12 +381,35 @@ describe('Workspace', () => {
     });
   });
 
+  it('previews the variables a sub-environment takes over', async () => {
+    const { workspace } = await setup();
+    const tree = shop();
+    tree.environments.push({
+      id: 'e2',
+      name: 'Customer',
+      parentId: 'e1',
+      color: null,
+      variables: [{ name: 'user', value: 'carl', enabled: true, secret: false }],
+      readOnly: false,
+    });
+    workspace.collections.apply(tree);
+    await workspace.openRequest('c1', 'r2');
+    const tab = workspace.tabs.active!;
+    workspace.environments.choose('c1', 'e2');
+    expect(workspace.variablesFor(tab).get('user')).toBe('carl');
+    expect(workspace.variablesFor(tab).get('baseUrl')).toBe('http://localhost:8080');
+    expect(workspace.variableInfo(tab).get('baseUrl')?.source).toBe('environment');
+    await workspace.send(tab);
+    expect(tab.environment).toBe('Dev / Customer');
+  });
+
   it('creates an environment, chooses it and opens it in the editor', async () => {
     const { api, workspace } = await setup();
     const created = shop();
     created.environments.push({
       id: 'e2',
       name: 'Prod',
+      parentId: null,
       color: null,
       variables: [],
       readOnly: false,
@@ -400,6 +423,7 @@ describe('Workspace', () => {
       type: 'createEnvironment',
       collectionId: 'c1',
       name: 'Prod',
+      parentId: null,
     });
     expect(workspace.environments.of(workspace.collections.find('c1'))?.name).toBe('Prod');
     expect(workspace.editing?.draft.name).toBe('Prod');

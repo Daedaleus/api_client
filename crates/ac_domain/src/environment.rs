@@ -18,6 +18,9 @@ pub struct Environment {
     pub id: ItemId,
     /// Display name, e.g. `Staging`.
     pub name: String,
+    /// The environment this one belongs to: its variables apply here too, own
+    /// ones win (see [`crate::environment_tree`]).
+    pub parent: Option<ItemId>,
     /// What it is marked with, so production is not used by mistake.
     pub color: Option<EnvironmentColor>,
     /// Variables in display order.
@@ -122,6 +125,7 @@ impl Environment {
         Self {
             id: ItemId::new(),
             name: name.into(),
+            parent: None,
             color: None,
             variables: Vec::new(),
         }

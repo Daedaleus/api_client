@@ -206,6 +206,12 @@ pub mod keys {
     pub const OTHER_DRIVE: &str = "error.other_drive";
     /// No environment of this name. Argument: `name`.
     pub const UNKNOWN_ENVIRONMENT: &str = "error.unknown_environment";
+    /// Several environments have this name. Arguments: `name`, `paths`.
+    pub const AMBIGUOUS_ENVIRONMENT: &str = "error.ambiguous_environment";
+    /// An environment cannot belong to itself or to a missing one.
+    pub const ENVIRONMENT_CYCLE: &str = "error.environment_cycle";
+    /// Others belong to the environment to delete. Argument: `name`.
+    pub const ENVIRONMENT_IN_USE: &str = "error.environment_in_use";
     /// Nothing matches what should be run. Argument: `path`.
     pub const NOTHING_TO_RUN: &str = "error.nothing_to_run";
     /// The collection has no flows.
@@ -247,7 +253,7 @@ pub mod keys {
 
     /// All keys with the names of their placeholders, checked against the
     /// translation file by a test.
-    pub const ALL: [(&str, &[&str]); 94] = [
+    pub const ALL: [(&str, &[&str]); 97] = [
         (URL_EMPTY, &[]),
         (SOCKET_DIGEST, &[]),
         (SOCKET_MESSAGE_KIND, &[]),
@@ -326,6 +332,9 @@ pub mod keys {
         (PROJECT_EXISTS, &["path"]),
         (OTHER_DRIVE, &["path"]),
         (UNKNOWN_ENVIRONMENT, &["name"]),
+        (AMBIGUOUS_ENVIRONMENT, &["name", "paths"]),
+        (ENVIRONMENT_CYCLE, &[]),
+        (ENVIRONMENT_IN_USE, &["name"]),
         (NOTHING_TO_RUN, &["path"]),
         (NO_FLOWS, &[]),
         (UNKNOWN_FLOW, &["name"]),

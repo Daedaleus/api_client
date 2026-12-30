@@ -42,8 +42,8 @@ value several times, set a variable in the script before sending:
 
 ### Which value wins
 
-The more specific place wins: **collection < environment < outer folder <
-inner folder < request < scripts**. So a request variable overrides the
+The more specific place wins: **collection < environment < sub-environment <
+outer folder < inner folder < request < scripts**. So a request variable overrides the
 environment, and a value a script set (e.g. a fresh token) overrides
 everything. Variables set by scripts are kept in memory only and never
 written to disk.
@@ -62,12 +62,31 @@ production and green for development. It marks the picker and the column in
 the table. The colour is part of the environment's file, so everyone who
 shares the collection sees the same one.
 
+### Stages and roles: sub-environments
+
+An environment can belong to another one, e.g. *DEV* with *Participant* and
+*Customer*. The inner one takes over all variables, secrets and the colour of
+the outer one and adds or overrides its own. So the server address is set once
+in *DEV*, and each role only has its login:
+
+| | `baseUrl` | `user` |
+|---|---|---|
+| DEV | `https://dev.example.com` | |
+| DEV / Participant | *inherited* | `paula` |
+| DEV / Customer | *inherited* | `carl` |
+
+Create one with the **+** in the column of the outer environment, or choose
+**Belongs to** in *Edit environment*. The picker shows the full name. An
+environment others belong to can only be deleted once they are gone or moved.
+On the command line, use `--env DEV/Customer`.
+
 ### All environments side by side
 
 *Environment* in the navigation shows every variable of the collection as a
 row, with a column for the collection and one per environment.
 
-- An empty field **inherits** the collection's value. Type to set a value,
+- An empty field **inherits** the value of the collection or of the
+  environment it belongs to. Type to set a value,
   empty the field to inherit again. **Ctrl+S** or *Save* writes all changes.
 - **Missing** marks a value that requests need and that neither the
   environment nor the collection has. The list above the table leads to

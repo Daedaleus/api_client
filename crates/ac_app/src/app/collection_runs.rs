@@ -14,6 +14,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, MutexGuard, PoisonError};
 use std::time::Duration;
 
+use ac_domain::environment_tree;
+
 use super::App;
 use super::collections::item_id_from;
 use super::runner::RunPlan;
@@ -103,15 +105,13 @@ impl<
         let opened = self.current(collection_id)?;
         let environment = match &settings.environment_id {
             None => None,
-            Some(id) => Some(
-                opened
-                    .environments
-                    .iter()
-                    .find(|environment| environment.id.to_string() == *id)
-                    .ok_or(AppError::UnknownItem)?
-                    .name
-                    .clone(),
-            ),
+            Some(id) => {
+                let path = environment_tree::path(&opened.environments, item_id_from(id)?);
+                if path.is_empty() {
+                    return Err(AppError::UnknownItem);
+                }
+                Some(path)
+            }
         };
         let only_item = match &settings.item_id {
             // The collection itself is all of it.

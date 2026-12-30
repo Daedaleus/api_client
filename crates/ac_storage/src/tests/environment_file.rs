@@ -83,6 +83,33 @@ fn colours_are_stored_by_name_and_unknown_ones_kept() {
 }
 
 #[test]
+fn the_parent_is_stored_by_id_and_unreadable_ones_kept() {
+    let (_temp, root) = shop_api();
+    let path = root.join("environments").join("dev.toml");
+    let before = read(&path);
+    let (mut dev, _) = read_environment(&path).unwrap();
+    assert_eq!(dev.parent, None);
+
+    let stage = Environment::new("DEV").id;
+    dev.parent = Some(stage);
+    save_environment(&path, &dev).unwrap();
+    let text = read(&path);
+    assert!(text.contains(&format!("parent = \"{stage}\"")), "{text}");
+    assert_eq!(read_environment(&path).unwrap().0, dev);
+
+    dev.parent = None;
+    save_environment(&path, &dev).unwrap();
+    assert_eq!(read(&path), before);
+
+    std::fs::write(&path, text.replace(&stage.to_string(), "DEV")).unwrap();
+    let (mut odd, _) = read_environment(&path).unwrap();
+    assert_eq!(odd.parent, None);
+    odd.name = "Development".into();
+    save_environment(&path, &odd).unwrap();
+    assert!(read(&path).contains("parent = \"DEV\""));
+}
+
+#[test]
 fn new_environments_get_a_file_in_the_environments_folder() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path().join("api");

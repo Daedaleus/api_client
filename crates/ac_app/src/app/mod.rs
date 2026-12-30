@@ -259,7 +259,8 @@ impl<
             Command::CreateEnvironment {
                 collection_id,
                 name,
-            } => self.create_environment(&collection_id, &name),
+                parent_id,
+            } => self.create_environment(&collection_id, &name, parent_id.as_deref()),
             Command::SaveEnvironment {
                 collection_id,
                 environment,

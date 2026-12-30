@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/svelte';
+import { render, screen, within } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -10,6 +10,7 @@ function setup(readOnly = false, error: UserText | null = null) {
   const draft: EnvironmentDraft = $state({
     id: 'e1',
     name: 'Dev',
+    parentId: null,
     color: null,
     readOnly,
     variables: [
@@ -18,7 +19,11 @@ function setup(readOnly = false, error: UserText | null = null) {
     ],
   });
   const props = { onsave: vi.fn(), oncancel: vi.fn(), ondelete: vi.fn() };
-  render(EnvironmentEditor, { draft, error, ...props });
+  const environments: EnvironmentDraft[] = [
+    draft,
+    { id: 'e2', name: 'INT', parentId: null, color: null, readOnly: false, variables: [] },
+  ];
+  render(EnvironmentEditor, { draft, environments, error, ...props });
   return { draft, ...props };
 }
 
@@ -40,6 +45,20 @@ describe('EnvironmentEditor', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(onsave).toHaveBeenCalled();
+  });
+
+  it('chooses the environment it belongs to', async () => {
+    const { draft } = setup();
+    const parent = screen.getByRole('combobox', { name: 'Belongs to' });
+    expect(
+      within(parent)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['No other environment', 'INT']);
+    await userEvent.selectOptions(parent, 'INT');
+    expect(draft.parentId).toBe('e2');
+    await userEvent.selectOptions(parent, 'No other environment');
+    expect(draft.parentId).toBeNull();
   });
 
   it('marks the environment with a colour', async () => {

@@ -2,12 +2,15 @@
   import Button from '../atoms/Button.svelte';
   import RowsEditor, { type RowLabels } from '../molecules/RowsEditor.svelte';
   import { ENVIRONMENT_COLORS } from '../../lib/environment-colors';
+  import { possibleParents } from '../../lib/environment-tree';
   import { i18n } from '../../lib/i18n/i18n.svelte';
   import type { EnvironmentDraft, UserText } from '../../lib/types';
 
   interface Props {
     /** A copy of the environment; edited in place. */
     draft: EnvironmentDraft;
+    /** All environments of the collection, to choose what this one belongs to. */
+    environments: EnvironmentDraft[];
     /** Why saving or deleting failed. */
     error: UserText | null;
     onsave: () => void;
@@ -15,7 +18,7 @@
     ondelete: () => void;
   }
 
-  let { draft, error, onsave, oncancel, ondelete }: Props = $props();
+  let { draft, environments, error, onsave, oncancel, ondelete }: Props = $props();
 
   const VARIABLE_LABELS: RowLabels = {
     enabled: 'env.variable_enabled',
@@ -26,6 +29,15 @@
     empty: 'env.no_variables',
     secret: { toggle: 'env.variable_secret', placeholder: 'env.secret_placeholder' },
   };
+
+  let parents = $derived(possibleParents(environments, draft.id));
+
+  /** Value of the "belongs to none" option (ids are never empty). */
+  const NONE = '';
+
+  function choose(event: Event) {
+    draft.parentId = (event.currentTarget as HTMLSelectElement).value || null;
+  }
 
   function submit(event: SubmitEvent) {
     event.preventDefault();
@@ -64,6 +76,26 @@
           autofocus
         />
       </label>
+      {#if parents.length > 0}
+        <label class="environment-editor__field">
+          <span>{i18n.t('env.parent')}</span>
+          <select
+            class="environment-editor__input"
+            value={draft.parentId ?? NONE}
+            onchange={choose}
+            disabled={draft.readOnly}
+            aria-describedby="environment-editor-parent"
+          >
+            <option value={NONE}>{i18n.t('env.parent_none')}</option>
+            {#each parents as { environment, path } (environment.id)}
+              <option value={environment.id}>{path}</option>
+            {/each}
+          </select>
+        </label>
+        <p id="environment-editor-parent" class="environment-editor__note">
+          {i18n.t('env.parent_hint')}
+        </p>
+      {/if}
       <fieldset class="environment-editor__colors" disabled={draft.readOnly}>
         <legend class="environment-editor__legend">{i18n.t('env.color')}</legend>
         {#each [null, ...ENVIRONMENT_COLORS] as color (color)}

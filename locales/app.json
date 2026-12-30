@@ -6,6 +6,9 @@
   "cli.tests": {"de": "{total} Tests: {passed} bestanden, {failed} fehlgeschlagen", "en": "{total} tests: {passed} passed, {failed} failed"},
   "cli.iteration": {"de": "Durchlauf {number}", "en": "Iteration {number}"},
   "cli.stopped": {"de": "Nach dem ersten Fehler angehalten.", "en": "Stopped after the first failure."},
+  "error.ambiguous_environment": {"de": "Mehrere Umgebungen heißen „{name}“. Gib den vollen Namen an: {paths}.", "en": "Several environments are named “{name}”. Use the full name: {paths}."},
+  "error.environment_cycle": {"de": "Eine Umgebung kann nicht zu sich selbst oder zu ihrer eigenen Unter-Umgebung gehören.", "en": "An environment cannot belong to itself or to one of its own sub-environments."},
+  "error.environment_in_use": {"de": "„{name}“ hat Unter-Umgebungen. Lösche sie zuerst oder ordne sie einer anderen Umgebung zu.", "en": "“{name}” has sub-environments. Delete them first or move them to another environment."},
   "error.unknown_environment": {"de": "Keine Umgebung namens „{name}“.", "en": "No environment named “{name}”."},
   "error.nothing_to_run": {"de": "Kein Ordner oder Request unter „{path}“.", "en": "No folder or request at “{path}”."},
   "error.no_flows": {"de": "Die Collection hat keine Flows.", "en": "The collection has no flows."},
@@ -1085,6 +1088,12 @@
   "env.none": { "de": "Keine Umgebung", "en": "No environment" },
   "env.new": { "de": "Neue Umgebung", "en": "New environment" },
   "env.edit": { "de": "Umgebung bearbeiten", "en": "Edit environment" },
+  "env.parent": { "de": "Gehört zu", "en": "Belongs to" },
+  "env.parent_none": { "de": "Keiner anderen Umgebung", "en": "No other environment" },
+  "env.parent_hint": {
+    "de": "Übernimmt deren Variablen und Farbe. Eigene Werte gehen vor.",
+    "en": "Takes over its variables and colour. Own values win."
+  },
   "env.color": { "de": "Farbe", "en": "Colour" },
   "env.color_none": { "de": "Keine Farbe", "en": "No colour" },
   "env.color_red": { "de": "Rot", "en": "Red" },
@@ -1115,6 +1124,10 @@
   "variables.collection": { "de": "Collection", "en": "Collection" },
   "variables.request": { "de": "Request", "en": "Request" },
   "variables.active": { "de": "aktiv", "en": "active" },
+  "variables.add_below": {
+    "de": "Unter-Umgebung von „{name}“ anlegen",
+    "en": "New sub-environment of “{name}”"
+  },
   "variables.edit": { "de": "Umgebung „{name}“ bearbeiten", "en": "Edit environment “{name}”" },
   "variables.remove": { "de": "Variable „{name}“ überall entfernen", "en": "Remove variable “{name}” everywhere" },
   "variables.explain": { "de": "Zeigen, welcher Wert gilt", "en": "Show which value wins" },
@@ -1258,6 +1271,10 @@
   "dialog.delete_environment": {
     "de": "Umgebung „{name}“ in den Papierkorb verschieben?",
     "en": "Move environment “{name}” to the trash?"
+  },
+  "dialog.new_sub_environment": {
+    "de": "Neue Unter-Umgebung von „{name}“",
+    "en": "New sub-environment of “{name}”"
   },
   "dialog.new_environment": { "de": "Neue Umgebung", "en": "New environment" },
   "quit.title": { "de": "CDog beenden?", "en": "Quit CDog?" },

@@ -1,6 +1,7 @@
 <script lang="ts">
   import EnvironmentDot from '../atoms/EnvironmentDot.svelte';
   import IconButton from '../atoms/IconButton.svelte';
+  import { environmentColor, environmentTree } from '../../lib/environment-tree';
   import { i18n } from '../../lib/i18n/i18n.svelte';
   import type { EnvironmentDraft } from '../../lib/types';
 
@@ -17,7 +18,7 @@
 
   let { environments, chosen, onchoose, onedit, onnew, onrecipients }: Props = $props();
 
-  let color = $derived(environments.find(({ id }) => id === chosen)?.color ?? null);
+  let color = $derived(environmentColor(environments, chosen));
 
   /** Value of the "no environment" option (ids are never empty). */
   const NONE = '';
@@ -43,8 +44,8 @@
       })}
     >
       <option value={NONE}>{i18n.t('env.none')}</option>
-      {#each environments as environment (environment.id)}
-        <option value={environment.id}>{environment.name}</option>
+      {#each environmentTree(environments) as { environment, path } (environment.id)}
+        <option value={environment.id}>{path}</option>
       {/each}
     </select>
   </label>

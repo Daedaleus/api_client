@@ -43,7 +43,7 @@ denselben Wert mehrmals, setz im Skript vor dem Senden eine Variable:
 
 ### Welcher Wert gilt
 
-Der speziellere Ort gewinnt: **Collection < Umgebung < äußerer Ordner < innerer Ordner
+Der speziellere Ort gewinnt: **Collection < Umgebung < Unter-Umgebung < äußerer Ordner < innerer Ordner
 < Request < Skripte**. Eine Variable des Requests gilt also vor der Umgebung, und ein
 Wert, den ein Skript setzt (z. B. ein frisches Token), vor allem anderen. Von Skripten
 gesetzte Variablen bleiben nur im Arbeitsspeicher und werden nie gespeichert.
@@ -62,12 +62,30 @@ Produktion und Grün für die Entwicklung. Sie markiert die Auswahl oben rechts 
 Spalte in der Tabelle. Die Farbe steht in der Datei der Umgebung, dein ganzes Team sieht
 also dieselbe.
 
+### Stages und Rollen: Unter-Umgebungen
+
+Eine Umgebung kann zu einer anderen gehören, z. B. *DEV* mit *Teilnehmer* und
+*Kunde*. Die innere übernimmt alle Variablen, Secrets und die Farbe der äußeren und
+ergänzt oder überschreibt sie. Die Server-Adresse steht also nur einmal in *DEV*, und
+jede Rolle hat nur ihre Zugangsdaten:
+
+| | `baseUrl` | `user` |
+|---|---|---|
+| DEV | `https://dev.example.com` | |
+| DEV / Teilnehmer | *geerbt* | `paula` |
+| DEV / Kunde | *geerbt* | `carl` |
+
+Leg sie mit dem **+** in der Spalte der äußeren Umgebung an, oder wähle **Gehört zu**
+unter *Umgebung bearbeiten*. Die Auswahl zeigt den vollen Namen. Eine Umgebung mit
+Unter-Umgebungen lässt sich erst löschen, wenn diese gelöscht oder umgehängt sind. Auf
+der Kommandozeile heißt es `--env DEV/Kunde`.
+
 ### Alle Umgebungen nebeneinander
 
 *Umgebung* in der Navigation zeigt jede Variable der Collection als Zeile, mit einer
 Spalte für die Collection und einer pro Umgebung.
 
-- Ein leeres Feld **erbt** den Wert der Collection. Tipp etwas ein, um einen Wert zu
+- Ein leeres Feld **erbt** den Wert der Collection oder der äußeren Umgebung. Tipp etwas ein, um einen Wert zu
   setzen, und leere das Feld, um wieder zu erben. **Strg+S** oder *Speichern* schreibt
   alle Änderungen.
 - **Fehlt** markiert Werte, die Requests brauchen und die weder Umgebung noch

@@ -31,6 +31,7 @@ pub mod collection;
 pub mod cookie;
 pub mod dynamic;
 pub mod environment;
+pub mod environment_tree;
 pub mod example;
 pub mod exchange;
 pub mod params;

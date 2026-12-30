@@ -22,6 +22,7 @@ function collection(): CollectionView {
   view.environments.push({
     id: 'e2',
     name: 'Prod',
+    parentId: null,
     color: 'red',
     readOnly: false,
     variables: [plain('shopId', '7'), plain('trace', 'on', false)],
@@ -64,6 +65,57 @@ const field = (name: string) => screen.getByLabelText(name);
 
 describe('EnvironmentArea', () => {
   beforeEach(() => i18n.setLocale('en'));
+
+  it('shows a sub-environment with what it takes over', async () => {
+    const view = collection();
+    view.environments.push({
+      id: 'e3',
+      name: 'Customer',
+      parentId: 'e2',
+      color: null,
+      readOnly: false,
+      variables: [plain('user', 'carl')],
+    });
+    const { workspace, table } = await setup(view, (api) => {
+      api.uses = [
+        { name: 'shopId', requestIds: ['r1'] },
+        { name: 'user', requestIds: ['r1'] },
+      ];
+    });
+    expect(table.columns.map(({ name }) => name)).toEqual(['', 'Dev', 'Prod', 'Prod / Customer']);
+    expect(table.columns.at(-1)?.color).toBe('red');
+    expect(table.cell('e3', 'shopId').state).toBe('inherited');
+    // Prod passes on what it has; the role below has the user.
+    expect(table.missing).toEqual([{ name: 'user', where: ['Dev'], requestIds: ['r1'] }]);
+
+    workspace.environments.choose('c1', 'e3');
+    const layers = workspace.environments.layers(table.collection);
+    expect(table.origin('shopId', layers, null).map(({ value }) => value)).toEqual([
+      '1',
+      '7',
+      null,
+    ]);
+  });
+
+  it('creates an environment below another one', async () => {
+    const { api, workspace } = await setup();
+    const add = screen.getByRole('button', { name: 'New sub-environment of “Prod”' });
+    await userEvent.click(add);
+    const dialog = workspace.dialogs.current;
+    if (dialog?.kind !== 'name') throw new Error('no question');
+    expect(dialog.title).toEqual({ key: 'dialog.new_sub_environment', args: { name: 'Prod' } });
+    const created = collection();
+    api.answers.push(changed(created, 'e2'));
+    dialog.answer('Customer');
+    await waitFor(() =>
+      expect(api.commands.at(-1)).toEqual({
+        type: 'createEnvironment',
+        collectionId: 'c1',
+        name: 'Customer',
+        parentId: 'e2',
+      }),
+    );
+  });
 
   it('shows values side by side and what is inherited, missing or off', async () => {
     await setup();

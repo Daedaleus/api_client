@@ -60,7 +60,8 @@
 //  28. a flow is created, run and shown with its timeline,
 //  29. a cookie of a request without a collection is shown in the cookie
 //      manager and kept encrypted for the next start,
-//  33. a value is added in the table of environments and saved to its file,
+//  33. a value is added in the table of environments and saved to its file;
+//      an environment below "Dev" takes over its variables when sending,
 //  34. a value clicked in a response becomes a test that passes on the next send,
 //  35. a newer version is pointed out and its page opens in the browser,
 // and the program is still running after each send.
@@ -2353,10 +2354,41 @@ check(
 check(!devTable.includes(secretValue), 'the secret stays out of the environment file');
 check(driver.running(), 'program still running after saving the environments');
 
+// A role below the stage: only its own value goes to its file. It stays
+// chosen, so the following steps send with what it takes over from "Dev".
+await evaluate(`(() => {
+  const head = [...document.querySelectorAll('.variable-table thead th')]
+    .find((head) => head.textContent.trim().startsWith('Dev'));
+  [...head.querySelectorAll('.icon-button')].at(-1).click();
+})()`);
+await waitFor(`!!document.querySelector('.dialog-host input')`, 'name of the sub-environment');
+await evaluate(setValue('.dialog-host input', 'Customer'));
+await evaluate(`document.querySelector('.dialog-host [type=submit]').click()`);
+const chosenEnvironment = await waitFor(
+  `(() => {
+    const select = document.querySelector('.environment-picker__select');
+    const text = select?.selectedOptions[0]?.text ?? '';
+    return text.includes('Customer') ? text : null;
+  })()`,
+  'sub-environment chosen',
+);
+check(chosenEnvironment === 'Dev / Customer', 'the picker shows the full name');
+const customerFile = path.join(collectionDir, 'environments', 'customer.toml');
+const devId = /^id = "([^"]+)"/m.exec(readFileSync(devFile, 'utf8'))[1];
+check(
+  readFileSync(customerFile, 'utf8').includes(`parent = "${devId}"`),
+  'the file names the environment it belongs to',
+);
+
 // --- 34. A test from a value of the response -----------------------------------------
 
 await evaluate(goTo('requests'));
 await waitFor(`!!document.querySelector('.url-bar__input')`, 'request again');
+await send('{{baseUrl}}/echo');
+await waitFor(
+  `document.querySelector('.response-body__text')?.textContent.includes('"method"')`,
+  'request sent with the variables of "Dev" in its sub-environment',
+);
 await send(okUrl);
 await waitFor(
   `document.querySelector('.response-body__text .cm-content')?.textContent.includes('"price"')`,

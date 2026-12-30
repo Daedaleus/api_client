@@ -12,6 +12,9 @@ use crate::format::{CURRENT_VERSION, ENVIRONMENT_FORMAT, ENVIRONMENTS_FOLDER};
 use crate::names::{file_stem, slug, unique_file};
 use crate::variables;
 
+/// Key of the environment this one belongs to (its id).
+const PARENT: &str = "parent";
+
 /// Key of the colour.
 const COLOR: &str = "color";
 
@@ -33,6 +36,8 @@ fn environment_from(doc: &DocumentMut, path: &Path) -> Result<Environment, Stora
     Ok(Environment {
         id: document::id(root, path, path)?,
         name: document::opt_str(root, "name", path)?.unwrap_or_else(|| file_stem(path)),
+        // An unreadable one counts as none and stays in the file.
+        parent: document::opt_str(root, PARENT, path)?.and_then(|id| id.parse().ok()),
         // A name this version does not know shows no colour and stays in the file.
         color: document::opt_str(root, COLOR, path)?
             .and_then(|name| EnvironmentColor::from_name(&name)),
@@ -70,6 +75,13 @@ pub fn save_environment(path: &Path, environment: &Environment) -> Result<(), St
     document::set(root, "version", CURRENT_VERSION);
     document::set(root, "id", environment.id.to_string());
     document::set(root, "name", environment.name.as_str());
+    match environment.parent {
+        Some(parent) => document::set(root, PARENT, parent.to_string()),
+        None if before.parent.is_some() => {
+            root.remove(PARENT);
+        }
+        None => {}
+    }
     match environment.color {
         Some(color) => document::set(root, COLOR, color.as_str()),
         None if before.color.is_some() => {
