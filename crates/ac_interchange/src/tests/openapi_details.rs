@@ -81,3 +81,103 @@ fn schemas_in_themselves_end() {
     assert!(text.contains("`next.next.next.next`"));
     assert!(!text.contains("next.next.next.next.next"));
 }
+
+#[test]
+fn responses_are_listed_with_fields_and_headers() {
+    let root = json!({"components": {
+        "responses": {"Problem": {"description": "Wrong", "content": {"application/problem+json":
+            {"schema": {"type": "object", "properties": {"title": {"type": "string"}}}}}}},
+        "schemas": {"Order": {"type": "object", "properties": {
+            "id": {"type": "integer", "readOnly": true},
+            "secret": {"type": "string", "writeOnly": true},
+            "state": {"enum": ["open", "paid"], "type": "string"}}}}
+    }});
+    let operation = json!({"responses": {
+        "200": {"description": "The orders",
+            "headers": {"X-Total": {"description": "How many", "schema": {"type": "integer"}}},
+            "content": {"application/json": {"schema": {"type": "array",
+                "items": {"$ref": "#/components/schemas/Order"}}}}},
+        "202": {"content": {"application/pdf": {}}},
+        "204": {"description": "None"},
+        "400": {"$ref": "#/components/responses/Problem"},
+        "404": {"$ref": "#/components/responses/Problem"}
+    }});
+    assert_eq!(
+        docs(&Document::new(&root), &operation, &[], None),
+        r"## Responses
+
+| Status | Type | Description |
+| --- | --- | --- |
+| `200` | object[] | The orders |
+| `202` | `application/pdf` |  |
+| `204` |  | None |
+| `400` | object | Wrong |
+| `404` | object | Wrong |
+
+### Fields of 200
+
+| Name | Type | Values |
+| --- | --- | --- |
+| `[].id` | integer |  |
+| `[].state` | string | `open`, `paid` |
+
+### Fields of 400, 404
+
+| Name | Type |
+| --- | --- |
+| `title` | string |
+
+### Headers of 200
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `X-Total` | integer | How many |"
+    );
+}
+
+#[test]
+fn deprecated_parts_and_further_docs_are_marked() {
+    let root = json!({});
+    let operation = json!({
+        "deprecated": true,
+        "description": "Old.",
+        "externalDocs": {"url": "https://docs.example/a", "description": "More"}
+    });
+    let parameter = json!({"name": "a", "in": "query", "deprecated": true, "description": "Gone soon",
+        "schema": {"type": "string"}});
+    let text = docs(&Document::new(&root), &operation, &[&parameter], None);
+    assert!(text.starts_with("**Deprecated**\n\nOld.\n\n[More](<https://docs.example/a>)\n\n"));
+    assert!(text.ends_with("| `a` | query | string | **Deprecated** Gone soon |"));
+}
+
+#[test]
+fn alternatives_and_free_keys_are_listed() {
+    let root = json!({"components": {"schemas": {
+        "Card": {"type": "object", "properties": {"number": {"type": "string", "description": "Digits"}}},
+        "Transfer": {"type": "object", "properties": {"iban": {"type": "string"}}}
+    }}});
+    let body = json!({"content": {"application/json": {"schema": {"type": "object", "properties": {
+        "pay": {"oneOf": [{"$ref": "#/components/schemas/Card"},
+                          {"$ref": "#/components/schemas/Transfer"}]},
+        "maybe": {"anyOf": [{"$ref": "#/components/schemas/Card"}, {"type": "null"}]},
+        "labels": {"type": "object", "additionalProperties": {"type": "string"}},
+        "ref": {"$ref": "#/components/schemas/Card", "description": "Next to it"}
+    }}}}});
+    let text = docs(&Document::new(&root), &json!({}), &[], Some(&body));
+    assert_eq!(
+        text,
+        r"## Body
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `pay` | Card or Transfer |  |
+| `pay.number` | string | (Card) Digits |
+| `pay.iban` | string | (Transfer) |
+| `maybe` | object |  |
+| `maybe.number` | string | Digits |
+| `labels` | object |  |
+| `labels.*` | string |  |
+| `ref` | object | Next to it |
+| `ref.number` | string | Digits |"
+    );
+}

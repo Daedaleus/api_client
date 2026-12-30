@@ -8,6 +8,9 @@ servers:
     variables:
       region:
         default: eu
+    description: Production
+  - url: https://staging.example.com/v1
+    description: Staging
 tags:
   - name: products
   - name: auth
@@ -42,6 +45,8 @@ paths:
       responses:
         '201':
           description: created
+        '409':
+          description: Name already taken
   /products/{productId}:
     parameters:
       - name: productId

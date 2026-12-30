@@ -370,3 +370,43 @@ fn descriptions_become_docs() {
     assert_eq!(request.name, "Get A");
     assert_eq!(request.docs, "Returns **A**.");
 }
+
+#[test]
+fn servers_tags_and_what_is_left_out() {
+    let imported = import_collection(
+        r#"{"openapi": "3.1.0", "info": {"title": "T"},
+            "servers": [{"url": "https://dev.example.com", "description": "DEV"},
+                        {"url": "https://example.com", "description": "PROD"}],
+            "tags": [{"name": "orders", "description": "All about orders"}],
+            "webhooks": {"paid": {}},
+            "paths": {"/a": {
+                "get": {"tags": ["orders"], "servers": [{"url": "https://files.example.com/"}]},
+                "put": {"tags": ["orders"], "servers": [{"url": "/files"}]},
+                "post": {"tags": ["orders"], "servers": [{"url": "https://dev.example.com"}],
+                    "parameters": [{"name": "content-type", "in": "header", "required": true}],
+                    "requestBody": {"content": {"application/xml": {}}}}}}}"#,
+    )
+    .unwrap();
+    let names: Vec<_> = imported.environments.iter().map(|e| &e.name).collect();
+    assert_eq!(names, ["DEV", "PROD"]);
+    let orders = folder(&imported.collection, "orders");
+    assert_eq!(orders.docs, "All about orders");
+    let urls: Vec<_> = requests(&orders.items).iter().map(|r| &r.url).collect();
+    assert_eq!(
+        urls,
+        [
+            "https://files.example.com/a",
+            "{{baseUrl}}/a",
+            "http://localhost/files/a"
+        ]
+    );
+    // The description's own header is enough.
+    assert_eq!(requests(&orders.items)[1].headers.len(), 1);
+    assert_eq!(
+        imported.skipped,
+        [
+            skipped("PUT /a", SkippedKind::RelativeServer("/files".into())),
+            skipped("T", SkippedKind::ServerCalls(1)),
+        ]
+    );
+}

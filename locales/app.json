@@ -25,6 +25,14 @@
     "de": "„{item}“: Prüfung „{assertion}“ (nicht übernommen)",
     "en": "“{item}”: assertion “{assertion}” (not taken over)"
   },
+  "import.other_file": {
+    "de": "„{item}“: Teile stehen in einer anderen Datei ({file}) und fehlen",
+    "en": "“{item}”: parts are in another file ({file}) and are missing"
+  },
+  "import.server_calls": {
+    "de": "„{item}“: {count} Webhooks/Callbacks (die sendet der Server selbst)",
+    "en": "“{item}”: {count} webhooks/callbacks (sent by the server itself)"
+  },
   "import.skipped_auth": {
     "de": "„{item}“: Auth-Art {kind}",
     "en": "“{item}”: auth type {kind}"

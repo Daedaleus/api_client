@@ -18,6 +18,7 @@ oxc_span.workspace = true
 serde_json = { workspace = true, features = ["preserve_order"] }
 # Fingerprints of imported requests.
 sha2.workspace = true
+percent-encoding.workspace = true
 rmpv.workspace = true
 shell-words.workspace = true
 thiserror.workspace = true

@@ -14,7 +14,7 @@ use crate::{har, insomnia, openapi, postman};
 pub struct Imported {
     /// The collection.
     pub collection: Collection,
-    /// Environments that came with it (Bruno).
+    /// Environments that came with it (Bruno, Insomnia, `OpenAPI` servers).
     pub environments: Vec<Environment>,
     /// What could not be taken over, in the order it was met.
     pub skipped: Vec<Skipped>,
@@ -58,6 +58,12 @@ pub enum SkippedKind {
     /// served, e.g. `/api/v3`: the host is unknown, so `baseUrl` got
     /// `http://localhost` in front.
     RelativeServer(String),
+    /// Parts of an `OpenAPI` description in another file, e.g.
+    /// `./models.yaml`: only the description itself is read.
+    OtherFile(String),
+    /// Webhooks and callbacks of an `OpenAPI` description, and how many:
+    /// calls the server makes, so there is nothing to send.
+    ServerCalls(usize),
     /// OAuth 2 of an `OpenAPI` description without the token URL the app
     /// needs (the outdated implicit flow has none): what was filled in, a
     /// guess from the sign-in URL; empty if there is none.

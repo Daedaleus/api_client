@@ -59,7 +59,7 @@ fn status(code: &str) -> Option<StatusCode> {
 }
 
 /// The content to show: JSON if there is any, else the first text.
-fn content(response: &Value) -> Option<(&str, &Value)> {
+pub(super) fn content(response: &Value) -> Option<(&str, &Value)> {
     let content = response.get("content")?.as_object()?;
     let find = |wanted: fn(&str) -> bool| {
         content
@@ -75,6 +75,12 @@ fn content(response: &Value) -> Option<(&str, &Value)> {
         .or_else(|| {
             find(|media_type| media_type.starts_with("text/") || media_type.contains("xml"))
         })
+}
+
+/// The first format of a response, whatever it is.
+pub(super) fn first_format(response: &Value) -> Option<&str> {
+    let mut formats = response.get("content")?.as_object()?.keys();
+    formats.next().map(String::as_str)
 }
 
 fn is_json(media_type: &str) -> bool {

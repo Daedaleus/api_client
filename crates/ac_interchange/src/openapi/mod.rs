@@ -3,33 +3,35 @@
 //! Every operation becomes a request, grouped in folders by its first tag
 //! (in the order of the description's `tags`, then of appearance);
 //! operations without a tag stay at the top. The first server becomes the
-//! collection variable `baseUrl`; a relative one (`/api/v3`, relative to
-//! where the description is served) is resolved against the URL it was
-//! downloaded from; from a file it gets `http://localhost` in front and is
-//! pointed out. Path parameters and required query
-//! parameters become `{{variables}}` of the request with their example as
-//! value, optional ones are there but switched off; header parameters become
-//! headers. Bodies are filled with the example of the description, or one
-//! built from its schema, and so are the examples of responses. Types and
-//! allowed values go into the docs. Security schemes become auth with
-//! `{{token}}`, `{{username}}`, `{{clientId}}` … – their values belong in an
-//! environment. Auth that most operations or a whole folder share is set
-//! there and inherited.
+//! collection variable `baseUrl`, several become an environment each.
+//! Examples fill parameters and bodies; types, allowed values and what a
+//! request has no place for (further examples, responses) go into the docs.
+//! Security schemes become auth with `{{token}}`, `{{username}}`,
+//! `{{clientId}}` … – their values belong in an environment. Auth that most
+//! operations or a whole folder share is set there and inherited.
 //!
 //! - this file: the tree.
-//! - `request`: one operation as a request.
-//! - `details`: parameters and body fields as docs.
+//! - `servers`: `baseUrl` and environments.
+//! - `request`: one operation as a request, with its `parameters` and `body`.
+//! - `details`: parameters, fields and responses as docs, in a `table`.
 //! - `responses`: responses as examples.
 //! - `security`: security schemes as auth.
 //! - `shared_auth`: auth moved to the collection and its folders.
-//! - `schema`: `$ref`s and examples from schemas.
+//! - `schema`: `$ref`s and what schemas say; `example`: values built from them.
+//! - `left_out`: what is only pointed out.
 
+mod body;
 mod details;
+mod example;
+mod left_out;
+mod parameters;
 mod request;
 mod responses;
 mod schema;
 mod security;
+mod servers;
 mod shared_auth;
+mod table;
 
 use ac_domain::auth::Auth;
 use ac_domain::collection::{Collection, Folder, Item, ItemId};
@@ -49,8 +51,6 @@ const METHODS: [&str; 8] = [
 
 /// Name of a description without a title.
 const UNNAMED: &str = "OpenAPI";
-/// `baseUrl` when the description names no server.
-const NO_SERVER: &str = "http://localhost";
 /// The variable the server becomes.
 const BASE_URL: &str = "baseUrl";
 
@@ -67,7 +67,8 @@ pub(crate) fn from_value(root: &Value, origin: Option<&Url>) -> Option<Imported>
         .unwrap_or(UNNAMED)
         .to_owned();
     let mut skipped = Vec::new();
-    let (base_url, relative) = server_url(root, origin);
+    let server = servers::first(root, origin);
+    let base_url = server.url;
     let security = Security::new(&document, &base_url);
     let mut auth = security
         .auth(root.get("security"), &name, &mut skipped)
@@ -86,15 +87,19 @@ pub(crate) fn from_value(root: &Value, origin: Option<&Url>) -> Option<Imported>
             };
             let operation = document.resolve(operation);
             let converted = request::operation(
-                &document,
+                &request::Shared {
+                    document: &document,
+                    security: &security,
+                    auth: &auth,
+                    base_url: &base_url,
+                    origin,
+                },
                 &request::Operation {
                     method,
                     path,
                     path_item,
                     spec: operation,
-                    global_auth: &auth,
                 },
-                &security,
                 &mut skipped,
             );
             let tag = operation
@@ -112,12 +117,17 @@ pub(crate) fn from_value(root: &Value, origin: Option<&Url>) -> Option<Imported>
     } else {
         shared_auth::share(&mut auth, &mut items);
     }
-    if let Some(url) = relative {
+    if let Some(url) = server.relative {
         skipped.push(Skipped {
             item: name.clone(),
             what: SkippedKind::RelativeServer(url),
         });
     }
+    let left_out = left_out::of(root).into_iter();
+    skipped.extend(left_out.map(|what| Skipped {
+        item: name.clone(),
+        what,
+    }));
     Some(Imported {
         collection: Collection {
             transport: ac_domain::transport::TransportSettings::default(),
@@ -133,74 +143,32 @@ pub(crate) fn from_value(root: &Value, origin: Option<&Url>) -> Option<Imported>
                 .and_then(Value::as_str)
                 .map_or_default(|text| text.trim().to_owned()),
         },
-        environments: Vec::new(),
+        environments: servers::environments(root, origin),
         skipped,
     })
 }
 
-/// The first server's URL with its variables' defaults filled in, and the
-/// URL as given if it was relative and no `origin` resolves it (then it is
-/// put below [`NO_SERVER`]).
-fn server_url(root: &Value, origin: Option<&Url>) -> (String, Option<String>) {
-    let Some(server) = root.pointer("/servers/0") else {
-        // Without a server it is the root of where the description is.
-        let url = origin.and_then(|origin| origin.join("/").ok());
-        let url = url.map_or_else(|| NO_SERVER.to_owned(), String::from);
-        return (url.trim_end_matches('/').to_owned(), None);
-    };
-    let mut url = server
-        .get("url")
-        .and_then(Value::as_str)
-        .unwrap_or(NO_SERVER)
-        .to_owned();
-    for (name, variable) in server
-        .get("variables")
-        .and_then(Value::as_object)
-        .into_iter()
-        .flatten()
-    {
-        if let Some(default) = variable.get("default").and_then(Value::as_str) {
-            url = url.replace(&format!("{{{name}}}"), default);
-        }
-    }
-    if !url.contains("://")
-        && let Some(resolved) = origin.and_then(|origin| origin.join(&url).ok())
-    {
-        return (resolved.as_str().trim_end_matches('/').to_owned(), None);
-    }
-    let url = url.trim_end_matches('/');
-    if url.contains("://") {
-        return (url.to_owned(), None);
-    }
-    let path = url.trim_start_matches('/');
-    let absolute = if path.is_empty() {
-        NO_SERVER.to_owned()
-    } else {
-        format!("{NO_SERVER}/{path}")
-    };
-    (absolute, Some(url.to_owned()))
-}
-
-/// Requests sorted into folders by tag, keeping the order of `tags`.
+/// Requests by their tag.
 struct Folders {
-    /// Folder names with their requests, in order.
-    folders: Vec<(String, Vec<Item>)>,
-    /// Requests without a tag.
+    folders: Vec<Folder>,
     untagged: Vec<Item>,
 }
 
 impl Folders {
+    /// The declared tags in their order, with their descriptions.
     fn new(root: &Value) -> Self {
-        let declared = root
+        let folders = root
             .get("tags")
             .and_then(Value::as_array)
             .into_iter()
             .flatten()
-            .filter_map(|tag| tag.get("name").and_then(Value::as_str))
-            .map(|name| (name.to_owned(), Vec::new()))
+            .filter_map(|tag| {
+                let name = tag.get("name").and_then(Value::as_str)?;
+                Some(folder(name, details::described(tag)))
+            })
             .collect();
         Self {
-            folders: declared,
+            folders,
             untagged: Vec::new(),
         }
     }
@@ -210,32 +178,36 @@ impl Folders {
             self.untagged.push(item);
             return;
         };
-        match self.folders.iter_mut().find(|(name, _)| name == tag) {
-            Some((_, items)) => items.push(item),
-            None => self.folders.push((tag.to_owned(), vec![item])),
+        if let Some(folder) = self.folders.iter_mut().find(|folder| folder.name == tag) {
+            folder.items.push(item);
+            return;
         }
+        let mut folder = folder(tag, String::new());
+        folder.items.push(item);
+        self.folders.push(folder);
     }
 
-    /// Folders with requests first, then the untagged requests.
     fn into_items(self) -> Vec<Item> {
         self.folders
             .into_iter()
-            .filter(|(_, items)| !items.is_empty())
-            .map(|(name, items)| {
-                Item::Folder(Folder {
-                    transport: ac_domain::transport::TransportSettings::default(),
-                    scripts: ac_domain::script::Scripts::default(),
-                    id: ItemId::new(),
-                    name,
-                    items,
-                    variables: Vec::new(),
-                    auth: Auth::Inherit,
-                    certificate_check: CertificateCheck::Inherit,
-                    docs: String::new(),
-                })
-            })
+            .filter(|folder| !folder.items.is_empty())
+            .map(Item::Folder)
             .chain(self.untagged)
             .collect()
+    }
+}
+
+fn folder(name: &str, docs: String) -> Folder {
+    Folder {
+        transport: ac_domain::transport::TransportSettings::default(),
+        scripts: ac_domain::script::Scripts::default(),
+        id: ItemId::new(),
+        name: name.to_owned(),
+        items: Vec::new(),
+        variables: Vec::new(),
+        auth: Auth::Inherit,
+        certificate_check: CertificateCheck::Inherit,
+        docs,
     }
 }
 
