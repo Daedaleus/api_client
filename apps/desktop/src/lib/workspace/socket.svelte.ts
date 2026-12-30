@@ -29,9 +29,14 @@ export interface SocketOwner {
 
 type SocketEvent = Extract<AppEvent, { socketId: number }>;
 
-/** Whether `url` (its `{{variables}}` filled from `values`) is a WebSocket. */
+/** Whether `url` (its `{{variables}}` filled from `values`) is a WebSocket, also that of a SignalR hub. */
 export function isSocketUrl(url: string, values: ReadonlyMap<string, string>): boolean {
-  return /^\s*wss?:\/\//i.test(preview(url, values).text);
+  return /^\s*(?:wss?|signalrs?):\/\//i.test(preview(url, values).text);
+}
+
+/** Whether `url` (filled likewise) is a SignalR hub. */
+export function isHubUrl(url: string, values: ReadonlyMap<string, string>): boolean {
+  return /^\s*signalrs?:\/\//i.test(preview(url, values).text);
 }
 
 /** Whether `url` (filled likewise) is a gRPC call. */

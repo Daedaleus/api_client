@@ -1,7 +1,7 @@
 //! Test double for sending requests.
 
 use std::collections::VecDeque;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use cdog_domain::cookie::UnixSeconds;
@@ -27,6 +27,7 @@ use crate::settings::{ClientIdentity, NetworkSettings, ProxySetting};
 pub struct FakeHttpSender {
     replies: Mutex<VecDeque<Result<Response, TransportError>>>,
     sent: Mutex<Vec<ResolvedRequest>>,
+    messages: Arc<Mutex<Vec<String>>>,
     grpc_methods: Mutex<Option<Result<Vec<GrpcMethod>, TransportError>>>,
     cookies_sent: Mutex<Vec<Option<String>>>,
     network: Mutex<Option<NetworkSettings>>,
@@ -58,6 +59,12 @@ impl FakeHttpSender {
     #[must_use]
     pub fn sent(&self) -> Vec<ResolvedRequest> {
         lock(&self.sent).clone()
+    }
+
+    /// All messages sent over `WebSocket`s so far.
+    #[must_use]
+    pub fn messages(&self) -> Vec<String> {
+        lock(&self.messages).clone()
     }
 
     /// Per request sent: the `Cookie` header its jar gave (`None` without
@@ -122,8 +129,10 @@ impl HttpSender for FakeHttpSender {
             return std::future::ready(Err(TransportError::NoSocket(403)));
         }
         let (events, incoming) = mpsc::channel(SOCKET_BUFFER);
+        let sent = Arc::clone(&self.messages);
         tokio::spawn(async move {
             while let Some(text) = messages.recv().await {
+                lock(&sent).push(text.clone());
                 let event = match text.as_str() {
                     "break" => SocketEvent::Failed(TransportError::Other("reset".into())),
                     "bytes" => SocketEvent::Binary(vec![0, 1, 2]),

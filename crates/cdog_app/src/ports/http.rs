@@ -121,6 +121,9 @@ pub enum TransportError {
     /// of opening the connection.
     #[error("no WebSocket: the server answered {0}")]
     NoSocket(u16),
+    /// A `SignalR` hub does not let us connect.
+    #[error("no connection to the SignalR hub: {0}")]
+    Hub(String),
     /// No schema (or no usable one) for the called gRPC method.
     #[error("no gRPC schema: {0}")]
     GrpcSchema(String),
@@ -149,6 +152,7 @@ impl TransportError {
             Self::NoSocket(status) => {
                 UserText::new(keys::SOCKET_REFUSED).with("status", status.to_string())
             }
+            Self::Hub(detail) => UserText::new(keys::HUB_REFUSED).with("detail", detail.clone()),
             Self::GrpcSchema(detail) => {
                 UserText::new(keys::GRPC_SCHEMA).with("detail", detail.clone())
             }

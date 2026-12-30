@@ -238,6 +238,16 @@ pub mod grpc {
     pub const SCHEMES: [&str; 2] = [SCHEME, SCHEME_TLS];
 }
 
+/// `SignalR` hubs.
+pub mod signalr {
+    /// Scheme of a hub connected to without TLS.
+    pub const SCHEME: &str = "signalr";
+    /// Scheme of a hub connected to with TLS.
+    pub const SCHEME_TLS: &str = "signalrs";
+    /// Both schemes.
+    pub const SCHEMES: [&str; 2] = [SCHEME, SCHEME_TLS];
+}
+
 /// Schemes of the `Authorization` header (RFC 7617, RFC 6750).
 pub mod auth_scheme {
     /// HTTP Basic.

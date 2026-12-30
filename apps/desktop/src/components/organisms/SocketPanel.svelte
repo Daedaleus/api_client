@@ -12,11 +12,15 @@
     connection: SocketConnection | null;
     /** The request's body, which is the message. */
     body: BodyDraft;
+    /** The other side is a SignalR hub: messages are calls in JSON. */
+    hub?: boolean;
     /** Sends it. */
     onsend: () => void;
   }
 
-  let { connection, body = $bindable(), onsend }: Props = $props();
+  let { connection, body = $bindable(), hub = false, onsend }: Props = $props();
+
+  const HUB_EXAMPLE = '{"target": "SendMessage", "arguments": ["Hello"]}';
 
   let list = $state<HTMLOListElement>();
   let status = $derived(connection?.status ?? 'closed');
@@ -38,7 +42,7 @@
 
   function edit(content: string) {
     if (body.kind === 'json' || body.kind === 'text') body = { kind: body.kind, content };
-    else if (content !== '') body = { kind: 'text', content };
+    else if (content !== '') body = { kind: hub ? 'json' : 'text', content };
   }
 
   const direction = (sent: boolean) => i18n.t(sent ? 'socket.sent' : 'socket.received');
@@ -85,7 +89,13 @@
     </ol>
   {/if}
   <div class="socket__message">
-    <span class="socket__hint">{i18n.t(editable ? 'socket.message' : 'socket.hint')}</span>
+    <span class="socket__hint">
+      {#if hub && editable}
+        {i18n.t('socket.hub_message', { example: HUB_EXAMPLE })}
+      {:else}
+        {i18n.t(editable ? 'socket.message' : 'socket.hint')}
+      {/if}
+    </span>
     {#if editable}
       <CodeField
         label={i18n.t('socket.message')}

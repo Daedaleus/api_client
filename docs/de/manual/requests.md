@@ -49,6 +49,28 @@ Ein WebSocket-Request wird wie jeder andere gespeichert, sein Body ist die Nachr
 Skripte laufen nicht, Verbindungen stehen nicht im Verlauf, und Läufe und Flows können sie
 nicht benutzen. Schließt du den Tab, endet die Verbindung.
 
+### SignalR-Hubs
+
+Für einen SignalR-Hub (ASP.NET Core) schreibst du seine Adresse mit `signalr://` statt
+`http://` oder mit `signalrs://` statt `https://`, z. B. `signalrs://shop.example/chathub`.
+*Verbinden* fragt den Hub, wie die Verbindung aufgebaut wird, und einigt sich mit ihm auf
+das Protokoll. Die App hält die Verbindung auch offen.
+
+Eine Nachricht ruft eine Methode des Hubs auf, mit Name und Argumenten in JSON:
+
+```json
+{"target": "SendMessage", "arguments": ["Alice", "Hallo"]}
+```
+
+Die Antwort trägt dieselbe `invocationId`. Die App nummeriert sie, wenn du keine eigene
+schreibst. Bei einer Methode, die ihre Ergebnisse streamt, ergänzt du `"type": 4`. Was der
+Hub bei dir aufruft, steht als empfangen im Protokoll, Pings nicht.
+
+Verweist der Hub auf einen anderen Server (Azure SignalR Service), verbindet sich die App
+dort mit dem Token, das sie bekommen hat. Deine eigenen Header gehen nicht dorthin. Hubs,
+die nur die binäre Form sprechen, etwa die von Blazor-Server-Apps, lehnen die Verbindung
+ab. Bei ihnen liest du mitgeschnittene Nachrichten, wie im nächsten Abschnitt beschrieben.
+
 ## SignalR- und Blazor-Nachrichten
 
 Blazor-Server-Apps und andere SignalR-Hubs sprechen über einen WebSocket, meist in einem

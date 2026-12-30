@@ -246,6 +246,7 @@
                 <SocketPanel
                   connection={tab.socket}
                   bind:body={tab.draft.body}
+                  hub={workspace.isHub(tab)}
                   onsend={() => void workspace.send(tab)}
                 />
               {:else}

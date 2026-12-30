@@ -12,7 +12,7 @@ use cdog_domain::dynamic::{self, DynamicValue};
 use cdog_domain::environment::UnresolvedVariable;
 use cdog_domain::exchange::{Header, ResolvedRequest};
 use cdog_domain::params::{PathParam, fill_path_params};
-use cdog_domain::protocol::{HttpMethod, auth_scheme, grpc, header, is_token};
+use cdog_domain::protocol::{HttpMethod, auth_scheme, grpc, header, is_token, signalr};
 use cdog_domain::transport::EffectiveTransport;
 use url::Url;
 
@@ -37,7 +37,7 @@ pub(crate) enum Purpose {
     Send,
     /// Asks a gRPC server what it offers.
     GrpcList,
-    /// Opens a WebSocket connection.
+    /// Opens a WebSocket connection, also to a `SignalR` hub.
     Socket,
 }
 
@@ -47,7 +47,7 @@ impl Purpose {
             Self::Fetch => &["http", "https"],
             Self::Send => &["http", "https", grpc::SCHEME, grpc::SCHEME_TLS],
             Self::GrpcList => &grpc::SCHEMES,
-            Self::Socket => &["ws", "wss"],
+            Self::Socket => &["ws", "wss", signalr::SCHEME, signalr::SCHEME_TLS],
         }
     }
 }

@@ -31,7 +31,7 @@ tokio = { workspace = true, features = ["rt", "sync", "time"] }
 url.workspace = true
 
 [dev-dependencies]
-tokio = { workspace = true, features = ["macros", "rt", "time"] }
+tokio = { workspace = true, features = ["macros", "rt", "test-util", "time"] }
 
 [lints]
 workspace = true
