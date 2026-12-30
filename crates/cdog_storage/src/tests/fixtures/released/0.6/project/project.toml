@@ -1,0 +1,7 @@
+format = "cdog/project"
+version = 1
+id = "01a2c777-839d-7740-bd36-dbb50c2cb003"
+name = "Tea"
+collections = [
+    "tea-shop",
+]

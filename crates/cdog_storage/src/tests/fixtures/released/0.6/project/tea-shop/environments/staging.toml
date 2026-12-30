@@ -1,0 +1,10 @@
+format = "cdog/environment"
+version = 1
+id = "a71e85e5-73e9-575b-8aca-7611be74bbf0"
+name = "Staging"
+color = "yellow"
+
+[[variables]]
+name = "baseUrl"
+value = "http://api.teashop.example"
+enabled = true

@@ -1,0 +1,8 @@
+format = "cdog/request"
+version = 1
+id = "d44552eb-d4ee-50ac-aba2-869d023feb17"
+name = "List teas"
+
+[request]
+method = "GET"
+url = "{{baseUrl}}/teas?origin=Japan"

@@ -1,0 +1,8 @@
+format = "cdog/request"
+version = 1
+id = "3dd52d77-0a26-55fd-9534-86cf60f5bc07"
+name = "Cancel order"
+
+[request]
+method = "DELETE"
+url = "{{baseUrl}}/orders/{{orderId}}"
