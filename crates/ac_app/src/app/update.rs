@@ -4,19 +4,27 @@
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use std::sync::{MutexGuard, PoisonError};
 
-use ac_domain::collection::{Collection, Folder, RequestDefaults};
-use ac_domain::source::{ImportSource, SourceField};
-use ac_interchange::update::{AddedRequest, Note, NoteKind, folder_named, update};
+use ac_domain::collection::{Collection, Folder, ItemId, RequestDefaults};
+use ac_domain::source::ImportSource;
+use ac_interchange::update::{AddedRequest, Taken, folder_named, update};
 
 use super::App;
-use super::collections::writable;
+use super::collections::{item_id_from, writable};
 use crate::command::{CommandAck, QueryResult};
 use crate::error::AppError;
 use crate::ports::{BrowserLogin, CollectionStore, HttpSender, ScriptRunner, SecretVault};
 use crate::ports::{HistoryStore, OpenedCollection, ScriptAssist, SettingsStore};
-use crate::text::{UserText, keys};
-use crate::view::LoginView;
+use crate::view::{LoginView, TakenFieldView};
+
+/// A newer version of a source, compared but not taken over yet.
+pub(super) struct PendingUpdate {
+    collection: ItemId,
+    imported: Collection,
+    /// Where it was downloaded from; `None` for a file.
+    url: Option<String>,
+}
 
 impl<
     H: HttpSender,
@@ -29,29 +37,30 @@ impl<
     Z: SettingsStore,
 > App<H, S, V, B, R, A, Y, Z>
 {
-    /// Downloads `url` like [`App::import_from_url`] and updates an open
-    /// collection with it instead of creating a new one.
+    /// Downloads `url` like [`App::import_from_url`] and compares an open
+    /// collection with it. Nothing is written until
+    /// [`Command::ApplyUpdate`](crate::Command::ApplyUpdate).
     ///
     /// # Errors
-    /// As [`App::import_from_url`], or if the collection cannot be written.
-    pub async fn update_from_url(
+    /// As [`App::import_from_url`], or if the collection cannot be read.
+    pub async fn check_update_from_url(
         &self,
         collection_id: &str,
         url: &str,
         login: Option<&LoginView>,
     ) -> Result<CommandAck, AppError> {
         let (imported, source_url) = self.download(url, login).await?;
-        self.update_collection(collection_id, &imported.collection, Some(source_url))
+        self.check_update(collection_id, imported.collection, Some(source_url))
     }
 
-    /// Updates an open collection from a file.
-    pub(super) fn update_from_file(
+    /// Compares an open collection with a file.
+    pub(super) fn check_update_from_file(
         &self,
         collection_id: &str,
         file: &str,
     ) -> Result<CommandAck, AppError> {
         let imported = self.read_import(Path::new(file))?;
-        self.update_collection(collection_id, &imported.collection, None)
+        self.check_update(collection_id, imported.collection, None)
     }
 
     /// The address the collection was imported or last updated from.
@@ -63,16 +72,52 @@ impl<
         })
     }
 
-    fn update_collection(
+    fn check_update(
         &self,
         collection_id: &str,
-        imported: &Collection,
+        imported: Collection,
         url: Option<String>,
+    ) -> Result<CommandAck, AppError> {
+        let opened = self.current(collection_id)?;
+        let known = self.inner.store.import_source(&opened.root)?;
+        let known = known.unwrap_or_default().requests;
+        let update = update(&opened.collection, &known, &imported, &Taken::new());
+        *self.pending_update() = Some(PendingUpdate {
+            collection: opened.collection.id,
+            imported,
+            url,
+        });
+        Ok(CommandAck::UpdateChecked {
+            notes: update.notes.into_iter().map(Into::into).collect(),
+        })
+    }
+
+    /// Carries out the update that was checked last, with the user's
+    /// decisions. It is compared anew: the collection may have changed.
+    pub(super) fn apply_update(
+        &self,
+        collection_id: &str,
+        taken: &[TakenFieldView],
     ) -> Result<CommandAck, AppError> {
         let store = &self.inner.store;
         let opened = self.current(collection_id)?;
+        let taken = taken
+            .iter()
+            .map(|taken| Ok((item_id_from(&taken.request_id)?, taken.field.into())))
+            .collect::<Result<Taken, AppError>>()?;
+        // Stays there if something goes wrong, to try again.
+        let mut pending = self.pending_update();
+        let checked = pending
+            .as_ref()
+            .filter(|pending| pending.collection == opened.collection.id)
+            .ok_or(AppError::NoUpdate)?;
         let known = store.import_source(&opened.root)?.unwrap_or_default();
-        let update = update(&opened.collection, &known.requests, imported);
+        let update = update(
+            &opened.collection,
+            &known.requests,
+            &checked.imported,
+            &taken,
+        );
         // Everything that cannot be written is found before the first change.
         let changed = update
             .changed
@@ -89,15 +134,23 @@ impl<
         }
         self.create_added(&opened, &update.added)?;
         let source = ImportSource {
-            url: url.or(known.url),
+            url: checked.url.clone().or(known.url),
             requests: update.source,
         };
         store.write_import_source(&opened.root, &source)?;
+        *pending = None;
+        drop(pending);
         let opened = store.open(&opened.root)?;
         Ok(CommandAck::CollectionUpdated {
             collection: Box::new(self.view(&opened)),
-            notes: update.notes.iter().map(note_text).collect(),
         })
+    }
+
+    fn pending_update(&self) -> MutexGuard<'_, Option<PendingUpdate>> {
+        self.inner
+            .pending_update
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
     }
 
     /// Creates the new requests in the folders of the same name, or in new
@@ -165,30 +218,6 @@ fn with_variables(
         scripts: collection.scripts.clone(),
         docs: collection.docs.clone(),
     }
-}
-
-/// What happened to a request, as shown to the user.
-fn note_text(note: &Note) -> UserText {
-    let key = match note.kind {
-        NoteKind::Added => keys::UPDATE_ADDED,
-        NoteKind::VariableAdded => keys::UPDATE_VARIABLE_ADDED,
-        NoteKind::Gone => keys::UPDATE_GONE,
-        NoteKind::Updated(field) => match field {
-            SourceField::Name => keys::UPDATE_CHANGED_NAME,
-            SourceField::Url => keys::UPDATE_CHANGED_URL,
-            SourceField::Headers => keys::UPDATE_CHANGED_HEADERS,
-            SourceField::Body => keys::UPDATE_CHANGED_BODY,
-            SourceField::Docs => keys::UPDATE_CHANGED_DOCS,
-        },
-        NoteKind::Kept(field) => match field {
-            SourceField::Name => keys::UPDATE_KEPT_NAME,
-            SourceField::Url => keys::UPDATE_KEPT_URL,
-            SourceField::Headers => keys::UPDATE_KEPT_HEADERS,
-            SourceField::Body => keys::UPDATE_KEPT_BODY,
-            SourceField::Docs => keys::UPDATE_KEPT_DOCS,
-        },
-    };
-    UserText::new(key).with("item", note.item.clone())
 }
 
 #[cfg(test)]

@@ -14,7 +14,7 @@ use crate::view::{
     AuthDraft, CertificateCheckView, CollectionRunSettings, CollectionView, CookieKeyView,
     CookieView, EnvironmentDraft, ExampleView, ExportFormatView, HistoryItemView, OutgoingRequest,
     RecipientsView, RequestDraft, RunOutcomeView, ScriptsDraft, SettingsView, SnippetLanguageView,
-    TransportDraft, VariableDraft, VariableUseView,
+    TakenFieldView, TransportDraft, UpdateNoteView, VariableDraft, VariableUseView,
 };
 
 /// Something the user wants the application to do.
@@ -180,14 +180,21 @@ pub enum Command {
         #[serde(default)]
         path: Option<String>,
     },
-    /// Update a collection from a newer version of what it was imported
-    /// from (any format `ImportCollection` reads). What the user changed
-    /// stays, nothing is deleted.
-    UpdateCollection {
+    /// Compare a collection with a newer version of what it was imported
+    /// from (any format `ImportCollection` reads). Nothing is written yet.
+    CheckUpdate {
         /// The collection.
         collection_id: String,
         /// The file with the newer version.
         file: String,
+    },
+    /// Carry out the update that was checked last. What the user changed
+    /// stays, nothing is deleted.
+    ApplyUpdate {
+        /// The collection.
+        collection_id: String,
+        /// Fields to take from the source although the user changed them.
+        taken: Vec<TakenFieldView>,
     },
     /// Write a collection in another tool's format to `file` (replacing
     /// it); what the format has no place for is listed.
@@ -398,9 +405,12 @@ pub enum CommandAck {
     CollectionUpdated {
         /// The collection as it is now on disk.
         collection: Box<CollectionView>,
-        /// What changed and what was kept, to show the user; empty if the
-        /// collection was up to date.
-        notes: Vec<UserText>,
+    },
+    /// A collection was compared with its source.
+    UpdateChecked {
+        /// What would change and what the user can decide; empty if the
+        /// collection is up to date.
+        notes: Vec<UpdateNoteView>,
     },
     /// The examples of a request changed.
     ExamplesChanged {

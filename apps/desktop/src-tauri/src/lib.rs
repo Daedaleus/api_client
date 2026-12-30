@@ -103,16 +103,16 @@ async fn import_url(
         .map_err(|error| error.user_text())
 }
 
-/// Updates an open collection from a URL (downloads it first).
+/// Compares an open collection with a URL (downloads it first).
 #[tauri::command]
 #[specta::specta]
-async fn update_from_url(
+async fn check_update_from_url(
     app: State<'_, DesktopApp>,
     collection_id: String,
     url: String,
     login: Option<LoginView>,
 ) -> Result<CommandAck, UserText> {
-    app.update_from_url(&collection_id, &url, login.as_ref())
+    app.check_update_from_url(&collection_id, &url, login.as_ref())
         .await
         .map_err(|error| error.user_text())
 }
@@ -137,7 +137,7 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             query,
             assist,
             import_url,
-            update_from_url,
+            check_update_from_url,
             grpc_methods
         ])
         .events(collect_events![AppEventMessage])

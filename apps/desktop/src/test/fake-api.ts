@@ -192,10 +192,14 @@ export class FakeApi implements Api {
   /** Updates from a URL; answers come from `answers` like commands. */
   updates: { collectionId: string; url: string; login: Login | null }[] = [];
 
-  async updateFromUrl(collectionId: string, url: string, login: Login | null): Promise<CommandAck> {
+  async checkUpdateFromUrl(
+    collectionId: string,
+    url: string,
+    login: Login | null,
+  ): Promise<CommandAck> {
     this.updates.push({ collectionId, url, login });
     const answer = this.answers.shift();
-    if (!answer) throw new Error('no answer queued for updateFromUrl');
+    if (!answer) throw new Error('no answer queued for checkUpdateFromUrl');
     if ('fail' in answer) throw answer.fail;
     return answer;
   }

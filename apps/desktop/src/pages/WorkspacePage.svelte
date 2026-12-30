@@ -21,6 +21,7 @@
   import Sidebar from '../components/organisms/Sidebar.svelte';
   import SocketPanel from '../components/organisms/SocketPanel.svelte';
   import TabBar from '../components/organisms/TabBar.svelte';
+  import UpdateArea from '../components/organisms/UpdateArea.svelte';
   import type { Api } from '../lib/api';
   import type { Appearance } from '../lib/appearance.svelte';
   import { withCode } from '../lib/json-value';
@@ -93,7 +94,7 @@
           void workspace.environmentTable.save();
           break;
         }
-        if (area === 'runs') return;
+        if (area === 'runs' || area === 'update') return;
         if (!tab?.saved) return;
         void workspace.save(tab);
         break;
@@ -105,7 +106,7 @@
           void (area === 'flows' ? workspace.flows.run('selected') : workspace.runner.start());
           break;
         }
-        if (area === 'environments' || !tab || tab.sending) return;
+        if (area === 'environments' || area === 'update' || !tab || tab.sending) return;
         void workspace.send(tab);
         break;
       case 'search':
@@ -138,6 +139,8 @@
         <RunArea runner={workspace.runner} />
       {:else if workspace.navigation.area === 'environments'}
         <EnvironmentArea {workspace} />
+      {:else if workspace.navigation.area === 'update'}
+        <UpdateArea update={workspace.sourceUpdate} />
       {:else if workspace.tabs.active}
         <TabBar {workspace} />
         {@const tab = workspace.tabs.active}

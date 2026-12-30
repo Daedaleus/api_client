@@ -12,6 +12,7 @@
 //! - [`flow_report`]: results of running flows.
 //! - [`collection_run`]: settings of a run started in the app.
 //! - [`socket`]: messages of a WebSocket connection.
+//! - [`update`]: what an update from the source will do.
 //! - [`variable`]: variable rows and where variables come from when sending.
 
 pub mod assist;
@@ -37,6 +38,7 @@ pub mod settings;
 pub mod snippet;
 pub mod socket;
 pub mod transport;
+pub mod update;
 pub mod variable;
 
 pub use assist::{
@@ -67,4 +69,5 @@ pub use settings::{ClientCertificateView, ProxyView, SettingsView};
 pub use snippet::{ExportFormatView, SnippetLanguageView};
 pub use socket::SocketMessageView;
 pub use transport::{CookiesView, RedirectsView, TransportDraft};
+pub use update::{SourceFieldView, TakenFieldView, UpdateKindView, UpdateNoteView};
 pub use variable::{SendContext, VariableDraft, VariableUseView};

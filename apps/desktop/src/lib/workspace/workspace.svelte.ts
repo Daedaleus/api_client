@@ -36,7 +36,7 @@ import {
 import { withLogin } from './login';
 import { RecipientsState } from './recipients.svelte';
 import { RunnerState } from './runner.svelte';
-import { updateFromFile, updateFromUrl, type UpdateContext } from './source-update';
+import { SourceUpdate } from './source-update.svelte';
 import type { RequestTab } from './request-tab.svelte';
 import { TabsState } from './tabs.svelte';
 import { baseName, dropPlace, foldersAround, locate, moveTargets } from './tree';
@@ -80,6 +80,8 @@ export class Workspace {
   readonly examples: ExamplesState;
   /** Running a collection or folder (dialog). */
   readonly runner: RunnerState;
+  /** An update of a collection from its source, to look at first. */
+  readonly sourceUpdate: SourceUpdate;
   /** Tests over several requests (dialog). */
   readonly flows: FlowsState;
   /** Checker and completion of the script editor. */
@@ -132,6 +134,14 @@ export class Workspace {
     this.history = new HistoryState(api, this.tabs, this.dialogs);
     this.settings = new SettingsState(api);
     this.runner = new RunnerState(api, this.collections, this.tabs, this.environments);
+    this.sourceUpdate = new SourceUpdate({
+      api,
+      dialogs: this.dialogs,
+      collections: this.collections,
+      refreshTabs: (collectionId) => this.tabs.refresh(collectionId),
+      onshow: () => this.go('update'),
+      onclose: () => this.go('requests'),
+    });
     this.flows = new FlowsState({
       api,
       collections: this.collections,
@@ -325,22 +335,13 @@ export class Workspace {
   /** Updates a collection from a URL, keeping what the user changed. */
   async updateFromUrl(collectionId: string): Promise<void> {
     const collection = this.collections.find(collectionId);
-    if (collection) await updateFromUrl(this.#updateContext(), collection);
+    if (collection) await this.sourceUpdate.fromUrl(collection);
   }
 
   /** The same from a file. */
   async updateFromFile(collectionId: string): Promise<void> {
     const collection = this.collections.find(collectionId);
-    if (collection) await updateFromFile(this.#updateContext(), collection);
-  }
-
-  #updateContext(): UpdateContext {
-    return {
-      api: this.#api,
-      dialogs: this.dialogs,
-      collections: this.collections,
-      refreshTabs: (collectionId) => this.tabs.refresh(collectionId),
-    };
+    if (collection) await this.sourceUpdate.fromFile(collection);
   }
 
   /** Opens an imported collection and lists what was left out. */
@@ -411,6 +412,7 @@ export class Workspace {
     }
     this.tabs.closeCollection(collectionId);
     await this.collections.close(collectionId);
+    if (this.navigation.area === 'update' && !this.sourceUpdate.collection) this.go('requests');
   }
 
   async openRequest(collectionId: string, requestId: string): Promise<void> {

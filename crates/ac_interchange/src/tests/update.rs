@@ -35,6 +35,11 @@ fn request<'a>(collection: &'a mut Collection, name: &str) -> &'a mut Request {
     find(&mut collection.items, name).unwrap()
 }
 
+/// An update in which the user's version always stays.
+fn update(current: &Collection, known: &[SourceRequest], imported: &Collection) -> Update {
+    super::update(current, known, imported, &Taken::new())
+}
+
 fn kinds(update: &Update) -> Vec<(&str, NoteKind)> {
     update
         .notes
@@ -129,6 +134,91 @@ fn what_the_user_changed_stays_and_is_pointed_out_once() {
     *request(&mut current, "Add a dog") = changed.clone();
     let again = update(&current, &result.source, &shop(ADD_V2));
     assert_eq!((again.changed.len(), again.notes.len()), (0, 0));
+}
+
+#[test]
+fn the_user_can_take_the_version_of_the_source() {
+    let mut current = shop(ADD);
+    let known = source_of(&current);
+    let add = request(&mut current, "Add");
+    add.body = Body::Json("{\"name\": \"Bello\"}".into());
+    add.docs = "Mine".into();
+    let id = add.id;
+
+    let kept = update(&current, &known, &shop(ADD_V2));
+    let body = &kept.notes[1];
+    assert_eq!(body.kind, NoteKind::Kept(SourceField::Body));
+    assert_eq!(
+        (body.request, body.method.as_deref()),
+        (Some(id), Some("POST"))
+    );
+    let versions = body.versions.as_ref().unwrap();
+    assert!(versions.mine.contains("Bello"));
+    assert!(versions.theirs.contains("age"));
+
+    let taken = Taken::from([(id, SourceField::Body)]);
+    let result = super::update(&current, &known, &shop(ADD_V2), &taken);
+    assert_eq!(
+        kinds(&result),
+        [
+            ("Add", NoteKind::Updated(SourceField::Url)),
+            ("Add", NoteKind::Updated(SourceField::Body)),
+            ("Add", NoteKind::Kept(SourceField::Docs)),
+        ]
+    );
+    assert!(matches!(&result.changed[0].body, Body::Json(text) if text.contains("age")));
+    assert_eq!(result.changed[0].docs, "Mine");
+}
+
+#[test]
+fn fields_are_shown_as_text() {
+    use ac_domain::collection::{FormField, GraphQl, MultipartField};
+    let row = |name: &str, enabled| FormField {
+        name: name.into(),
+        value: "1".into(),
+        enabled,
+    };
+    let file = |file| MultipartField {
+        name: "f".into(),
+        value: "a.png".into(),
+        enabled: true,
+        file,
+    };
+    let graphql = GraphQl {
+        query: "{ me }".into(),
+        variables: "{}".into(),
+        operation: String::new(),
+    };
+    let bodies = [
+        (Body::None, ""),
+        (Body::Text("hi".into()), "hi"),
+        (Body::Binary("a.bin".into()), "@a.bin"),
+        (
+            Body::Form(vec![row("a", true), row("b", false)]),
+            "a=1\n# b=1",
+        ),
+        (
+            Body::Multipart(vec![file(true), file(false)]),
+            "f=@a.png\nf=a.png",
+        ),
+        (Body::GraphQl(graphql), "{ me }\n\n{}"),
+    ];
+    for (body, text) in bodies {
+        assert_eq!(body_text(&body), text);
+    }
+    let mut request = Request::new("Add");
+    request.url = "https://shop.example".into();
+    request.headers.push(HeaderEntry {
+        name: "X-A".into(),
+        value: "1".into(),
+        enabled: true,
+    });
+    request.docs = "Docs".into();
+    let texts = SourceField::ALL.map(|field| field_text(&request, field));
+    assert_eq!(
+        texts,
+        ["Add", "GET https://shop.example", "X-A: 1", "", "Docs"]
+    );
 }
 
 #[test]

@@ -66,6 +66,10 @@
     () => workspace.go('history'),
     area === 'history',
   )}
+  {#if workspace.sourceUpdate.collection}
+    <!-- Only while there is an update to look at, to find back to it. -->
+    {@render item('update', i18n.t('nav.update'), () => workspace.go('update'), area === 'update')}
+  {/if}
   <div class="navigation-rail__end">
     {@render item('settings', i18n.t('settings.title'), () => void workspace.settings.open())}
   </div>

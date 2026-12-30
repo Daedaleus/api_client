@@ -29,7 +29,7 @@ pub struct SourceRequest {
 
 /// A part of a request that a newer version of the source may replace.
 /// Auth, variables, scripts and settings always stay the user's.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum SourceField {
     /// The display name.
     Name,

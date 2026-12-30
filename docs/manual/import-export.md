@@ -69,20 +69,24 @@ requests themselves put them into an environment.
 
 When the API changed, there is no need to import it again: *Update from
 source* in the collection's menu compares the collection with a newer version
-– *From a URL …* (the last address is suggested) or *From a file …*.
+– *From a URL …* (the last address is suggested) or *From a file …*. You see
+what would change **before anything is written**; *Take over changes* writes it.
 
 - **New** requests are added in their folder.
 - Name, method and URL, headers, body and docs of a request **follow the
-  source unless you changed them**. If both changed, yours stays and the app
-  tells you.
+  source unless you changed them**. Click such an entry to see it before and
+  after.
+- If your version and the source's differ, both are shown side by side.
+  **Yours stays** unless you choose *Take the source's*. Decided once, it is
+  not asked again until the source changes.
 - **Auth, variables, scripts, settings, examples, environments and flows are
   never changed.** Variables that are new in the source are added.
 - Requests that are **no longer in the source** stay and are listed, so you
   can delete them yourself. A request you deleted does not come back.
 
 Collections imported before version 0.4 have no record of their source yet:
-their first update only adds what is new and keeps every difference; from
-then on updates work as described.
+their first update adds what is new and shows every difference for you to
+decide; from then on updates work as described.
 
 A request belongs to the source by its method and path. If the path changes,
 the update adds a new request. The app keeps this in the file `.source.toml`

@@ -3,9 +3,10 @@
 //! A three-way comparison per request and field: what the source had at the
 //! last import (as fingerprints), what the collection has now, and what the
 //! source has now. Fields the user did not touch follow the source; the
-//! others stay and are pointed out. Auth, scripts, settings and the values
+//! others stay and are pointed out, unless the user chose the source's. Auth, scripts, settings and the values
 //! of variables are always the user's. Nothing is ever deleted.
 
+use std::collections::HashSet;
 use std::fmt::Write as _;
 
 use ac_domain::auth::Auth;
@@ -48,9 +49,28 @@ pub struct AddedRequest {
 pub struct Note {
     /// Its name.
     pub item: String,
+    /// The method of a request.
+    pub method: Option<String>,
+    /// The request, if it is in the collection already.
+    pub request: Option<ItemId>,
     /// What happened.
     pub kind: NoteKind,
+    /// Both versions of the field, for [`NoteKind::Updated`] and
+    /// [`NoteKind::Kept`].
+    pub versions: Option<Versions>,
 }
+
+/// A field as text, to compare by eye.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Versions {
+    /// As it is in the collection.
+    pub mine: String,
+    /// As it is in the source.
+    pub theirs: String,
+}
+
+/// Fields that follow the source although the user changed them.
+pub type Taken = HashSet<(ItemId, SourceField)>;
 
 /// Kinds of [`Note`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -88,21 +108,33 @@ pub fn source_of(collection: &Collection) -> Vec<SourceRequest> {
 
 /// Compares `imported`, a new version of the source, with the collection
 /// as it is now and as it was imported (`known`; empty if that was before
-/// the app kept track).
+/// the app kept track). Where both changed a field, the user's stays unless
+/// it is in `taken`.
 #[must_use]
-pub fn update(current: &Collection, known: &[SourceRequest], imported: &Collection) -> Update {
+pub fn update(
+    current: &Collection,
+    known: &[SourceRequest],
+    imported: &Collection,
+    taken: &Taken,
+) -> Update {
     let mut candidates = candidates(current, known);
     let incoming = requests(&imported.items);
     let known_as = match_up(&mut candidates, &incoming);
     let mut update = Update::default();
     for variable in &imported.variables {
         if add_missing(&current.variables, variable, &mut update.variables) {
-            update.note(&variable.name, NoteKind::VariableAdded);
+            update.notes.push(Note {
+                item: variable.name.clone(),
+                method: None,
+                request: None,
+                kind: NoteKind::VariableAdded,
+                versions: None,
+            });
         }
     }
     for ((folders, request), matched) in incoming.into_iter().zip(known_as) {
         let Some(matched) = matched.map(|index| &candidates[index]) else {
-            update.note(&request.name, NoteKind::Added);
+            update.note(request, None, NoteKind::Added);
             update.source.push(source_request(request, request.id));
             update
                 .added
@@ -111,13 +143,15 @@ pub fn update(current: &Collection, known: &[SourceRequest], imported: &Collecti
         };
         // Known, but not there any more: the user deleted it.
         if let Some(Item::Request(existing)) = current.find(matched.id) {
-            update.merge(existing, matched.base.as_ref(), request);
+            update.merge(existing, matched.base.as_ref(), request, taken);
         }
         update.source.push(source_request(request, matched.id));
     }
     for gone in candidates.into_iter().filter(|known| !known.used) {
-        if let (Some(fingerprints), Some(item)) = (gone.base, current.find(gone.id)) {
-            update.note(item.name(), NoteKind::Gone);
+        if let (Some(fingerprints), Some(Item::Request(request))) =
+            (gone.base, current.find(gone.id))
+        {
+            update.note(request, Some(request.id), NoteKind::Gone);
             update.source.push(SourceRequest {
                 key: gone.key,
                 id: gone.id,
@@ -129,30 +163,52 @@ pub fn update(current: &Collection, known: &[SourceRequest], imported: &Collecti
 }
 
 impl Update {
-    fn note(&mut self, item: &str, kind: NoteKind) {
+    fn note(&mut self, request: &Request, id: Option<ItemId>, kind: NoteKind) {
         self.notes.push(Note {
-            item: item.to_owned(),
+            item: request.name.clone(),
+            method: Some(request.method.as_str().to_owned()),
+            request: id,
             kind,
+            versions: None,
         });
     }
 
-    /// Takes over the fields of `new` the user did not touch.
-    fn merge(&mut self, existing: &Request, base: Option<&Fingerprints>, new: &Request) {
+    /// Takes over the fields of `new` the user did not touch or wants.
+    fn merge(
+        &mut self,
+        existing: &Request,
+        base: Option<&Fingerprints>,
+        new: &Request,
+        taken: &Taken,
+    ) {
         let mut merged = existing.clone();
         let (now, wanted) = (fingerprints(existing), fingerprints(new));
         for field in SourceField::ALL {
             if now.get(field) == wanted.get(field) {
                 continue;
             }
-            match base.map(|base| base.get(field)) {
-                Some(base) if base == now.get(field) => {
-                    take(&mut merged, new, field);
-                    self.note(&existing.name, NoteKind::Updated(field));
-                }
-                // Only the user changed it.
-                Some(base) if base == wanted.get(field) => {}
-                _ => self.note(&existing.name, NoteKind::Kept(field)),
+            let base = base.map(|base| base.get(field));
+            // Only the user changed it.
+            if base == Some(wanted.get(field)) {
+                continue;
             }
+            let follows = base == Some(now.get(field)) || taken.contains(&(existing.id, field));
+            let kind = if follows {
+                take(&mut merged, new, field);
+                NoteKind::Updated(field)
+            } else {
+                NoteKind::Kept(field)
+            };
+            self.notes.push(Note {
+                item: existing.name.clone(),
+                method: Some(existing.method.as_str().to_owned()),
+                request: Some(existing.id),
+                kind,
+                versions: Some(Versions {
+                    mine: field_text(existing, field),
+                    theirs: field_text(new, field),
+                }),
+            });
         }
         // A new URL or body may use variables that are new, too.
         let mut missing = Vec::new();
@@ -302,6 +358,53 @@ fn take(request: &mut Request, new: &Request, field: SourceField) {
         SourceField::Body => request.body = new.body.clone(),
         SourceField::Docs => request.docs.clone_from(&new.docs),
     }
+}
+
+/// `field` as the user reads it.
+fn field_text(request: &Request, field: SourceField) -> String {
+    match field {
+        SourceField::Name => request.name.clone(),
+        SourceField::Url => format!("{} {}", request.method.as_str(), request.url),
+        SourceField::Headers => lines(
+            request
+                .headers
+                .iter()
+                .map(|header| (header.enabled, format!("{}: {}", header.name, header.value))),
+        ),
+        SourceField::Body => body_text(&request.body),
+        SourceField::Docs => request.docs.clone(),
+    }
+}
+
+fn body_text(body: &Body) -> String {
+    match body {
+        Body::None => String::new(),
+        Body::Json(text) | Body::Text(text) => text.clone(),
+        Body::Binary(path) => format!("@{path}"),
+        Body::Form(fields) => lines(
+            fields
+                .iter()
+                .map(|field| (field.enabled, format!("{}={}", field.name, field.value))),
+        ),
+        Body::Multipart(fields) => lines(fields.iter().map(|field| {
+            let mark = if field.file { "@" } else { "" };
+            let text = format!("{}={mark}{}", field.name, field.value);
+            (field.enabled, text)
+        })),
+        Body::GraphQl(graphql) => [&graphql.operation, &graphql.query, &graphql.variables]
+            .into_iter()
+            .filter(|part| !part.trim().is_empty())
+            .map(String::as_str)
+            .collect::<Vec<_>>()
+            .join("\n\n"),
+    }
+}
+
+/// One line per row; `# ` marks rows that are switched off.
+fn lines(rows: impl Iterator<Item = (bool, String)>) -> String {
+    rows.map(|(enabled, text)| if enabled { text } else { format!("# {text}") })
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 /// What identifies a request in its source: method and URL without query
