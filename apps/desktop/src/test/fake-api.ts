@@ -67,6 +67,7 @@ export function shop(): CollectionView {
       {
         id: 'e1',
         name: 'Dev',
+        color: null,
         readOnly: false,
         variables: [
           { name: 'baseUrl', value: 'http://localhost:8080', enabled: true, secret: false },

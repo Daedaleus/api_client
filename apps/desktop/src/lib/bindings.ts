@@ -1521,6 +1521,21 @@ export type DiagnosticView = {
 	message: string,
 };
 
+/**  The colour an environment is marked with (serialized in camelCase). */
+export type EnvironmentColorView = 
+/**  Red. */
+"red" | 
+/**  Orange. */
+"orange" | 
+/**  Yellow. */
+"yellow" | 
+/**  Green. */
+"green" | 
+/**  Blue. */
+"blue" | 
+/**  Purple. */
+"purple";
+
 /**  An environment with its variables. */
 export type EnvironmentDraft = EnvironmentDraft_Serialize | EnvironmentDraft_Deserialize;
 
@@ -1530,6 +1545,8 @@ export type EnvironmentDraft_Deserialize = {
 	id: string,
 	/**  Display name. */
 	name: string,
+	/**  Its colour; `null` for none. */
+	color?: EnvironmentColorView | null,
 	/**  Variables in display order. */
 	variables: VariableDraft_Deserialize[],
 	/**  The file is never written (set by the app, ignored when saving). */
@@ -1542,6 +1559,8 @@ export type EnvironmentDraft_Serialize = {
 	id: string,
 	/**  Display name. */
 	name: string,
+	/**  Its colour; `null` for none. */
+	color: EnvironmentColorView | null,
 	/**  Variables in display order. */
 	variables: VariableDraft_Serialize[],
 	/**  The file is never written (set by the app, ignored when saving). */

@@ -1,6 +1,7 @@
 <script lang="ts">
   import Button from '../atoms/Button.svelte';
   import RowsEditor, { type RowLabels } from '../molecules/RowsEditor.svelte';
+  import { ENVIRONMENT_COLORS } from '../../lib/environment-colors';
   import { i18n } from '../../lib/i18n/i18n.svelte';
   import type { EnvironmentDraft, UserText } from '../../lib/types';
 
@@ -63,6 +64,22 @@
           autofocus
         />
       </label>
+      <fieldset class="environment-editor__colors" disabled={draft.readOnly}>
+        <legend class="environment-editor__legend">{i18n.t('env.color')}</legend>
+        {#each [null, ...ENVIRONMENT_COLORS] as color (color)}
+          <input
+            class="environment-editor__color"
+            class:environment-editor__color--none={color === null}
+            style:background={color ? `var(--color-environment-${color})` : undefined}
+            type="radio"
+            name="environment-color"
+            value={color}
+            bind:group={draft.color}
+            aria-label={i18n.t(`env.color_${color ?? 'none'}`)}
+            title={i18n.t(`env.color_${color ?? 'none'}`)}
+          />
+        {/each}
+      </fieldset>
       {#if draft.readOnly}
         <p class="environment-editor__note">{i18n.t('env.read_only')}</p>
       {/if}
@@ -132,6 +149,38 @@
     border-radius: var(--radius);
     background: var(--color-bg);
     color: var(--color-text);
+  }
+
+  .environment-editor__colors {
+    display: flex;
+    gap: var(--space-s);
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .environment-editor__legend {
+    padding: 0 0 var(--space-xs);
+    color: var(--color-muted);
+  }
+
+  .environment-editor__color {
+    appearance: none;
+    width: 22px;
+    height: 22px;
+    margin: 2px;
+    border-radius: 50%;
+    cursor: pointer;
+  }
+
+  .environment-editor__color--none {
+    border: 1px dashed var(--color-muted);
+  }
+
+  .environment-editor__color:checked {
+    box-shadow:
+      0 0 0 2px var(--color-surface),
+      0 0 0 4px var(--color-text);
   }
 
   .environment-editor__rows {

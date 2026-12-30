@@ -38,6 +38,11 @@ The environment picker sits at the top right (for requests of a
 collection). **Ctrl+E** jumps to it. Choose *No environment* to send without
 one. The choice is remembered per collection.
 
+Give an environment a **colour** in *Edit environment*, e.g. red for
+production and green for development. It marks the picker and the column in
+the table. The colour is part of the environment's file, so everyone who
+shares the collection sees the same one.
+
 ### All environments side by side
 
 *Environment* in the navigation shows every variable of the collection as a

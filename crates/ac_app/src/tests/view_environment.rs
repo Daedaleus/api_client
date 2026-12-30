@@ -14,6 +14,15 @@ fn drafts_round_trip_to_environments() {
     let draft = EnvironmentDraft::from_environment(&environment, true);
     assert!(draft.read_only);
     assert_eq!(draft.to_environment().unwrap(), environment);
+
+    for color in EnvironmentColor::ALL {
+        environment.color = Some(color);
+        let draft = EnvironmentDraft::from_environment(&environment, false);
+        // The UI uses the same names as the files.
+        let json = serde_json::to_value(&draft).unwrap();
+        assert_eq!(json["color"], color.as_str());
+        assert_eq!(draft.to_environment().unwrap(), environment);
+    }
 }
 
 #[test]

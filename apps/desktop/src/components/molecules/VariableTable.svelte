@@ -1,5 +1,6 @@
 <script lang="ts">
   // Variables as rows, the collection and its environments as columns.
+  import EnvironmentDot from '../atoms/EnvironmentDot.svelte';
   import Icon from '../atoms/Icon.svelte';
   import IconButton from '../atoms/IconButton.svelte';
   import { i18n } from '../../lib/i18n/i18n.svelte';
@@ -46,6 +47,7 @@
         {#each table.columns as column (column.id)}
           <th class="variable-table__head" scope="col">
             <span class="variable-table__column">
+              <EnvironmentDot color={column.color} />
               {title(column)}
               {#if column.id === active}
                 <span class="variable-table__active">{i18n.t('variables.active')}</span>

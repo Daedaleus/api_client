@@ -10,6 +10,7 @@ function setup(readOnly = false, error: UserText | null = null) {
   const draft: EnvironmentDraft = $state({
     id: 'e1',
     name: 'Dev',
+    color: null,
     readOnly,
     variables: [
       { name: 'baseUrl', value: 'http://localhost', enabled: true, secret: false },
@@ -39,6 +40,15 @@ describe('EnvironmentEditor', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(onsave).toHaveBeenCalled();
+  });
+
+  it('marks the environment with a colour', async () => {
+    const { draft } = setup();
+    expect(screen.getByRole('radio', { name: 'No colour' })).toBeChecked();
+    await userEvent.click(screen.getByRole('radio', { name: 'Red' }));
+    expect(draft.color).toBe('red');
+    await userEvent.click(screen.getByRole('radio', { name: 'No colour' }));
+    expect(draft.color).toBeNull();
   });
 
   it('cancels with the button or Escape and deletes', async () => {

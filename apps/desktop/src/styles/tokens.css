@@ -29,6 +29,12 @@
   --color-method-read: #0b57a4;
   --color-method-change: #6338a0;
   --color-focus: #0b57a4;
+  --color-environment-red: #c62f22;
+  --color-environment-orange: #c25a00;
+  --color-environment-yellow: #a97b00;
+  --color-environment-green: #168257;
+  --color-environment-blue: #1668c1;
+  --color-environment-purple: #7a45bd;
 
   --font-sans: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
@@ -74,6 +80,12 @@
   --color-method-read: #82baff;
   --color-method-change: #cbadff;
   --color-focus: #ffcc33;
+  --color-environment-red: #ff6b57;
+  --color-environment-orange: #ff9a3d;
+  --color-environment-yellow: #ffd84a;
+  --color-environment-green: #4fcf95;
+  --color-environment-blue: #5fa8ff;
+  --color-environment-purple: #b48cff;
 }
 
 /* The colours before the redesign, still available in the settings. */

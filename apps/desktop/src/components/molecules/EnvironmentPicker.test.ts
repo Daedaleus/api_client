@@ -3,12 +3,14 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { i18n } from '../../lib/i18n/i18n.svelte';
+import type { EnvironmentColor } from '../../lib/types';
 import { shop } from '../../test/fake-api';
 import EnvironmentPicker from './EnvironmentPicker.svelte';
 
-function setup(chosen: string | null) {
+function setup(chosen: string | null, color: EnvironmentColor | null = null) {
   const props = { onchoose: vi.fn(), onedit: vi.fn(), onnew: vi.fn(), onrecipients: vi.fn() };
-  render(EnvironmentPicker, { environments: shop().environments, chosen, ...props });
+  const environments = shop().environments.map((environment) => ({ ...environment, color }));
+  render(EnvironmentPicker, { environments, chosen, ...props });
   return props;
 }
 
@@ -25,6 +27,18 @@ describe('EnvironmentPicker', () => {
     expect(onchoose).toHaveBeenLastCalledWith('e1');
     await userEvent.selectOptions(select, 'No environment');
     expect(onchoose).toHaveBeenLastCalledWith(null);
+  });
+
+  it('shows the colour of the chosen environment', () => {
+    setup('e1', 'red');
+    expect(screen.getByRole('img', { name: 'Red' })).toBeInTheDocument();
+    const { style } = screen.getByLabelText('Environment');
+    expect(style.getPropertyValue('--environment-color')).toBe('var(--color-environment-red)');
+  });
+
+  it('shows no colour without an environment', () => {
+    setup(null, 'red');
+    expect(screen.queryByRole('img')).toBeNull();
   });
 
   it('edits the chosen environment and creates new ones', async () => {

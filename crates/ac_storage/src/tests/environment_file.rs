@@ -55,6 +55,34 @@ fn saving_unchanged_keeps_the_file_and_changes_touch_only_what_differs() {
 }
 
 #[test]
+fn colours_are_stored_by_name_and_unknown_ones_kept() {
+    let (_temp, root) = shop_api();
+    let path = root.join("environments").join("dev.toml");
+    let before = read(&path);
+    let (mut dev, _) = read_environment(&path).unwrap();
+    assert_eq!(dev.color, None);
+
+    dev.color = Some(EnvironmentColor::Green);
+    save_environment(&path, &dev).unwrap();
+    assert!(read(&path).contains("color = \"green\""), "{}", read(&path));
+    assert_eq!(read_environment(&path).unwrap().0, dev);
+
+    // A colour of a later version is not lost when something else changes.
+    let teal = read(&path).replace("\"green\"", "\"teal\"");
+    std::fs::write(&path, &teal).unwrap();
+    let (mut unknown, _) = read_environment(&path).unwrap();
+    assert_eq!(unknown.color, None);
+    unknown.name = "Development".into();
+    save_environment(&path, &unknown).unwrap();
+    assert!(read(&path).contains("color = \"teal\""));
+
+    std::fs::write(&path, teal.replace("\"teal\"", "\"red\"")).unwrap();
+    dev.color = None;
+    save_environment(&path, &dev).unwrap();
+    assert_eq!(read(&path), before);
+}
+
+#[test]
 fn new_environments_get_a_file_in_the_environments_folder() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path().join("api");

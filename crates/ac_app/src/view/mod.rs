@@ -52,7 +52,7 @@ pub use body::BodyView;
 pub use collection::{CollectionView, HeaderDraft, RequestDraft, TreeItemView};
 pub use collection_run::CollectionRunSettings;
 pub use cookie::{CookieKeyView, CookieView};
-pub use environment::EnvironmentDraft;
+pub use environment::{EnvironmentColorView, EnvironmentDraft};
 pub use example::ExampleView;
 pub use flow_report::{
     FlowReport, FlowRequestResult, FlowResult, FlowTestResult, FlowTimelineEntry, FlowTimelineEvent,

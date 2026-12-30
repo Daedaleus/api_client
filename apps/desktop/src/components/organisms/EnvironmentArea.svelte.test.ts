@@ -22,6 +22,7 @@ function collection(): CollectionView {
   view.environments.push({
     id: 'e2',
     name: 'Prod',
+    color: 'red',
     readOnly: false,
     variables: [plain('shopId', '7'), plain('trace', 'on', false)],
   });

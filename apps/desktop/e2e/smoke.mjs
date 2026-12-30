@@ -710,8 +710,18 @@ await evaluate(`(() => {
   value.value = ${JSON.stringify(secretValue)};
   value.dispatchEvent(new Event('input', { bubbles: true }));
 })()`);
+// The second one is red (after "no colour").
+await evaluate(`document.querySelectorAll('.environment-editor__color')[1].click()`);
 await evaluate(`document.querySelector('.environment-editor [type=submit]').click()`);
 await waitFor(`!document.querySelector('.environment-editor')`, 'environment saved');
+await waitFor(
+  `!!document.querySelector('.environment-picker .environment-dot')`,
+  'colour of the environment in the header',
+);
+check(
+  readFileSync(devFile, 'utf8').includes('color = "red"'),
+  'the colour is stored in the environment file',
+);
 
 const secretsFile = path.join(collectionDir, 'secrets', 'dev.age');
 let encrypted = '';

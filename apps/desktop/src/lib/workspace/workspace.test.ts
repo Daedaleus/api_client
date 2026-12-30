@@ -292,7 +292,13 @@ describe('Workspace', () => {
   it('creates an environment, chooses it and opens it in the editor', async () => {
     const { api, workspace } = await setup();
     const created = shop();
-    created.environments.push({ id: 'e2', name: 'Prod', variables: [], readOnly: false });
+    created.environments.push({
+      id: 'e2',
+      name: 'Prod',
+      color: null,
+      variables: [],
+      readOnly: false,
+    });
 
     const creating = workspace.newEnvironment('c1');
     api.answers.push(changed(created, 'e2'));
