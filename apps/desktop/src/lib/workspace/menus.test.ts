@@ -12,6 +12,8 @@ function workspace() {
   return {
     tabs: { openScratch: vi.fn() },
     curl: { openImport: vi.fn() },
+    projects: { known: [], current: null },
+    createProject: vi.fn(),
     defaults: { open: vi.fn() },
     cookies: { open: vi.fn() },
     createCollection: vi.fn(),
@@ -92,6 +94,8 @@ describe('sidebar menus', () => {
       'update',
       'update-url',
       'update-file',
+      'into',
+      'into-new-project',
       'reload',
       'close',
     ]);

@@ -13,8 +13,9 @@ use crate::view::SocketMessageView;
 use crate::view::{
     AuthDraft, CertificateCheckView, CollectionRunSettings, CollectionView, CookieKeyView,
     CookieView, EnvironmentDraft, ExampleView, ExportFormatView, HistoryItemView, OutgoingRequest,
-    RecipientsView, RequestDraft, RunOutcomeView, ScriptsDraft, SettingsView, SnippetLanguageView,
-    TakenFieldView, TransportDraft, UpdateNoteView, VariableDraft, VariableUseView,
+    ProjectView, RecipientsView, RequestDraft, RunOutcomeView, ScriptsDraft, SettingsView,
+    SnippetLanguageView, TakenFieldView, TransportDraft, UpdateNoteView, VariableDraft,
+    VariableUseView,
 };
 
 /// Something the user wants the application to do.
@@ -67,6 +68,39 @@ pub enum Command {
     CloseCollection {
         /// The collection.
         collection_id: String,
+    },
+    /// Open the project in a folder (its collections are opened one by one).
+    OpenProject {
+        /// The folder with the project file.
+        path: String,
+    },
+    /// Create an empty project in a folder.
+    CreateProject {
+        /// The folder (created if needed).
+        path: String,
+        /// Display name.
+        name: String,
+    },
+    /// Give a project another name.
+    RenameProject {
+        /// The project's folder.
+        path: String,
+        /// New display name.
+        name: String,
+    },
+    /// Add a collection to a project.
+    AddToProject {
+        /// The project's folder.
+        path: String,
+        /// The collection's folder.
+        collection: String,
+    },
+    /// Take a collection out of a project; its files stay.
+    RemoveFromProject {
+        /// The project's folder.
+        path: String,
+        /// The collection's folder.
+        collection: String,
     },
     /// Save a request edited in the editor.
     SaveRequest {
@@ -393,6 +427,11 @@ pub enum CommandAck {
         collection: Box<CollectionView>,
         /// The item a create command made, if any.
         created_id: Option<String>,
+    },
+    /// A project was opened or changed.
+    ProjectChanged {
+        /// The project as it is now on disk.
+        project: ProjectView,
     },
     /// A collection was imported and opened.
     CollectionImported {

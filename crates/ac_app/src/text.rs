@@ -180,6 +180,12 @@ pub mod keys {
     pub const NOT_A_COLLECTION: &str = "error.not_a_collection";
     /// A collection already exists there. Argument: `path`.
     pub const COLLECTION_EXISTS: &str = "error.collection_exists";
+    /// The folder is no project. Argument: `path`.
+    pub const NOT_A_PROJECT: &str = "error.not_a_project";
+    /// A project already exists there. Argument: `path`.
+    pub const PROJECT_EXISTS: &str = "error.project_exists";
+    /// The collection is on another drive than the project. Argument: `path`.
+    pub const OTHER_DRIVE: &str = "error.other_drive";
     /// No environment of this name. Argument: `name`.
     pub const UNKNOWN_ENVIRONMENT: &str = "error.unknown_environment";
     /// Nothing matches what should be run. Argument: `path`.
@@ -223,7 +229,7 @@ pub mod keys {
 
     /// All keys with the names of their placeholders, checked against the
     /// translation file by a test.
-    pub const ALL: [(&str, &[&str]); 83] = [
+    pub const ALL: [(&str, &[&str]); 86] = [
         (URL_EMPTY, &[]),
         (SOCKET_DIGEST, &[]),
         (SOCKET_MESSAGE_KIND, &[]),
@@ -290,6 +296,9 @@ pub mod keys {
         (STORE_READ_ONLY, &["path"]),
         (NOT_A_COLLECTION, &["path"]),
         (COLLECTION_EXISTS, &["path"]),
+        (NOT_A_PROJECT, &["path"]),
+        (PROJECT_EXISTS, &["path"]),
+        (OTHER_DRIVE, &["path"]),
         (UNKNOWN_ENVIRONMENT, &["name"]),
         (NOTHING_TO_RUN, &["path"]),
         (NO_FLOWS, &[]),

@@ -442,9 +442,34 @@ const clickTreeEntry = (name) => `(() => {
 const devFile = path.join(collectionDir, 'environments', 'dev.toml');
 writeFileSync(devFile, readFileSync(devFile, 'utf8').replace('http://localhost:8080', origin));
 
+// A project with a collection that is not open yet (step 35).
+const projectDir = path.join(path.dirname(collectionDir), 'depot-project');
+const projectFile = path.join(projectDir, 'project.toml');
+mkdirSync(path.join(projectDir, 'stock'), { recursive: true });
+writeFileSync(
+  path.join(projectDir, 'stock', 'collection.toml'),
+  `format = "api-client/collection"
+version = 1
+id = "0193a8f2-7c1e-7b40-9d3a-5f2c8e1b4b01"
+name = "Stock API"
+`,
+);
+writeFileSync(
+  projectFile,
+  `format = "api-client/project"
+version = 1
+id = "0193a8f2-7c1e-7b40-9d3a-5f2c8e1b4b02"
+name = "Depot"
+collections = [
+    "stock",
+]
+`,
+);
+
 // The app reopens remembered collections on start: remember the copy, reload.
 await evaluate(`(() => {
   localStorage.setItem('openCollections', ${JSON.stringify(JSON.stringify([collectionDir]))});
+  localStorage.setItem('projects', ${JSON.stringify(JSON.stringify([{ root: projectDir, name: 'Depot' }]))});
   setTimeout(() => location.reload(), 0);
   return true;
 })()`);
@@ -2146,5 +2171,48 @@ await send(okUrl);
 const testCount = await waitFor(text('.response__count--passed'), 'passed test');
 check(testCount === '1/1', 'the test made from the value passed');
 check(driver.running(), 'program still running after the test');
+
+// --- 35. Projects -----------------------------------------------------------------------
+
+/** Chooses an entry of the project menu in the header. */
+const projectMenu = async (item) => {
+  await evaluate(`document.querySelector('.app-header .menu-button').click()`);
+  await waitFor(`!!document.querySelector('.menu [data-item="${item}"]')`, `menu entry ${item}`);
+  await evaluate(`document.querySelector('.menu [data-item="${item}"]').click()`);
+};
+const treeHas = (name) =>
+  `[...document.querySelectorAll('.sidebar__collection-name')].some((entry) => entry.textContent === '${name}')`;
+
+await projectMenu('project');
+await waitFor(`${treeHas('Stock API')} && !${treeHas('Shop API')}`, 'only the project');
+steps.push('choosing a project opens its collections and hides the others');
+
+// Someone else adds a collection; the window gets the focus again.
+const shopPath = path.relative(projectDir, collectionDir).replaceAll('\\', '/');
+writeFileSync(
+  projectFile,
+  readFileSync(projectFile, 'utf8').replace('"stock",', `"stock",\n    "${shopPath}",`),
+);
+await evaluate(`window.dispatchEvent(new Event('focus'))`);
+await waitFor(`${treeHas('Stock API')} && ${treeHas('Shop API')}`, 'collection added on disk');
+steps.push('a changed project file is taken over');
+
+// Take one out through its menu.
+await evaluate(`(() => {
+  const header = [...document.querySelectorAll('.sidebar__collection-header')]
+    .find((entry) => entry.textContent.includes('Stock API'));
+  header.querySelector('.menu-button').click();
+})()`);
+await waitFor(`!!document.querySelector('.menu [data-item="leave-project"]')`, 'entry to remove');
+await evaluate(`document.querySelector('.menu [data-item="leave-project"]').click()`);
+await waitFor(`!${treeHas('Stock API')}`, 'collection taken out');
+const projectText = readFileSync(projectFile, 'utf8');
+check(
+  !projectText.includes('"stock"') && projectText.includes(`"${shopPath}"`),
+  'the project file lists the remaining collection',
+);
+await projectMenu('no-project');
+await waitFor(`${treeHas('Stock API')} && ${treeHas('Shop API')}`, 'all collections again');
+check(driver.running(), 'program still running after projects');
 
 finish(null);

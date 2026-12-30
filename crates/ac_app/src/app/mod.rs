@@ -38,6 +38,7 @@ mod grpc;
 mod history;
 mod import_url;
 mod interchange;
+mod projects;
 mod recipients;
 mod responses;
 mod runner;
@@ -66,7 +67,7 @@ use crate::error::AppError;
 use crate::event::AppEvent;
 use crate::oauth::TokenCache;
 use crate::ports::{BrowserLogin, CollectionStore, HttpSender, ScriptRunner, SecretVault};
-use crate::ports::{CookieStore, HistoryStore, ScriptAssist, SettingsStore};
+use crate::ports::{CookieStore, HistoryStore, ProjectChange, ScriptAssist, SettingsStore};
 use crate::text::UserText;
 use script_runs::RuntimeVariables;
 
@@ -306,6 +307,15 @@ impl<
                 file,
                 environment_id,
             } => self.export_collection(&collection_id, format, &file, environment_id.as_deref()),
+            Command::OpenProject { path } => self.open_project(&path),
+            Command::CreateProject { path, name } => self.create_project(&path, &name),
+            Command::RenameProject { path, name } => self.rename_project(&path, &name),
+            Command::AddToProject { path, collection } => {
+                self.change_project(&path, &ProjectChange::Add(collection.into()))
+            }
+            Command::RemoveFromProject { path, collection } => {
+                self.change_project(&path, &ProjectChange::Remove(collection.into()))
+            }
             Command::SaveCollectionAs {
                 collection_id,
                 path,

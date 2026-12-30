@@ -46,6 +46,7 @@ export type {
   ExportFormatView as ExportFormat,
   FormFieldDraft,
   GrpcMethodView as GrpcMethod,
+  ProjectView,
   LoginView as Login,
   MultipartFieldDraft,
   SendContext,

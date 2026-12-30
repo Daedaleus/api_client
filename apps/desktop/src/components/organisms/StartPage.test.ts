@@ -120,4 +120,13 @@ describe('StartPage', () => {
     expect(api.commands).toEqual([]);
     expect(api.picks.map(({ kind }) => kind)).toEqual(['folder', 'folder', 'file', 'folder']);
   });
+
+  it('opens the projects the app knows', async () => {
+    const known = [{ root: 'C:/work', name: 'Work' }];
+    const { api, workspace } = setup({ projects: JSON.stringify(known) });
+    const project = { root: 'C:/work', name: 'Work', collections: [], readOnly: false };
+    api.answers.push({ type: 'projectChanged', project });
+    await userEvent.click(button(/^Work/));
+    await waitFor(() => expect(workspace.projects.current?.name).toBe('Work'));
+  });
 });

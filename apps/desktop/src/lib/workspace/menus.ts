@@ -3,7 +3,7 @@
 
 import { i18n } from '../i18n/i18n.svelte';
 import { entry, separator, type MenuItem } from '../menu';
-import type { CollectionView, TreeItemView } from '../types';
+import type { CollectionView, ProjectView, TreeItemView } from '../types';
 import type { Workspace } from './workspace.svelte';
 
 /** "New": requests, collections and imports (opening is a button of its own). */
@@ -32,6 +32,72 @@ export function newMenu(workspace: Workspace): MenuItem[] {
       entry('import-url', i18n.t('menu.import_url'), () => workspace.importFromUrl()),
       separator,
       entry('import-curl', i18n.t('menu.import_curl'), () => workspace.curl.openImport()),
+    ]),
+  ];
+}
+
+/** The projects to choose from and what can be done with the chosen one. */
+export function projectMenu(workspace: Workspace): MenuItem[] {
+  const { known, current } = workspace.projects;
+  const choices = known
+    .filter(({ root }) => root !== current?.root)
+    .map(({ root, name }) => entry('project', name, () => workspace.chooseProject(root)));
+  if (current) {
+    choices.unshift(
+      entry('no-project', i18n.t('project.all'), () => workspace.chooseProject(null)),
+    );
+  }
+  return [
+    ...choices,
+    ...(choices.length > 0 ? [separator] : []),
+    entry('new-project', i18n.t('project.new'), () => workspace.createProject()),
+    entry('open-project', i18n.t('project.open'), () => workspace.openProject()),
+    ...(current ? [separator, ...currentProjectMenu(workspace, current)] : []),
+  ];
+}
+
+function currentProjectMenu(workspace: Workspace, project: ProjectView): MenuItem[] {
+  const { projects, collections } = workspace;
+  const others = collections.collections.filter(
+    ({ root, temporary }) => !temporary && !projects.lists(root),
+  );
+  const add = others.map(({ root, name }) =>
+    entry('add-collection', name, () => projects.add(project.root, root)),
+  );
+  const changes: MenuItem[] = project.readOnly
+    ? []
+    : [
+        ...(add.length > 0 ? [entry('add', i18n.t('project.add_collection'), add)] : []),
+        entry('rename-project', i18n.t('project.rename'), () => workspace.renameProject()),
+      ];
+  return [
+    ...changes,
+    entry('forget-project', i18n.t('project.forget'), () => projects.forget(project.root)),
+  ];
+}
+
+/** Into a project, or out of the chosen one. */
+function membershipMenu(workspace: Workspace, collection: CollectionView): MenuItem[] {
+  if (collection.temporary) return [];
+  const { projects } = workspace;
+  const { root } = collection;
+  const { current } = projects;
+  if (current && projects.lists(root)) {
+    if (current.readOnly) return [];
+    return [
+      entry('leave-project', i18n.t('project.remove_collection', { name: current.name }), () =>
+        projects.remove(root),
+      ),
+    ];
+  }
+  const known = projects.known.map((project) =>
+    entry('into-project', project.name, () => projects.add(project.root, root)),
+  );
+  return [
+    entry('into', i18n.t('project.into'), [
+      ...known,
+      ...(known.length > 0 ? [separator] : []),
+      entry('into-new-project', i18n.t('project.new'), () => workspace.createProject(collection)),
     ]),
   ];
 }
@@ -66,6 +132,7 @@ export function collectionMenu(workspace: Workspace, collection: CollectionView)
       entry('update-url', i18n.t('update.from_url'), () => workspace.updateFromUrl(id)),
       entry('update-file', i18n.t('update.from_file'), () => workspace.updateFromFile(id)),
     ]),
+    ...membershipMenu(workspace, collection),
     entry('reload', i18n.t('collection.reload'), () => workspace.reloadCollection(id)),
     entry('close', i18n.t('collection.close'), () => workspace.closeCollection(id)),
   ];

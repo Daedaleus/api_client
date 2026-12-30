@@ -11,6 +11,7 @@ use ac_domain::environment::Environment;
 use ac_domain::example::ResponseExample;
 use ac_domain::source::ImportSource;
 
+use super::project::{OpenedProject, ProjectChange};
 use crate::text::{UserText, keys};
 
 /// Folder in the collection root that holds the `.proto` files for gRPC.
@@ -203,6 +204,28 @@ pub trait CollectionStore: Send + Sync + 'static {
     /// If the record is damaged or cannot be written.
     fn write_import_source(&self, root: &Path, source: &ImportSource) -> Result<(), StoreError>;
 
+    /// Reads the project in a folder.
+    ///
+    /// # Errors
+    /// If there is none or it cannot be read.
+    fn open_project(&self, root: &Path) -> Result<OpenedProject, StoreError>;
+
+    /// Creates an empty project in a folder.
+    ///
+    /// # Errors
+    /// If there is one already or it cannot be written.
+    fn create_project(&self, root: &Path, name: &str) -> Result<OpenedProject, StoreError>;
+
+    /// Changes a project as it is on disk now.
+    ///
+    /// # Errors
+    /// If it cannot be read or written.
+    fn change_project(
+        &self,
+        root: &Path,
+        change: &ProjectChange,
+    ) -> Result<OpenedProject, StoreError>;
+
     /// A new, unused folder for a collection that is not saved yet
     /// (imports); see [`CollectionStore::discard_temporary`].
     ///
@@ -320,6 +343,19 @@ impl<T: CollectionStore> CollectionStore for Arc<T> {
     fn write_import_source(&self, root: &Path, source: &ImportSource) -> Result<(), StoreError> {
         T::write_import_source(self, root, source)
     }
+    fn open_project(&self, root: &Path) -> Result<OpenedProject, StoreError> {
+        T::open_project(self, root)
+    }
+    fn create_project(&self, root: &Path, name: &str) -> Result<OpenedProject, StoreError> {
+        T::create_project(self, root, name)
+    }
+    fn change_project(
+        &self,
+        root: &Path,
+        change: &ProjectChange,
+    ) -> Result<OpenedProject, StoreError> {
+        T::change_project(self, root, change)
+    }
     fn temporary_root(&self) -> Result<PathBuf, StoreError> {
         T::temporary_root(self)
     }
@@ -401,6 +437,12 @@ pub enum StoreErrorKind {
     NotACollection,
     /// A collection already exists there.
     AlreadyExists,
+    /// The folder has no `project.toml`.
+    NotAProject,
+    /// A project already exists there.
+    ProjectExists,
+    /// A collection on another drive than the project: no relative path.
+    OtherDrive,
 }
 
 impl StoreError {
@@ -416,6 +458,9 @@ impl StoreError {
                 .with("path", path)
                 .with("detail", self.detail.clone()),
             StoreErrorKind::ReadOnly => UserText::new(keys::STORE_READ_ONLY).with("path", path),
+            StoreErrorKind::NotAProject => UserText::new(keys::NOT_A_PROJECT).with("path", path),
+            StoreErrorKind::ProjectExists => UserText::new(keys::PROJECT_EXISTS).with("path", path),
+            StoreErrorKind::OtherDrive => UserText::new(keys::OTHER_DRIVE).with("path", path),
             StoreErrorKind::NotACollection => {
                 UserText::new(keys::NOT_A_COLLECTION).with("path", path)
             }

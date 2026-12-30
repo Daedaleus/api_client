@@ -55,6 +55,24 @@ pub enum StorageError {
         /// The folder.
         path: PathBuf,
     },
+    /// The folder has no `project.toml`.
+    #[error("{path}: not a project (project.toml missing)")]
+    NotAProject {
+        /// The folder.
+        path: PathBuf,
+    },
+    /// Creating a project where one already exists.
+    #[error("{path}: a project already exists here")]
+    ProjectExists {
+        /// The folder.
+        path: PathBuf,
+    },
+    /// No relative path leads from the project to a collection.
+    #[error("{path}: on another drive than the project")]
+    NoRelativePath {
+        /// The collection folder.
+        path: PathBuf,
+    },
     /// Creating a collection where one already exists.
     #[error("{path}: a collection already exists here")]
     AlreadyExists {

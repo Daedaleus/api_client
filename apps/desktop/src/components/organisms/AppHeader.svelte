@@ -1,13 +1,16 @@
 <script lang="ts">
   import CollectionPicker from '../molecules/CollectionPicker.svelte';
   import EnvironmentPicker from '../molecules/EnvironmentPicker.svelte';
+  import MenuButton from '../molecules/MenuButton.svelte';
   import Icon from '../atoms/Icon.svelte';
   import { i18n } from '../../lib/i18n/i18n.svelte';
+  import { projectMenu } from '../../lib/workspace/menus';
   import type { Workspace } from '../../lib/workspace/workspace.svelte';
 
   let { workspace }: { workspace: Workspace } = $props();
 
-  let collections = $derived(workspace.collections.collections);
+  let collections = $derived(workspace.navigation.available);
+  let project = $derived(workspace.projects.current);
   // An unsaved request belongs to no collection: no environment applies to it.
   let collection = $derived(workspace.environmentCollection);
 </script>
@@ -15,6 +18,11 @@
 <header class="app-header">
   <!-- CDog is short for Courierdog: the full name shows on hover. -->
   <span class="app-header__title" title={i18n.t('app.full_name')}>{i18n.t('app.title')}</span>
+  <MenuButton
+    text={project?.name ?? i18n.t('project.none')}
+    label={project?.root ?? i18n.t('project.choose')}
+    items={projectMenu(workspace)}
+  />
   {#if collections.length > 0}
     <CollectionPicker
       {collections}

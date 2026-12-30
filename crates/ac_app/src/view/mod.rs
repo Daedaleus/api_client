@@ -7,6 +7,7 @@
 //! - [`environment`]: environments and their variables.
 //! - [`request_body`]: the body of a saved request.
 //! - [`outgoing`]: a request as the editor sends it.
+//! - [`project`]: collections that belong together.
 //! - [`recipients`]: who secrets are encrypted for.
 //! - [`run_report`]: results of running requests one after another.
 //! - [`flow_report`]: results of running flows.
@@ -29,6 +30,7 @@ pub mod history;
 pub mod login;
 pub mod outgoing;
 pub mod params;
+pub mod project;
 pub mod recipients;
 pub mod request_body;
 pub mod response;
@@ -60,6 +62,7 @@ pub use history::HistoryItemView;
 pub use login::LoginView;
 pub use outgoing::OutgoingRequest;
 pub use params::ParamDraft;
+pub use project::ProjectView;
 pub use recipients::RecipientsView;
 pub use request_body::{BodyDraft, FormFieldDraft, MultipartFieldDraft};
 pub use response::{HeaderView, ResponseView, RunOutcomeView, StatusClassView, TestResultView};

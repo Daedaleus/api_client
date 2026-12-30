@@ -12,7 +12,7 @@
 
   let { workspace }: { workspace: Workspace } = $props();
 
-  let collections = $derived(workspace.collections.collections);
+  let collections = $derived(workspace.navigation.available);
   let showHistory = $derived(workspace.navigation.area === 'history');
   let filtering = $derived(workspace.treeFilter.trim() !== '');
 </script>
@@ -53,7 +53,9 @@
     {/if}
 
     {#if collections.length === 0}
-      <p class="sidebar__empty">{i18n.t('sidebar.empty')}</p>
+      <p class="sidebar__empty">
+        {i18n.t(workspace.projects.current ? 'project.empty' : 'sidebar.empty')}
+      </p>
     {:else}
       <input
         class="sidebar__filter"
