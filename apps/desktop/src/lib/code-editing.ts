@@ -44,9 +44,13 @@ export function editing(label: string, onchange: (text: string) => void): Extens
   ];
 }
 
-/** Replaces the text of `view` if it is another one (a change from outside). */
+/**
+ * Replaces the text of `view` if it is another one (a change from outside).
+ * Line breaks do not count: the editor always has `\n`, files on Windows
+ * often `\r\n`, and only opening one must not change it.
+ */
 export function replaceText(view: EditorView, text: string): void {
-  if (text === view.state.doc.toString()) return;
+  if (text.replace(/\r\n?/g, '\n') === view.state.doc.toString()) return;
   view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } });
 }
 
