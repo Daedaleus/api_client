@@ -123,7 +123,12 @@ jobs:
           done
           case "$RUNNER_OS" in
             Windows) cp "${built[0]}.exe" "cli/$NAME/" ;;
-            macOS) lipo -create "${built[@]}" -output "cli/$NAME/api-client-cli" ;;
+            macOS)
+              lipo -create "${built[@]}" -output "cli/$NAME/api-client-cli"
+              # Without a developer account, like the app: the linker signs
+              # only the Apple Silicon half.
+              codesign --force --sign - "cli/$NAME/api-client-cli"
+              ;;
             *) cp "${built[0]}" "cli/$NAME/" ;;
           esac
           cp LICENSE-MIT LICENSE-APACHE target/third-party-cli.txt "cli/$NAME/licenses/"
