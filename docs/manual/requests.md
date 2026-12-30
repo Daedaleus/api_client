@@ -1,5 +1,9 @@
 # Requests
 
+[Deutsch](../de/manual/requests.md)
+
+<!-- {% raw %} -->
+
 ## Method and URL
 
 Any method can be used, also non-standard ones like `PROPFIND`. The URL may
@@ -202,3 +206,5 @@ placeholder instead. An AWS Signature v4 is made when copying, so the copied req
 valid for a few minutes. Digest needs the server's challenge: cURL
 (`--digest`), HTTPie and Python (`HTTPDigestAuth`) answer it themselves;
 for JavaScript and Go a comment says that it has to be added.
+
+<!-- {% endraw %} -->

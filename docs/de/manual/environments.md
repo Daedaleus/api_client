@@ -1,0 +1,116 @@
+# Variablen, Umgebungen und Secrets
+
+[English](../../manual/environments.md)
+
+<!-- {% raw %} -->
+
+## Variablen
+
+Schreib `{{name}}` in URL, Parameter, Header, Body oder Auth-Felder; beim Senden wird
+es ersetzt. Eine unbekannte Variable stoppt den Request mit einer Meldung, die sie
+nennt. Halb Ausgefülltes wird nie gesendet.
+
+Tippst du `{{` in die URL oder den Wert eines Headers, Parameters oder einer
+Pfadvariable, schlägt die App die passenden Variablen vor, mit Wert und Herkunft;
+Pfeiltasten und **Enter** oder **Tab** übernehmen den Namen. Zeigst du mit der Maus auf
+ein Feld, siehst du die Werte der Variablen darin. Unbekannte Variablen sind rot
+unterstrichen.
+
+Variablen kannst du an mehreren Stellen festlegen:
+
+| Wo | Gilt für | Bearbeiten |
+|---|---|---|
+| Collection | alle Requests der Collection | Klick auf die Collection → *Variablen* |
+| Umgebung | alle Requests, solange die Umgebung gewählt ist | *Umgebung* in der Navigation, oder oben rechts *Umgebung bearbeiten* |
+| Ordner | Requests im Ordner und seinen Unterordnern | Klick auf den Ordner → *Variablen* |
+| Request | nur diesen Request | Bereich *Variablen* des Requests |
+| Skripte | die folgenden Requests der Collection, bis sie geschlossen wird | `env.set(…)` in einem [Skript](../scripting.md) |
+
+### Welcher Wert gilt
+
+Der speziellere Ort gewinnt: **Collection < Umgebung < äußerer Ordner < innerer Ordner
+< Request < Skripte**. Eine Variable des Requests gilt also vor der Umgebung, und ein
+Wert, den ein Skript setzt (z. B. ein frisches Token), vor allem anderen. Von Skripten
+gesetzte Variablen bleiben nur im Arbeitsspeicher und werden nie gespeichert.
+
+## Umgebungen
+
+Eine Umgebung ist ein Satz Variablen, zwischen denen du wechselst: *Dev*, *Staging*,
+*Produktion*. Jede ist eine Datei in `environments/`.
+
+Die Auswahl sitzt oben rechts (bei Requests einer Collection), **Strg+E** springt
+dorthin. Mit *Keine Umgebung* sendest du ohne. Die App merkt sich die Wahl pro
+Collection.
+
+Gib einer Umgebung unter *Umgebung bearbeiten* eine **Farbe**, z. B. Rot für die
+Produktion und Grün für die Entwicklung. Sie markiert die Auswahl oben rechts und die
+Spalte in der Tabelle. Die Farbe steht in der Datei der Umgebung, dein ganzes Team sieht
+also dieselbe.
+
+### Alle Umgebungen nebeneinander
+
+*Umgebung* in der Navigation zeigt jede Variable der Collection als Zeile, mit einer
+Spalte für die Collection und einer pro Umgebung.
+
+- Ein leeres Feld **erbt** den Wert der Collection. Tipp etwas ein, um einen Wert zu
+  setzen, und leere das Feld, um wieder zu erben. **Strg+S** oder *Speichern* schreibt
+  alle Änderungen.
+- **Fehlt** markiert Werte, die Requests brauchen und die weder Umgebung noch
+  Collection haben. Die Liste über der Tabelle führt zu diesen Requests. Variablen, die
+  ein Skript oder Flow mit festem Namen setzt (`env.set('token', …)`), werden nicht
+  gemeldet.
+- Das Schloss neben einem Wert macht daraus ein Secret. Ein gespeichertes Secret
+  erscheint als Punkte; Tippen ersetzt es.
+- Die Seite zeigt auch, wer die Secrets lesen kann, und erklärt für die angeklickte
+  Variable, welcher Wert gilt, für den gerade offenen Request, falls es einen gibt.
+
+Der Stift in einer Spalte öffnet nur diese Umgebung: Hier benennst du sie um, löschst
+sie, gibst ihr eine Farbe oder schaltest Variablen aus.
+
+## Secrets
+
+Tokens, Passwörter und API-Keys gehören in **Secrets**: Setz in der Zeile der Variable
+den Haken *Secret*. Das geht in Umgebungen genauso wie in der Collection, einem Ordner
+oder einem Request. Nimm die Umgebung für Werte, die sich je Server unterscheiden, und
+die Collection für solche, die überall gleich sind.
+
+Neu bei dem Thema? [Secrets einfach erklärt](secrets.md) beginnt ganz vorne.
+
+- Der Wert wird **verschlüsselt** im Ordner `secrets` gespeichert, nie im Klartext:
+  `<umgebung>.age` für eine Umgebung, `.collection.age` für die Collection mit ihren
+  Ordnern und Requests. Die anderen Dateien sagen nur, dass die Variable ein Secret ist.
+- Die App zeigt den Wert nie an, das Feld bleibt leer. Ein neuer Wert ersetzt den alten,
+  ein leeres Feld behält ihn.
+- In der URL-Vorschau und im [Verlauf](history.md) sind Secrets verdeckt.
+
+Verschlüsselt wird mit [age](https://age-encryption.org/). Dein eigener Schlüssel
+entsteht bei der ersten Verwendung im Konfigurationsordner der App, nie in der
+Collection.
+
+### Secrets mit Team und CI teilen
+
+Secrets werden für alle **Empfänger** verschlüsselt, die in `.age-recipients` im Ordner
+der Collection stehen. Die verschlüsselten Dateien dürfen also ins Git, und jeder
+Empfänger kann sie entschlüsseln.
+
+1. Ein Teammitglied kopiert den eigenen öffentlichen Schlüssel: Schlüssel-Knopf oben
+   rechts (*Empfänger der Secrets*) → *Dein öffentlicher Schlüssel* → *Kopieren*.
+2. Du trägst ihn unter *Empfänger* ein (ein Schlüssel `age1…` oder ein SSH-Schlüssel
+   `ssh-ed25519 …` / `ssh-rsa …`) und speicherst. Alle Secrets werden für die neue Liste
+   neu verschlüsselt.
+3. Committe `.age-recipients` und `secrets/`. Nach dem Pull kann das Teammitglied die
+   Secrets benutzen.
+
+Entferne deinen eigenen Schlüssel nicht aus der Liste (der Dialog warnt dich), sonst
+kannst du die Secrets selbst nicht mehr entschlüsseln.
+
+Für die CI erzeugst du einen Schlüssel für die Pipeline, trägst den öffentlichen als
+Empfänger ein und gibst der Pipeline den privaten in der Umgebungsvariable
+`API_CLIENT_IDENTITY` ([Kommandozeile](../cli.md)). Unverschlüsselte SSH-Schlüssel in
+`~/.ssh` (`id_ed25519`, `id_rsa`) werden ebenfalls benutzt.
+
+Lässt sich ein Secret nicht entschlüsseln (kein passender Schlüssel), funktionieren
+normale Variablen weiter. Ein Request, der das Secret braucht, stoppt mit einer Meldung,
+die den Grund nennt.
+
+<!-- {% endraw %} -->

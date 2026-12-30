@@ -1,0 +1,30 @@
+# Builds the documentation website the way GitHub Pages does, so a page that
+# breaks it is noticed before it is published. Publishes nothing.
+name: Documentation
+
+on:
+  pull_request:
+    paths: ["docs/**", ".github/workflows/docs.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  website:
+    name: Website
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/jekyll-build-pages@v1
+        with:
+          source: docs
+          destination: _site
+      # Jekyll would take {{name}} for a placeholder of its own.
+      - name: Check pages and {{variables}}
+        run: |
+          grep -q '{{baseUrl}}' _site/manual/requests.html
+          grep -q '{{baseUrl}}' _site/de/manual/requests.html
+          grep -q 'href="[^"]*secrets.html' _site/de/manual/index.html
+          ! grep -rn 'raw %}' _site --include='*.html'

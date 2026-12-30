@@ -1,12 +1,16 @@
 # User manual
 
+[Deutsch](../de/manual/README.md)
+
+<!-- {% raw %} -->
+
 How to work with CDog (short for *Courierdog*), the desktop API client whose
 collections are plain files in a folder – made to live in git next to your
 code. No account, no cloud: everything stays on your machine.
 
 > The app is in early development. Downloads for Windows, Linux and macOS:
 > [latest release](https://github.com/Daedaleus/api_client/releases/latest);
-> or build it from source ([CONTRIBUTING.md](../../CONTRIBUTING.md)).
+> or build it from source ([CONTRIBUTING.md](https://github.com/Daedaleus/api_client/blob/main/CONTRIBUTING.md)).
 
 ## Contents
 
@@ -18,15 +22,16 @@ code. No account, no cloud: everything stays on your machine.
    organising them, what folders pass on, unsaved imports.
 4. [Variables, environments and secrets](environments.md) – `{{variables}}`,
    which value wins, environments, encrypted secrets for a team.
-5. [Scripts and tests](../scripting.md) – TypeScript before the request and
+5. [Secrets explained](secrets.md) – public and private keys, step by step.
+6. [Scripts and tests](../scripting.md) – TypeScript before the request and
    after the response, tests, scripts from Postman and Bruno.
-6. [Import and export](import-export.md) – Postman (also export),
+7. [Import and export](import-export.md) – Postman (also export),
    Insomnia, HAR, Bruno, OpenAPI, cURL.
-7. [History](history.md) – every request you sent.
-8. [Keyboard shortcuts](shortcuts.md)
-9. [Settings](settings.md) – language, proxy, extra CA certificates,
-   client certificates.
-10. [Command line runner](../cli.md) – running a collection in CI.
+8. [History](history.md) – every request you sent.
+9. [Keyboard shortcuts](shortcuts.md)
+10. [Settings](settings.md) – language, proxy, extra CA certificates,
+    client certificates, new versions.
+11. [Command line runner](../cli.md) – running a collection in CI.
 
 Reference: [collection file format](../format/v1.md).
 
@@ -35,3 +40,5 @@ Reference: [collection file format](../format/v1.md).
 The interface is in English and German; the app follows the language of the
 operating system unless you choose one in the [settings](settings.md). The same goes
 for the light and the dark theme.
+
+<!-- {% endraw %} -->

@@ -1,5 +1,7 @@
 # Command line runner
 
+[Deutsch](de/cli.md)
+
 `api-client-cli` runs the requests of a collection one after another – all of
 them, a folder or one request – with an environment, and reports what
 happened. It is meant for CI pipelines and scripts.

@@ -13,7 +13,8 @@
 
 [Download](https://github.com/Daedaleus/api_client/releases/latest) ·
 [Quick start](#quick-start) ·
-[Documentation](#documentation) ·
+[Manual](docs/manual/README.md) ·
+[Handbuch (Deutsch)](docs/de/manual/README.md) ·
 [Report a bug](https://github.com/Daedaleus/api_client/issues)
 
 </div>
@@ -40,18 +41,21 @@ early development, but usable.
   or from the server
 - **Authentication:** Basic, Bearer, API key, Digest, AWS Signature v4, OAuth 2
   and client certificates
-- **Variables and environments:** `{{variable}}` in every field, with a preview
-  of the URL as it will be sent
+- **Variables and environments:** `{{variable}}` in every field, all environments
+  side by side in a table, and a colour for each, e.g. red for production
 - **Encrypted secrets**, shared safely through git with your team and CI
-  ([age](https://age-encryption.org/))
+  ([how it works](docs/manual/secrets.md))
 - **Scripts and tests in TypeScript**, sandboxed, with type checking and
   completion in the editor
 - **Flows:** tests over several requests, with steps, data sets, retries and a
   timeline
 - **Runs whole collections**, in the app or on the command line with JUnit and
   JSON reports
-- **Response viewer** with search, JSONPath filter, saved examples and a history
+- **Response viewer** with search, JSONPath filter, saved examples and a history;
+  click a value to test it or keep it as a variable
 - **Imports** Postman, Insomnia, Bruno, OpenAPI, HAR and cURL
+- **Follows the API:** an imported collection is updated from its OpenAPI
+  description, with a preview of every change; your auth, variables and scripts stay
 - **Exports** to Postman, cURL, Playwright tests and code (JavaScript, Python, Go,
   HTTPie)
 - **Works without telemetry**, in English and German, in light and dark
@@ -120,7 +124,8 @@ content = '{ "tea": "Sencha", "grams": 100 }'
 
 | Page | Content |
 |---|---|
-| [User manual](docs/manual/README.md) | First steps, requests, collections, environments and secrets, import, settings, shortcuts |
+| [User manual](docs/manual/README.md) ([Deutsch](docs/de/manual/README.md)) | First steps, requests, collections, environments, import, settings, shortcuts |
+| [Secrets explained](docs/manual/secrets.md) ([Deutsch](docs/de/manual/secrets.md)) | Sharing passwords through git, without prior knowledge |
 | [Scripting](docs/scripting.md) | Scripts, tests and flows in TypeScript |
 | [Command line](docs/cli.md) | Running collections and flows in CI, reports |
 | [File format](docs/format/v1.md) | The files of a collection |
@@ -130,7 +135,9 @@ content = '{ "tea": "Sencha", "grams": 100 }'
 ## Privacy
 
 Everything stays on your computer. The app only sends the requests you send,
-without telemetry or tracking headers. Secrets are never stored in plain text in
+without telemetry or tracking headers. The one exception is the look for a new
+version: it asks GitHub once per start and can be switched off in the
+[settings](docs/manual/settings.md#about-cdog). Secrets are never stored in plain text in
 the files of a collection.
 
 ## Contributing

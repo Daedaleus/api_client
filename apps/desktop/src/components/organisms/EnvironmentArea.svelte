@@ -4,6 +4,7 @@
   import Button from '../atoms/Button.svelte';
   import CollectionPicker from '../molecules/CollectionPicker.svelte';
   import Icon from '../atoms/Icon.svelte';
+  import LinkButton from '../atoms/LinkButton.svelte';
   import VariableTable from '../molecules/VariableTable.svelte';
   import { i18n } from '../../lib/i18n/i18n.svelte';
   import type { Step } from '../../lib/workspace/environment-table.svelte';
@@ -125,6 +126,9 @@
       <section class="environment-area__section">
         <h3 class="environment-area__subtitle">{i18n.t('variables.readers')}</h3>
         <p class="environment-area__note">{i18n.t('variables.readers_intro')}</p>
+        <LinkButton onclick={() => void workspace.recipients.explain()}>
+          {i18n.t('recipients.explain')}
+        </LinkButton>
         {#if table.recipients}
           {@const { own, recipients } = table.recipients}
           {#if recipients.length > 0}

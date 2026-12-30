@@ -1,0 +1,165 @@
+# Import und Export
+
+[English](../../manual/import-export.md)
+
+<!-- {% raw %} -->
+
+Alle Importe findest du im Menü *Neu* → *Importieren*. Ein Import öffnet sich als neue,
+[nicht gespeicherte](collections.md#nicht-gespeicherte-collections) Collection: Probier
+sie erst aus und gib ihr dann mit *Speichern unter …* einen Ordner. Was sich nicht
+übernehmen ließ, steht nach dem Import in einer Liste.
+
+## Postman
+
+*Postman-Collection …* liest eine exportierte Collection (JSON, v2.1 oder v2.0): Ordner,
+Requests, Header, Bodys, Auth, Variablen, Pfadvariablen und ausgeschaltete
+Query-Parameter. Skripte und Tests werden übernommen, wie sie sind, und laufen mit dem
+Objekt `pm` ([Skripte aus Postman und Bruno](../scripting.md#skripte-aus-postman-und-bruno)).
+
+## Insomnia
+
+*Insomnia-Export …* liest Insomnias Exporte im Format 5 (YAML, ab Insomnia 11) und im
+Format 4 (JSON oder YAML): Request-Gruppen als Ordner mit Variablen und Auth, Requests in
+Insomnias Reihenfolge mit Query-Parametern, Headern, Bodys, Auth und der Einstellung für
+Weiterleitungen. Die Basis-Umgebung liefert die Variablen der Collection, ihre
+Unterumgebungen werden Umgebungen. Aus `{{ _.name }}` wird `{{name}}`. Vorlagen-Tags wie
+`{% response … %}` haben kein Gegenstück: Sie bleiben als Text stehen und werden
+aufgelistet. Skripte werden übernommen, wie sie sind; `insomnia` ist dasselbe Objekt wie
+Postmans `pm`. gRPC-, WebSocket- und Socket.IO-Requests und Header von Ordnern werden
+nicht importiert, aber aufgelistet; Antwort-Beispiele, Unit-Tests, Mock-Server und
+Cookies entfallen.
+
+## HAR (Aufzeichnung aus dem Browser)
+
+*HAR-Datei …* liest eine Aufzeichnung aus den Entwicklertools des Browsers (*Netzwerk* →
+*Alles als HAR speichern*): ein Request pro Eintrag, in der aufgezeichneten Reihenfolge,
+mit Headern und Body. Sagt die Datei, was die Einträge waren (Chrome, Edge), werden nur
+XHR/Fetch-Requests übernommen, also die API-Aufrufe; Bilder, Skripte und Ähnliches werden
+nur gezählt. Header, die das Programm selbst setzt (`Host`, `Content-Length` …), entfallen.
+Eine Aufzeichnung kann Cookies und Tokens enthalten: Prüfe die Header, bevor du die
+Collection teilst.
+
+## Bruno
+
+*Bruno-Collection (Ordner) …* liest den Ordner einer Bruno-Collection
+(`.bru`-Dateien): Ordner mit ihren Einstellungen, Requests, Umgebungen (Secrets als solche
+markiert, ohne Werte), Pfad- und Query-Parameter, Skripte und Tests. Brunos
+`assert`-Blöcke werden zu Tests.
+
+## OpenAPI
+
+*OpenAPI-Beschreibung …* liest eine OpenAPI-3-Beschreibung (JSON oder YAML): ein Request
+pro Operation, in Ordnern nach Tag. Der erste Server wird zur Collection-Variable
+`baseUrl`.
+
+- **Parameter:** Pfadparameter und nötige Query-Parameter werden zu `{{variablen}}` des
+  Requests, mit Beispiel, Standardwert oder erstem erlaubten Wert. Optionale stehen in der
+  Liste, sind aber ausgeschaltet.
+- **Bodys** werden mit dem Beispiel der Beschreibung gefüllt oder mit einem, das aus den
+  Typen gebaut wird.
+- **Docs** des Requests nennen Parameter und Body-Felder mit Typ, erlaubten Werten,
+  Grenzen und Beschreibung.
+- **Beispiele** enthalten die Antworten aus der Beschreibung. Nennt sie nur die Typen, wird
+  daraus ein Beispiel gebaut.
+- **Auth** kommt aus den Security-Schemes, mit Platzhaltern wie `{{token}}` oder
+  `{{clientId}}` (trag die Werte in einer Umgebung ein). Auth, die sich die meisten
+  Operationen oder alle Requests eines Ordners teilen, steht an der Collection oder am
+  Ordner, und die Requests erben sie.
+
+Bei OAuth 2 kommen Adressen und Scopes aus der Beschreibung. In zwei Fällen musst du
+nachsehen, die App sagt es dir nach dem Import: Der veraltete *Implicit*-Ablauf hat keine
+Token-URL (die App nimmt stattdessen die Anmeldung im Browser und schlägt die übliche
+Adresse vor), und *OpenID Connect* nennt nur die Adresse, unter der die anderen stehen.
+
+## Von einer URL
+
+*Von einer URL (OpenAPI, Postman) …* lädt eine Beschreibung oder Collection herunter (alle
+Dateiformate oben) und importiert sie, z. B.
+`https://petstore3.swagger.io/api/v3/openapi.json`. Ein relativer Server (`/api/v3`) bezieht
+sich auf diese URL.
+
+Verlangt der Server eine Anmeldung (HTTP Basic), fragt die App nach Benutzername und
+Passwort. Mit dem Haken *Zugangsdaten für spätere Updates merken* werden sie bei den
+[Secrets](environments.md#secrets) der Collection gespeichert: verschlüsselt und nur für
+deren Empfänger lesbar. So kann auch dein Team aktualisieren, ohne sie zu kennen. Gesendet
+werden sie nur an den Server, für den du sie eingegeben hast. Unter *Empfänger der Secrets*
+kannst du sie wieder vergessen lassen. Für die Requests selbst legst du die Zugangsdaten
+als Variablen an.
+
+## Eine importierte Collection aktualisieren
+
+Hat sich die API geändert, musst du nicht neu importieren: *Aus Quelle aktualisieren* im
+Menü der Collection vergleicht sie mit einer neueren Fassung, *Von einer URL …* (die letzte
+Adresse ist vorgeschlagen) oder *Aus einer Datei …*. Du siehst, was sich ändern würde,
+**bevor etwas geschrieben wird**; *Änderungen übernehmen* schreibt es.
+
+- **Neue** Requests kommen in ihren Ordner.
+- Name, Methode und URL, Header, Body und Docs eines Requests **folgen der Quelle, außer du
+  hast sie geändert**. Ein Klick auf den Eintrag zeigt vorher und nachher.
+- Unterscheiden sich deine Fassung und die der Quelle, stehen beide nebeneinander. **Deine
+  bleibt**, außer du wählst *Quelle nehmen*. Einmal entschieden, fragt die App erst wieder,
+  wenn sich die Quelle ändert.
+- **Auth, Variablen, Skripte, Einstellungen, Beispiele, Umgebungen und Flows werden nie
+  geändert.** Variablen, die in der Quelle neu sind, kommen dazu.
+- Requests, die es **in der Quelle nicht mehr gibt**, bleiben und werden aufgelistet, damit
+  du sie selbst löschen kannst. Ein Request, den du gelöscht hast, kommt nicht zurück.
+
+Collections, die vor Version 0.4 importiert wurden, kennen ihre Quelle noch nicht: Das erste
+Update ergänzt Neues und zeigt dir jeden Unterschied zur Entscheidung; danach läuft es wie
+beschrieben.
+
+Zusammengehörige Requests erkennt die App an Methode und Pfad. Ändert sich der Pfad, legt
+das Update einen neuen Request an. Dazu dient die Datei `.source.toml`
+([Format](../../format/v1.md#source-of-an-import), Englisch); committe sie mit. Zugangsdaten
+stehen nie darin, sondern verschlüsselt bei den Secrets.
+
+## cURL
+
+- *cURL-Befehl einfügen …* macht aus einem cURL-Befehl, z. B. aus einer API-Doku oder den
+  Entwicklertools des Browsers (*Als cURL kopieren*), einen neuen, nicht gespeicherten
+  Request. Optionen ohne Gegenstück werden genannt.
+- *Als cURL kopieren* im Request-Editor macht das Umgekehrte.
+
+## Export nach Postman
+
+*Als Postman-Collection exportieren …* im Menü einer Collection schreibt sie als
+Postman-Collection (v2.1), z. B. für jemanden, der Postman benutzt. Enthalten sind Ordner,
+Requests, Header, Bodys, Auth, Variablen, Skripte (wie geschrieben) und die Einstellungen
+für Weiterleitungen, Zertifikate und Cookies von Ordnern und Requests. **Werte von Secrets
+werden nie geschrieben**: Secrets werden ohne Wert exportiert. Was in Postman keinen Platz
+hat (Zeitlimits und die Einstellungen der Collection selbst), wird danach aufgelistet.
+Importierst du die Datei wieder, bekommst du dieselbe Collection.
+
+## Export als Playwright-Tests
+
+*Als Playwright-Tests exportieren …* im Menü einer Collection schreibt eine `.spec.ts`-Datei
+für [Playwright](https://playwright.dev), für Teams, die Playwright schon in der CI haben und
+ihre API-Tests dort mitlaufen lassen wollen. Jeder Request wird ein Test (Ordner werden zu
+`test.describe`), der ihn mit Playwrights `request` so sendet wie diese App:
+
+- **Variablen** der Collection, der **gewählten Umgebung**, der Ordner und Requests, mit
+  derselben Rangfolge; `{{variablen}}` und Pfadvariablen werden beim Lauf ausgefüllt.
+- **Auth:** Basic, Bearer und API-Key (vererbt wie hier).
+- **Bodys:** JSON, Text, Formular, Multipart, GraphQL und Dateien. Relative Dateipfade
+  beziehen sich auf den Ordner in `COLLECTION_DIR` (Standard: wo Playwright läuft).
+- **Skripte** laufen mit derselben API (`req`, `res`, `env`, `test`, `expect`); `test` und
+  `expect` sind in beiden im Jest-Stil. Ein Status ab 400 lässt den Test scheitern, wie im
+  Runner (`ALLOW_ERROR_STATUS` oben in der Datei ändert das).
+- **Flows** werden eigene Tests unter `Flows`; nur sie startest du mit
+  `npx playwright test --grep Flows`. `send`, `step`, `test.each`, `retries` und `dataFile`
+  funktionieren wie hier. Datendateien werden nicht kopiert, sondern aus dem Ordner `flows`
+  in `COLLECTION_DIR` gelesen; der muss also auf die Collection zeigen.
+
+**Secrets werden nie geschrieben.** Ein Secret wird stattdessen aus einer Umgebungsvariable
+des Prozesses gelesen (`apiToken` → `API_TOKEN`), und eine `.env.example` neben der Datei
+nennt sie alle (eine vorhandene bleibt). Setze sie in der CI oder in einer `.env`, die du
+nicht committest.
+
+Grenzen, die nach dem Export aufgelistet werden: OAuth 2, Digest und AWS werden nicht
+gesendet. Skripte für die API von Postman oder Bruno (`pm`, `bru`) bleiben nur als Kommentar
+in der Datei, ebenso Flows mit einem Syntaxfehler oder einem `await` außerhalb ihrer Tests.
+Von Skripten gesetzte Variablen gelten für die späteren Tests der Datei, solange diese
+bestehen; nach einem fehlgeschlagenen Test fängt Playwright neu an. Starte die Tests mit
+`npx playwright test` (braucht `@playwright/test`, für API-Tests aber keinen Browser).
+
+<!-- {% endraw %} -->

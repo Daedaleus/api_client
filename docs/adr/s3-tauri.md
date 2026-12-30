@@ -24,7 +24,7 @@ between two frames (a frozen window shows as a long gap).
 | 10 MB JSON | first 1 MB, as received (one long line) | ~0.1 s | ~0.1 s |
 
 - **IPC:** the backend keeps the body and sends only a preview of at most
-  1 MB through the event channel ([`PREVIEW_LIMIT`](../../crates/ac_app/src/view/body.rs)),
+  1 MB through the event channel ([`PREVIEW_LIMIT`](https://github.com/Daedaleus/api_client/blob/main/crates/ac_app/src/view/body.rs)),
   so the size of the response barely matters: 10 MB arrive, are read and
   shown in about 0.1 s.
 - **Rendering is the cost:** a formatted body of many short lines in a plain

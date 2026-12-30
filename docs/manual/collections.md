@@ -1,5 +1,7 @@
 # Collections
 
+[Deutsch](../de/manual/collections.md)
+
 ## A collection is a folder
 
 ```

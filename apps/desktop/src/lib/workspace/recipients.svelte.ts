@@ -52,6 +52,16 @@ export class RecipientsState {
     }
   }
 
+  /** Opens the manual's introduction to secrets. */
+  async explain(): Promise<void> {
+    try {
+      await this.#api.openPage('secrets');
+    } catch (error) {
+      if (this.editing) this.error = toUserText(error);
+      else this.#collections.error = toUserText(error);
+    }
+  }
+
   /** Adds a key (trimmed, once); false if there was nothing new to add. */
   add(key: string): boolean {
     const trimmed = key.trim();

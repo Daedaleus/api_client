@@ -15,7 +15,7 @@
 
 use std::path::Path;
 
-use ac_app::about::{self, WebPage};
+use ac_app::about::{self, ManualLanguage, WebPage};
 use ac_app::view::{AssistRequest, AssistResult, GrpcMethodView, LoginView, OutgoingRequest};
 use ac_app::{App, AppEvent, Command, CommandAck, Ports, Query, QueryResult, UserText, text};
 use ac_http::{BrowserOpener, DEFAULT_TIMEOUT, LoopbackLogin, ReqwestSender, SystemBrowser};
@@ -151,13 +151,14 @@ async fn check_version(app: State<'_, DesktopApp>) -> Result<Option<String>, Use
         .map_err(|error| error.user_text())
 }
 
-/// Opens one of the app's pages in the user's browser.
+/// Opens one of the app's pages in the user's browser, the manual in
+/// `language`.
 #[tauri::command]
 #[specta::specta]
-fn open_page(page: WebPage) -> Result<(), UserText> {
+fn open_page(page: WebPage, language: ManualLanguage) -> Result<(), UserText> {
     let url = match page {
         WebPage::LatestRelease => about::latest_release_or(other_latest_release().as_deref()),
-        _ => page.url(),
+        _ => page.url(language),
     };
     SystemBrowser
         .open(&url)

@@ -1,5 +1,9 @@
 # Variables, environments and secrets
 
+[Deutsch](../de/manual/environments.md)
+
+<!-- {% raw %} -->
+
 ## Variables
 
 Write `{{name}}` in the URL, params, headers, body or auth fields; it is
@@ -69,6 +73,8 @@ Tokens, passwords and API keys belong into **secret** variables: tick
 collection, a folder or a request. Take an environment for values that differ
 between servers, the collection for those that are the same everywhere.
 
+New to this? [Secrets explained](secrets.md) starts from the beginning.
+
 - The value is stored **encrypted** in the folder `secrets`, never in plain
   text: `<environment>.age` for an environment, `.collection.age` for the
   collection with its folders and requests. The other files only say that the
@@ -86,8 +92,8 @@ Secrets are encrypted for every **recipient** listed in `.age-recipients`
 in the collection folder, so the encrypted files can be committed and every
 recipient can decrypt them.
 
-1. A team member copies their public key: environment editor → *Secret
-   recipients* → *Your public key* → *Copy*.
+1. A team member copies their public key: key button at the top
+   right (*Secret recipients*) → *Your public key* → *Copy*.
 2. You add it under *Recipients* (an `age1…` key, or an SSH key
    `ssh-ed25519 …` / `ssh-rsa …`) and save. Every secret is encrypted anew
    for the new list.
@@ -104,3 +110,5 @@ keys in `~/.ssh` (`id_ed25519`, `id_rsa`) are used too.
 
 If a secret cannot be decrypted (no matching key), plain variables keep
 working; a request that uses the secret stops with a message saying why.
+
+<!-- {% endraw %} -->

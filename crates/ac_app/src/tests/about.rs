@@ -39,12 +39,28 @@ fn every_page_belongs_to_the_project() {
     for page in [
         WebPage::Repository,
         WebPage::Manual,
+        WebPage::Secrets,
         WebPage::LatestRelease,
         WebPage::Issues,
         WebPage::License,
     ] {
-        let url = page.url();
+        let url = page.url(ManualLanguage::En);
         assert!(url.as_str().starts_with(REPOSITORY), "{url}");
         assert_eq!(url.scheme(), "https");
+    }
+}
+
+#[test]
+fn the_manual_opens_in_the_language_of_the_app_and_exists() {
+    let docs = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    for page in [WebPage::Manual, WebPage::Secrets] {
+        let [german, english] = [ManualLanguage::De, ManualLanguage::En].map(|language| {
+            let url = page.url(language);
+            let (_, file) = url.path().split_once("/blob/main/").unwrap();
+            assert!(docs.join(file).is_file(), "{file}");
+            file.to_owned()
+        });
+        assert_ne!(german, english);
+        assert!(german.contains("/de/"), "{german}");
     }
 }

@@ -1,0 +1,199 @@
+# Requests
+
+[English](../../manual/requests.md)
+
+<!-- {% raw %} -->
+
+## Methode und URL
+
+Jede Methode ist möglich, auch ungewöhnliche wie `PROPFIND`. Die URL darf überall
+`{{variablen}}` enthalten ([Variablen](environments.md)).
+
+## Params
+
+Der Bereich *Params* zeigt zwei Tabellen:
+
+- **Query-Parameter** – die Paare `?name=value` der URL. Tabelle und URL bleiben gleich:
+  Tippst du in der einen, ändert sich die andere. Ein ausgeschalteter Parameter
+  verschwindet aus der URL, bleibt aber beim Request (wird nicht gesendet) und lässt sich
+  wieder einschalten.
+- **Pfadvariablen** – ein Abschnitt des Pfads, der mit einem Doppelpunkt beginnt, wie in
+  `{{baseUrl}}/users/:id`, bekommt ein eigenes Feld für seinen Wert. Beim Senden wird `:id`
+  durch den Wert ersetzt (er darf `{{variablen}}` enthalten). Ein Port wie
+  `localhost:8080` ist keine Pfadvariable.
+
+## Headers
+
+Zeilen mit Name und Wert; ausgeschaltete bleiben erhalten, werden aber nicht gesendet.
+Namen und Werte dürfen `{{variablen}}` enthalten. Ein JSON- oder Text-Body bekommt
+automatisch den passenden `Content-Type`, außer du setzt selbst einen.
+
+*Als Text bearbeiten* macht aus der Tabelle Text mit einem `Name: Wert` pro Zeile. Das ist
+praktisch, um viele Header auf einmal einzufügen, z. B. aus den Entwicklertools des
+Browsers. Eine Zeile mit `//` am Anfang ist ausgeschaltet; `name=wert` geht auch. *Als
+Tabelle bearbeiten* wechselt zurück. Dasselbe gibt es für Query-Parameter und
+Formularfelder.
+
+## WebSocket
+
+Bei einer URL mit `ws://` oder `wss://` (auch aus einer Variable) wird aus *Senden*
+*Verbinden*. Header, Auth, Cookies, Zertifikate und Proxy funktionieren wie bei anderen
+Requests, nur Digest nicht. Der Bereich unter dem Request zeigt, wie lange die Verbindung
+steht, und protokolliert die Nachrichten beider Richtungen mit Zeit und Größe, bei binären
+nur die Größe. Er behält die letzten 1000 Einträge und wird nicht gespeichert. Unter dem
+Protokoll schreibst du die Nachricht; *Nachricht senden* (oder **Strg+Enter**) sendet sie
+als Text mit ausgefüllten `{{variablen}}`. Sie ist dasselbe wie der *Body* des Requests, wo
+du auch JSON oder GraphQL wählen kannst.
+
+Ein WebSocket-Request wird wie jeder andere gespeichert, sein Body ist die Nachricht.
+Skripte laufen nicht, Verbindungen stehen nicht im Verlauf, und Läufe und Flows können sie
+nicht benutzen. Schließt du den Tab, endet die Verbindung.
+
+## gRPC
+
+Eine URL wie `grpc://localhost:50051/shop.Orders/Get` ruft die Methode `Get` des Dienstes
+`shop.Orders` auf, `grpcs://` tut das mit TLS. Der Body (JSON) ist die Nachricht, Header
+werden als Metadaten gesendet.
+
+**Methoden …** in der URL-Leiste zeigt neben dem Request, was sich aufrufen lässt. Die URL
+braucht also nur den Server (`grpc://localhost:50051`). Wählst du eine Methode, ergänzt die
+App die URL und füllt einen leeren Body mit einer Beispielnachricht; was du geschrieben
+hast, bleibt.
+
+Welche Methoden es gibt und wie die Nachrichten aussehen, erfährt die App
+
+1. aus den `.proto`-Dateien im Ordner `protos` der Collection (Importe beziehen sich auf
+   ihn), sonst
+2. vom Server selbst, wenn er *Server Reflection* anbietet. Dann fragt ihn die App vor jedem
+   Aufruf, mit denselben Metadaten.
+
+Die Liste zeigt beides zusammen und sagt, woher das Schema kommt. Sie bleibt offen, bis du
+sie schließt, damit du eine Methode nach der anderen ausprobieren kannst.
+
+Die Antwort erscheint als JSON. Der gRPC-Status steht im Header `grpc-status`; angezeigt wird
+der HTTP-Status mit derselben Bedeutung (`NOT_FOUND` → 404), damit Tests und Läufe wie
+gewohnt funktionieren. Scheitert ein Aufruf ohne Nachricht, nennt der Body den Grund.
+
+Streams: Nimmt die Methode mehrere Nachrichten, schreib sie als Liste. Gibt sie mehrere
+zurück, erscheinen sie als Liste, sobald der Server fertig ist; ein Stream ohne Ende läuft
+ins Zeitlimit. Digest, AWS, Cookies und der Export als cURL oder Code gehen mit gRPC nicht.
+
+## Body
+
+| Art | Was gesendet wird |
+|---|---|
+| Keiner | Kein Body. |
+| JSON | Der Text, wie er dasteht (beim Tippen auf gültiges JSON geprüft), `Content-Type: application/json`. |
+| Text | Der Text, wie er dasteht, `Content-Type: text/plain`. |
+| Formular | URL-kodierte Felder (`application/x-www-form-urlencoded`). |
+| Multipart | Textfelder und Dateien (`multipart/form-data`). |
+| GraphQL | Query, Variablen (ein JSON-Objekt) und Operationsname als das JSON, das GraphQL-Server erwarten, `application/json`. Stell die Methode auf `POST`, das wollen die meisten Server. |
+| Datei | Der Inhalt einer Datei, unverändert. |
+
+JSON- und Text-Bodys sind farbig; ob ein Text XML, HTML oder JSON ist, erkennt die App am
+Anfang. `{{variablen}}` haben eine eigene Farbe.
+
+Dateipfade dürfen relativ sein: Sie beginnen im Ordner der Collection. So funktioniert der
+Request bei allen im Team, die die Dateien am selben Platz haben.
+
+## Auth
+
+| Art | Was passiert |
+|---|---|
+| Erben | Die Auth des innersten Ordners, der eine setzt, sonst die der Collection. |
+| Keine | Keine Anmeldung, auch wenn Ordner oder Collection eine setzen. |
+| Basic | Benutzername und Passwort als `Authorization: Basic …`. |
+| Bearer-Token | `Authorization: Bearer <token>`. |
+| API-Key | Ein Header oder Query-Parameter mit dem Schlüssel. |
+| Digest | Benutzername und Passwort (HTTP Digest, MD5 oder SHA-256): Der Request geht zuerst ohne Zugangsdaten raus; antwortet der Server mit 401 und einer Digest-Aufgabe, wird er mit der Lösung noch einmal gesendet. |
+| AWS Signature v4 | Access Key ID, Secret Access Key, bei Bedarf Session-Token, Region und Service (z. B. `execute-api`, `s3`): Der Request wird direkt vor dem Senden signiert. Datei- und Multipart-Bodys sind nicht Teil der Signatur (`UNSIGNED-PAYLOAD`, das akzeptiert S3). |
+| OAuth 2 | Ein Token wird geholt und als Bearer-Token gesendet: *Client Credentials*, *Authorization Code* mit Anmeldung im Browser (mit PKCE) oder *Benutzername und Passwort*, wie es ältere und firmeninterne Server noch nutzen. Tokens bleiben im Arbeitsspeicher, bis sie ablaufen. |
+
+Leg Zugangsdaten als [Secrets](environments.md#secrets) an und schreib `{{token}}` in die
+Auth-Felder. Dann stehen sie nie im Klartext in einer Datei.
+
+## Variablen
+
+Variablen nur für diesen Request. Sie gelten vor allen anderen außer denen, die Skripte
+setzen ([welcher Wert gilt](environments.md#welcher-wert-gilt)).
+
+## Einstellungen
+
+**TLS-Zertifikat prüfen:** standardmäßig an. Ausgeschaltet (pro Request, Ordner oder
+Collection) wird jedes Zertifikat akzeptiert; das ist nur für Testserver mit
+selbstsignierten Zertifikaten gedacht. Solange es aus ist, bleibt eine Warnung sichtbar.
+
+**Weiterleitungen:** Standardmäßig folgt die App ihnen (bis zu 10) und zeigt die letzte
+Antwort. *Nicht folgen* zeigt die Weiterleitung selbst (3xx mit ihrem Header `Location`).
+
+**Zeitlimit:** wie viele Sekunden der ganze Request dauern darf, einschließlich Lesen der
+Antwort; Standard ist 30. Dauert er länger, scheitert er mit einer Zeitüberschreitung.
+
+**Cookies:** standardmäßig an, siehe [Cookies](#cookies). *Aus* sendet weder die Cookies der
+Collection noch behält es die, die der Server setzt.
+
+Alle diese Einstellungen werden vererbt: Ein Request mit *Erben* (oder leerem Zeitlimit)
+nimmt den innersten Ordner, der etwas festlegt, sonst die Collection, sonst den Standard.
+Ordner und Collection legen sie in ihrem Bereich *Einstellungen* fest.
+
+## Cookies
+
+Cookies, die ein Server setzt, werden behalten (ein Vorrat pro Collection und einer für
+Requests ohne Collection) und mit den folgenden Requests gesendet, wie es ein Browser tut:
+an die passende Domain und den passenden Pfad, nicht nach ihrem Ablauf, `Secure`-Cookies nur
+über HTTPS (oder an den eigenen Rechner). Eine Anmeldung, die ein Sitzungs-Cookie setzt,
+wirkt also für die Requests danach, auch wenn das Cookie mit einer Weiterleitung kommt. Die
+Kommandozeile behält Cookies während eines Laufs.
+
+Cookies überstehen einen Neustart: Sie bleiben auf deinem Rechner, im Datenordner der App und
+mit deinem eigenen Schlüssel verschlüsselt, nie in der Collection. Das gilt auch für
+Sitzungs-Cookies; eine Anmeldung hält also, bis der Server sie beendet oder du das Cookie
+löschst. Bei importierten, noch nicht gespeicherten Collections bleiben sie nur im
+Arbeitsspeicher. Setzt du an einem Request selbst einen `Cookie`-Header, ersetzt er für diesen
+Request die gespeicherten Cookies.
+
+*Cookies …* im Menü einer Collection (oder *Cookies ansehen …* unter *Einstellungen* eines
+Requests, auch ohne Collection) zeigt sie mit Name, Wert, Domain, Pfad und Ablauf. Dort kannst
+du Cookies hinzufügen, bearbeiten und löschen oder alle löschen, z. B. um dich neu anzumelden.
+
+## Beispiele
+
+*Als Beispiel speichern* an einer Antwort hebt sie beim Request auf, mit Status, Headern und
+ganzem Body, z. B. die Antwort auf eine erfolgreiche Anmeldung und die auf ein falsches
+Passwort. Der Bereich *Beispiele* eines gespeicherten Requests listet sie auf; wähle eines, um
+es wie eine Antwort anzusehen, oder lösche es. Beispiele stehen in einer Datei neben dem
+Request (`login.examples.toml`), werden also mit der API versioniert und geprüft. Aufheben
+lassen sich nur Antworten mit Text (keine Bilder oder anderen binären Daten). Gespeicherte
+Antworten aus Postman werden als Beispiele importiert und auch wieder exportiert.
+
+## Docs
+
+Wofür ein Request da ist, welche Parameter er erwartet, wie er in einen Ablauf passt: in
+Markdown (Überschriften, Listen, `code`, Tabellen, Links). *Vorschau* zeigt es formatiert,
+*Bearbeiten* den Text. Ordner und Collection haben auf ihrer Seite eigene *Docs*. Der Text
+steht in der Datei des Requests, Ordners oder der Collection und wird mit der API versioniert
+und geprüft.
+
+Importierte Collections behalten ihre Dokumentation: Beschreibungen aus Postman und Insomnia,
+`docs`-Blöcke aus Bruno, Beschreibungen aus OpenAPI; der Postman-Export schreibt sie zurück.
+Docs von anderen werden sicher angezeigt: HTML und Skripte darin werden entfernt, Bilder nicht
+geladen (dafür müsste ein Server angefragt werden), und Links öffnen sich nicht in der App.
+Ihre Adresse siehst du, wenn du mit der Maus darauf zeigst.
+
+## Skripte
+
+TypeScript oder JavaScript vor dem Request und nach der Response, mit Tests: siehe
+[Skripte und Tests](../scripting.md).
+
+## Als cURL oder Code kopieren
+
+*Als cURL kopieren* legt den Request als cURL-Befehl in die Zwischenablage, mit ausgefüllten
+Variablen und geerbter Auth. *Als Code …* daneben kopiert ihn als Code: JavaScript (`fetch`
+oder axios), Python (`requests`), Go (`net/http`) oder HTTPie. Weiterleitungen, Zeitlimit und
+eine ausgeschaltete Zertifikatsprüfung kommen mit; Dateien stehen mit ihrem Pfad darin. Ein
+OAuth-2-Token wird dafür nie geholt, im Code steht stattdessen ein Platzhalter. Eine AWS
+Signature v4 entsteht beim Kopieren, der kopierte Request gilt also ein paar Minuten. Digest
+braucht die Aufgabe des Servers: cURL (`--digest`), HTTPie und Python (`HTTPDigestAuth`) lösen
+sie selbst; bei JavaScript und Go sagt ein Kommentar, dass du es ergänzen musst.
+
+<!-- {% endraw %} -->

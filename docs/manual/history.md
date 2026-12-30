@@ -1,5 +1,7 @@
 # History
 
+[Deutsch](../de/manual/history.md)
+
 Every request you send is recorded with its response (or why there was
 none): open **History** in the navigation on the left.
 

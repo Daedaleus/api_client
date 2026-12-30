@@ -1,5 +1,9 @@
 # Getting started
 
+[Deutsch](../de/manual/getting-started.md)
+
+<!-- {% raw %} -->
+
 ## The window
 
 - **Header:** choose a [project](collections.md#projects-collections-that-belong-together)
@@ -91,3 +95,5 @@ tab are not kept that way (`{{variables}}` are); put them into
 
 When a URL contains `{{variables}}`, the line *Sent to:* below it shows the
 URL as it will be sent, and unknown variables are listed.
+
+<!-- {% endraw %} -->

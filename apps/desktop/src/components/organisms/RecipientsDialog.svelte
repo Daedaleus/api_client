@@ -1,6 +1,7 @@
 <script lang="ts">
   import Button from '../atoms/Button.svelte';
   import IconButton from '../atoms/IconButton.svelte';
+  import LinkButton from '../atoms/LinkButton.svelte';
   import { i18n } from '../../lib/i18n/i18n.svelte';
   import type { RecipientsState } from '../../lib/workspace/recipients.svelte';
 
@@ -60,6 +61,9 @@
           {i18n.t('recipients.title')}
         </h2>
         <p class="recipients-dialog__note">{i18n.t('recipients.intro')}</p>
+        <LinkButton onclick={() => void recipients.explain()}>
+          {i18n.t('recipients.explain')}
+        </LinkButton>
 
         <label class="recipients-dialog__field">
           <span>{i18n.t('recipients.own')}</span>

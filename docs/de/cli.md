@@ -1,0 +1,88 @@
+# Kommandozeile
+
+[English](../cli.md)
+
+`api-client-cli` führt die Requests einer Collection nacheinander aus (alle, einen Ordner oder
+einen einzelnen Request), mit einer Umgebung, und berichtet, was passiert ist. Gedacht ist es für
+CI-Pipelines und Skripte.
+
+Die Installer enthalten nur die Desktop-App. Die Kommandozeile baust du aus dem Quellcode:
+`cargo build --release -p ac_cli`.
+
+```sh
+api-client-cli run ./my-api --env Staging
+api-client-cli run ./my-api --env Staging --only Auth/Login
+api-client-cli run ./my-api --env Staging --format junit > report.xml
+api-client-cli run ./my-api --env Staging --data users.csv --delay 200 --bail
+```
+
+| Option | Bedeutung |
+|---|---|
+| `--env <name>` | Die Umgebung (nach ihrem Namen). |
+| `--only <pfad>` | Nur der Ordner oder Request an diesem Pfad aus Namen, z. B. `Auth` oder `Auth/Login`. |
+| `--format text\|json\|junit` | Text für Menschen (Standard), JSON für Programme, JUnit-XML für CI-Systeme. Alles geht auf die Standardausgabe. |
+| `--allow-error-status` | Ein Status ab 400 zählt nicht als Fehlschlag. |
+| `--data <datei>` | Eine Datendatei (`.csv` oder `.json`): ein Durchlauf pro Zeile, die Spalten als Variablen. |
+| `--iterations <n>`, `-n` | Wie oft die Requests laufen; Standard ist einmal pro Datenzeile (mindestens einmal). Bei mehr Durchläufen als Zeilen gilt die letzte Zeile weiter. |
+| `--delay <ms>` | Pause zwischen zwei Requests, in Millisekunden. |
+| `--bail` | Nach dem ersten fehlgeschlagenen Request anhalten. |
+
+Requests laufen in der Reihenfolge des Baums, jeder genau so, wie ihn die App senden würde: mit
+Variablen aller Ebenen, geerbter Auth und Zertifikatsprüfung. Lässt sich ein Request nicht senden
+(unbekannte Variable, fehlende Datei), gilt er als fehlgeschlagen, und der Lauf geht weiter.
+
+**Datendateien** geben jedem Durchlauf eigene Variablen, wie in Postman und Bruno:
+
+- CSV: Die erste Zeile nennt die Variablen, jede weitere ist ein Durchlauf. Felder in doppelten
+  Anführungszeichen dürfen Kommas, Zeilenumbrüche und verdoppelte Anführungszeichen (`""`)
+  enthalten.
+- JSON: eine Liste von Objekten, z. B. `[{"user": "alice"}, {"user": "bob"}]`. Zahlen und andere
+  Werte werden als ihr JSON-Text benutzt.
+
+Eine Datenvariable gilt vor gleichnamigen der Collection, der Umgebung, der Ordner und des
+Requests; Variablen aus Skripten gelten noch vor ihr. Bei mehreren Durchläufen zeigt der
+Textbericht eine Überschrift pro Durchlauf, JUnit-Namen enden auf `[2]`, `[3]` …, und JSON hat pro
+Ergebnis eine `iteration`.
+
+**Exit-Code:** `0`, wenn alle Requests bestanden haben, `1`, wenn einer fehlgeschlagen ist (keine
+Antwort oder ein Status ab 400), `2`, wenn der Lauf nicht starten konnte (dort ist keine Collection,
+unbekannte Umgebung, nichts passt zu `--only`).
+
+**Secrets** werden mit dem eigenen Schlüssel entschlüsselt (demselben wie in der App). In der CI
+legst du den Inhalt einer age-Schlüsseldatei in die Umgebungsvariable `API_CLIENT_IDENTITY` und
+trägst ihren öffentlichen Schlüssel als Empfänger der Collection ein
+([Secrets einfach erklärt](manual/secrets.md#secrets-in-der-ci)).
+
+**OAuth 2:** Client Credentials funktionieren wie in der App. Der Authorization Code öffnet den
+Browser zur Anmeldung, ist also für Läufe auf dem eigenen Rechner gedacht, nicht für die CI.
+
+**Sprache:** Texte richten sich nach `LC_ALL`, `LC_MESSAGES` oder `LANG` (Deutsch oder Englisch).
+JSON und JUnit sind in jeder Sprache gleich, abgesehen von Fehlermeldungen.
+
+**Skripte und Tests** laufen wie in der App ([Skripte und Tests](scripting.md)): Variablen, die ein
+Skript setzt, gelten für die folgenden Requests des Laufs. Ein Request besteht nur, wenn er eine
+Antwort bekam (unter 400, außer mit `--allow-error-status`), sein Skript nach der Response nicht
+scheiterte und alle seine Tests bestanden. Der Textbericht nennt jeden Test unter seinem Request,
+JSON hat sie pro Ergebnis, und JUnit hat einen Testfall pro Request und einen pro Test.
+
+## Flows
+
+`api-client-cli flows` führt die [Flows](scripting.md#flows) einer Collection aus, ihre Tests über
+mehrere Requests:
+
+```sh
+api-client-cli flows ./my-api --env Staging
+api-client-cli flows ./my-api --env Staging --only order --format junit > report.xml
+```
+
+| Option | Bedeutung |
+|---|---|
+| `--env <name>` | Die Umgebung (nach ihrem Namen). |
+| `--only <name>` | Nur dieser Flow, z. B. `order` für `flows/order.flow.ts`. |
+| `--retries <n>` | Einen gescheiterten Test bis zu `n`-mal wiederholen (0 bis 10). Eigene `retries` eines Tests gelten vor. |
+| `--format text\|json\|junit` | Wie oben. JUnit hat eine Suite pro Flow und einen Testfall pro Test. |
+
+Der Textbericht zeigt nur bei gescheiterten Tests, was passiert ist: Schritte, Requests, Prüfungen
+und Log, der Reihe nach. Der JSON-Bericht enthält es immer (`timeline`). Exit-Code: `0`, wenn alle
+Tests bestanden haben, `1`, wenn ein Test scheiterte oder ein Flow abbrach, `2`, wenn die Flows
+nicht starten konnten (keine Collection, unbekannte Umgebung, kein Flow vorhanden).
