@@ -43,7 +43,11 @@ function withoutSecretAuth(auth: AuthDraft): AuthDraft {
     case 'apiKey':
       return { ...auth, value: keepTemplate(auth.value) };
     case 'oauth2':
-      return { ...auth, clientSecret: keepTemplate(auth.clientSecret) };
+      return {
+        ...auth,
+        clientSecret: keepTemplate(auth.clientSecret),
+        password: keepTemplate(auth.password),
+      };
     case 'digest':
       return { ...auth, password: keepTemplate(auth.password) };
     case 'awsSigV4':
