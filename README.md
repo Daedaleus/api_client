@@ -44,7 +44,7 @@ early development, but usable.
 - **Variables and environments:** `{{variable}}` in every field, all environments
   side by side in a table, and a colour for each, e.g. red for production
 - **Encrypted secrets**, shared safely through git with your team and CI
-  ([how it works](docs/manual/secrets.md))
+  ([how it works](https://daedaleus.github.io/api_client/manual/secrets.html))
 - **Scripts and tests in TypeScript**, sandboxed, with type checking and
   completion in the editor
 - **Flows:** tests over several requests, with steps, data sets, retries and a
@@ -88,7 +88,7 @@ gh attestation verify <file> --repo Daedaleus/api_client
 
 </details>
 
-The [command line runner](docs/cli.md) is not part of the downloads yet. To build
+The [command line runner](https://daedaleus.github.io/api_client/cli.html) is not part of the downloads yet. To build
 it or the app yourself, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Quick start
@@ -122,16 +122,16 @@ content = '{ "tea": "Sencha", "grams": 100 }'
 
 ## Documentation
 
-Also as a [website](https://daedaleus.github.io/api_client/).
+All of it is on the [documentation website](https://daedaleus.github.io/api_client/); its source is in [docs](docs).
 
 | Page | Content |
 |---|---|
-| [User manual](docs/manual/README.md) ([Deutsch](docs/de/manual/README.md)) | First steps, requests, collections, environments, import, settings, shortcuts |
-| [Secrets explained](docs/manual/secrets.md) ([Deutsch](docs/de/manual/secrets.md)) | Sharing passwords through git, without prior knowledge |
-| [Scripting](docs/scripting.md) | Scripts, tests and flows in TypeScript |
-| [Command line](docs/cli.md) | Running collections and flows in CI, reports |
-| [File format](docs/format/v1.md) | The files of a collection |
-| [Architecture](docs/architecture.md) | Crates, ports and decisions |
+| [User manual](https://daedaleus.github.io/api_client/manual/) ([Deutsch](https://daedaleus.github.io/api_client/de/manual/)) | First steps, requests, collections, environments, import, settings, shortcuts |
+| [Secrets explained](https://daedaleus.github.io/api_client/manual/secrets.html) ([Deutsch](https://daedaleus.github.io/api_client/de/manual/secrets.html)) | Sharing passwords through git, without prior knowledge |
+| [Scripting](https://daedaleus.github.io/api_client/scripting.html) ([Deutsch](https://daedaleus.github.io/api_client/de/scripting.html)) | Scripts, tests and flows in TypeScript |
+| [Command line](https://daedaleus.github.io/api_client/cli.html) ([Deutsch](https://daedaleus.github.io/api_client/de/cli.html)) | Running collections and flows in CI, reports |
+| [File format](https://daedaleus.github.io/api_client/format/v1.html) | The files of a collection |
+| [Architecture](https://daedaleus.github.io/api_client/architecture.html) | Crates, ports and decisions |
 | [Contributing](CONTRIBUTING.md) | Building, tests, commit format, releases |
 
 ## Privacy
@@ -139,7 +139,7 @@ Also as a [website](https://daedaleus.github.io/api_client/).
 Everything stays on your computer. The app only sends the requests you send,
 without telemetry or tracking headers. The one exception is the look for a new
 version: it asks GitHub once per start and can be switched off in the
-[settings](docs/manual/settings.md#about-cdog). Secrets are never stored in plain text in
+[settings](https://daedaleus.github.io/api_client/manual/settings.html#about-cdog). Secrets are never stored in plain text in
 the files of a collection.
 
 ## Contributing

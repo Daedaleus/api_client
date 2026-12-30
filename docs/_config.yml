@@ -3,6 +3,7 @@
 # README.md files become folder index pages). Nothing to build locally.
 title: CDog
 description: A fast, fully open-source API client – collections as plain files, no account, no cloud.
+# Only as a base: _layouts/default.html and assets/site.css replace its look.
 theme: jekyll-theme-cayman
 plugins:
   - jekyll-relative-links

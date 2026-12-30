@@ -1,0 +1,41 @@
+{%- comment -%}
+The page of the documentation website. Replaces the layout of the theme: the
+colours of the app, light or dark as the system is set, and nothing loaded
+from other servers.
+{%- endcomment -%}
+{%- assign german = false -%}
+{%- assign start = page.url | slice: 0, 4 -%}
+{%- if start == '/de/' -%}{%- assign german = true -%}{%- endif -%}
+{%- assign base = '/' -%}
+{%- if german -%}{%- assign base = '/de/' -%}{%- endif -%}
+<!DOCTYPE html>
+<html lang="{% if german %}de{% else %}en{% endif %}">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <link rel="icon" type="image/png" href="{{ '/images/icon.png' | relative_url }}">
+    <link rel="stylesheet" href="{{ '/assets/site.css' | relative_url }}?v={{ site.github.build_revision }}">
+    {% seo %}
+  </head>
+  <body>
+    <a class="skip-link" href="#content">{% if german %}Zum Inhalt{% else %}Skip to the content{% endif %}</a>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="site-header__home" href="{{ base | relative_url }}">
+          <img src="{{ '/images/icon.png' | relative_url }}" alt="" width="28" height="28">
+          CDog
+        </a>
+        <nav class="site-header__links" aria-label="{% if german %}Dokumentation{% else %}Documentation{% endif %}">
+          <a href="{{ base | append: 'manual/' | relative_url }}">{% if german %}Handbuch{% else %}Manual{% endif %}</a>
+          <a href="{{ base | append: 'scripting.html' | relative_url }}">{% if german %}Skripte{% else %}Scripting{% endif %}</a>
+          <a href="{{ base | append: 'cli.html' | relative_url }}">{% if german %}Kommandozeile{% else %}Command line{% endif %}</a>
+          <a href="{{ site.github.repository_url }}">GitHub</a>
+        </nav>
+      </div>
+    </header>
+    <main id="content" class="content">
+      {{ content }}
+    </main>
+  </body>
+</html>
