@@ -253,9 +253,7 @@ export class TabsState {
       const early = this.#early.get(ack.runId);
       this.#early.clear();
       if (early) {
-        tab.outcome = early;
-        tab.outcomeRun = ack.runId;
-        tab.pendingRun = null;
+        tab.finish(ack.runId, early);
       } else {
         tab.pendingRun = ack.runId;
       }
@@ -295,9 +293,7 @@ export class TabsState {
     if (event.type !== 'runFinished') return;
     const tab = this.tabs.find((tab) => tab.pendingRun === event.runId);
     if (tab) {
-      tab.outcome = event.outcome;
-      tab.outcomeRun = event.runId;
-      tab.pendingRun = null;
+      tab.finish(event.runId, event.outcome);
     } else {
       this.#early.set(event.runId, event.outcome);
     }

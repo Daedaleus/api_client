@@ -195,6 +195,15 @@ versioned and reviewed with the API. Only responses with a text body can be
 kept (not images or other binary data). Postman's saved responses are
 imported as examples and exported again.
 
+## Comparing responses
+
+*Compare* beside the response's headers shows what changed since an earlier
+response: red lines were only there before, green ones are new. Choose what to
+compare with: the last five responses in this tab, with time and environment, or an
+example of the request. So to compare *Dev* and *Prod*, send, change the
+environment and send again. The order of the fields in JSON does not count, and
+headers that differ are listed, too.
+
 ## Docs
 
 What a request is for, which parameters it expects, how it fits into a

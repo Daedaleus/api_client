@@ -25,6 +25,8 @@ import {
   type VariableInfo,
   type VariableSource,
 } from '../variables';
+import type { Comparable } from '../compare';
+import { formatClock } from '../format';
 import { CollectionsState } from './collections.svelte';
 import { Dialogs } from './dialogs.svelte';
 import { CookiesState } from './cookies.svelte';
@@ -696,11 +698,36 @@ export class Workspace {
   /** Sends the request; for a WebSocket: connects, or sends a message. */
   send(tab: RequestTab): Promise<void> {
     const context = this.#context(tab);
-    if (!this.isSocket(tab)) return this.tabs.send(tab, context);
+    if (!this.isSocket(tab)) {
+      const collection = this.collectionOf(tab);
+      tab.environment = (collection && this.environments.of(collection)?.name) ?? null;
+      return this.tabs.send(tab, context);
+    }
     const request = this.tabs.outgoing(tab, context);
     return tab.socket?.active
       ? this.tabs.sockets.send(tab, request)
       : this.tabs.sockets.open(tab, request);
+  }
+
+  /** What the tab's response can be compared with: earlier ones, then examples. */
+  comparables(tab: RequestTab): Comparable[] {
+    const earlier = tab.received
+      .filter(({ run }) => run !== tab.outcomeRun)
+      .map(({ run, at, environment, response }) => ({
+        id: `run-${run}`,
+        label: [formatClock(at), ...(environment ? [environment] : []), response.status].join(
+          ' · ',
+        ),
+        response,
+        timed: true,
+      }));
+    const examples = (tab.examples ?? []).map(({ name, response }, index) => ({
+      id: `example-${index}`,
+      label: i18n.t('compare.example', { name }),
+      response,
+      timed: false,
+    }));
+    return [...earlier, ...examples];
   }
 
   /** Whether the tab is about a WebSocket: by its URL, or still connected. */

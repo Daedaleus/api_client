@@ -24,6 +24,15 @@ export function formatExactTime(at: number): string {
   });
 }
 
+/** Time of day to the second; `at` in milliseconds since 1970. */
+export function formatClock(at: number): string {
+  return new Date(at).toLocaleTimeString([], {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  });
+}
+
 /** How long something has been going on, e.g. `02:14` or `1:02:14`. */
 export function formatElapsed(milliseconds: number): string {
   const seconds = Math.max(0, Math.floor(milliseconds / 1000));

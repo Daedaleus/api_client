@@ -1,9 +1,11 @@
 <script lang="ts">
+  import type { Comparable } from '../../lib/compare';
   import { formatBytes, formatDuration } from '../../lib/format';
   import { i18n } from '../../lib/i18n/i18n.svelte';
   import type { RunOutcome } from '../../lib/types';
   import Button from '../atoms/Button.svelte';
   import ResponseBody from '../molecules/ResponseBody.svelte';
+  import ResponseComparison from '../molecules/ResponseComparison.svelte';
   import TestResults from '../molecules/TestResults.svelte';
 
   interface Props {
@@ -13,13 +15,18 @@
     onsavebody?: (() => void) | undefined;
     /** Keeps the response as an example of the request; missing when it cannot be. */
     onsaveexample?: (() => void) | undefined;
+    /** What the response can be compared with; missing where it makes no sense. */
+    comparables?: Comparable[] | undefined;
+    /** The comparison is shown: more to compare with may be loaded. */
+    oncompare?: (() => void) | undefined;
     /** Adds code to the request's script after the response. */
     onscript?: ((code: string) => void) | undefined;
   }
 
-  let { outcome, sending, onsavebody, onsaveexample, onscript }: Props = $props();
+  let { outcome, sending, onsavebody, onsaveexample, comparables, oncompare, onscript }: Props =
+    $props();
 
-  type Tab = 'body' | 'headers' | 'tests' | 'logs';
+  type Tab = 'body' | 'headers' | 'tests' | 'logs' | 'compare';
   let tab = $state<Tab>('body');
   let logs = $derived(outcome?.logs ?? []);
   let tests = $derived(outcome?.tests ?? []);
@@ -30,6 +37,7 @@
     'headers',
     ...(tests.length > 0 ? (['tests'] as const) : []),
     ...(logs.length > 0 ? (['logs'] as const) : []),
+    ...(comparables ? (['compare'] as const) : []),
   ]);
   let shown = $derived<Tab>(tabs.includes(tab) ? tab : 'body');
 </script>
@@ -79,7 +87,10 @@
           class="response__tab"
           class:response__tab--active={shown === name}
           aria-selected={shown === name}
-          onclick={() => (tab = name)}
+          onclick={() => {
+            tab = name;
+            if (name === 'compare') oncompare?.();
+          }}
         >
           {i18n.t(`response.${name}`)}
           {#if name === 'headers'}<span class="response__count">{outcome.headers.length}</span>{/if}
@@ -100,6 +111,8 @@
     <div class="response__panel" role="tabpanel">
       {#if shown === 'logs'}
         <pre class="response__logs">{logs.join('\n')}</pre>
+      {:else if shown === 'compare'}
+        <ResponseComparison response={outcome} others={comparables ?? []} />
       {:else if shown === 'tests'}
         <TestResults {tests} />
       {:else if shown === 'body'}

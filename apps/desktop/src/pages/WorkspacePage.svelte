@@ -258,6 +258,8 @@
                   onsaveexample={workspace.examples.canSave(tab)
                     ? () => workspace.examples.saveFrom(tab)
                     : undefined}
+                  comparables={workspace.comparables(tab)}
+                  oncompare={() => void workspace.examples.load(tab)}
                   onscript={tab.draft.readOnly
                     ? undefined
                     : (code) => {
@@ -351,7 +353,7 @@
     min-height: 0;
     display: flex;
     flex-direction: column;
-    gap: var(--space-l);
+    gap: var(--space-s);
     padding: var(--space-l);
     overflow-y: auto;
   }

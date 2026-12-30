@@ -48,6 +48,50 @@ describe('ResponseViewer', () => {
     expect(screen.getByText('application/json')).toBeInTheDocument();
   });
 
+  it('compares with an earlier response or an example', async () => {
+    const other = (id: string, text: string, timed: boolean) => ({
+      id,
+      label: id,
+      timed,
+      response: { ...completed({ text }), elapsedMs: 99, headers: [{ name: 'etag', value: '1' }] },
+    });
+    render(ResponseViewer, {
+      outcome: completed(),
+      sending: false,
+      comparables: [
+        other('Dev', '{\n  "a": 2\n}', true),
+        other('Example', '{\n  "a": 1\n}', false),
+      ],
+    });
+    await userEvent.click(screen.getByRole('tab', { name: 'Compare' }));
+    const body = screen.getByRole('region', { name: 'Differences in the body' });
+    expect(body).toHaveTextContent('- "a": 2');
+    expect(body).toHaveTextContent('+ "a": 1');
+    expect(screen.getByText(/99 ms/)).toBeInTheDocument();
+    expect(screen.getByText('Differences in the headers: 2')).toBeInTheDocument();
+
+    await userEvent.selectOptions(screen.getByRole('combobox'), 'Example');
+    expect(screen.getByText('The body is the same.')).toBeInTheDocument();
+    expect(screen.queryByText(/99 ms/)).not.toBeInTheDocument();
+  });
+
+  it('says what cannot be compared', async () => {
+    const { rerender } = render(ResponseViewer, {
+      outcome: completed(),
+      sending: false,
+      comparables: [],
+    });
+    await userEvent.click(screen.getByRole('tab', { name: 'Compare' }));
+    expect(screen.getByText(/Nothing to compare with yet/)).toBeInTheDocument();
+    const other = (body: Partial<BodyView>) => [
+      { id: '1', label: 'Dev', timed: true, response: completed(body) },
+    ];
+    await rerender({ comparables: other({ binary: true }) });
+    expect(screen.getByText('Binary content cannot be compared.')).toBeInTheDocument();
+    await rerender({ comparables: other({ truncated: true }) });
+    expect(screen.getByText(/Only the beginning/)).toBeInTheDocument();
+  });
+
   it('explains empty, binary and truncated bodies', () => {
     const { rerender } = render(ResponseViewer, {
       outcome: completed({ text: '', pretty: false }, 404),
