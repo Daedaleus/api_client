@@ -3,9 +3,10 @@
   import IconButton from '../atoms/IconButton.svelte';
   import LinkButton from '../atoms/LinkButton.svelte';
   import { i18n } from '../../lib/i18n/i18n.svelte';
+  import type { KeysState } from '../../lib/workspace/keys.svelte';
   import type { RecipientsState } from '../../lib/workspace/recipients.svelte';
 
-  let { recipients }: { recipients: RecipientsState } = $props();
+  let { recipients, keys }: { recipients: RecipientsState; keys: KeysState } = $props();
 
   let newKey = $state('');
   let copied = $state(false);
@@ -80,6 +81,7 @@
             </Button>
           </span>
         </label>
+        <LinkButton onclick={() => void keys.open()}>{i18n.t('keys.manage')}</LinkButton>
 
         <div class="recipients-dialog__field">
           <span>{i18n.t('recipients.list')}</span>
@@ -87,7 +89,7 @@
             {#each editing.list as key, index (index)}
               <li class="recipients-dialog__item">
                 <code class="recipients-dialog__key">{key}</code>
-                {#if key === editing.own}
+                {#if recipients.isMine(key)}
                   <span class="recipients-dialog__you">{i18n.t('recipients.you')}</span>
                 {/if}
                 <IconButton

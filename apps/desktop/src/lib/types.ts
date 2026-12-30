@@ -65,6 +65,8 @@ export type {
   CookieKeyView,
   Query,
   RecipientsView,
+  KeyInput,
+  UserKey,
   StatusClassView as StatusClass,
   TestResultView,
   TransportDraft,

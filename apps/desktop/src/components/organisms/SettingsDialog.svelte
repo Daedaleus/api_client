@@ -14,15 +14,17 @@
   } from '../../lib/appearance.svelte';
   import type { ProxyView } from '../../lib/types';
   import type { VersionCheck } from '../../lib/workspace/version-check.svelte';
+  import type { KeysState } from '../../lib/workspace/keys.svelte';
   import type { SettingsState } from '../../lib/workspace/settings.svelte';
 
   interface Props {
     settings: SettingsState;
     appearance: Appearance;
     version: VersionCheck;
+    keys: KeysState;
   }
 
-  let { settings, appearance, version }: Props = $props();
+  let { settings, appearance, version, keys }: Props = $props();
 
   type Mode = ProxyView['mode'];
   const MODES: Mode[] = ['system', 'none', 'manual'];
@@ -182,6 +184,14 @@
             {i18n.t('settings.client')}
           </h3>
           <ClientCertificatesField certificates={editing.clientCertificates} {settings} />
+        </section>
+
+        <section class="settings-dialog__group" aria-labelledby="settings-keys">
+          <h3 id="settings-keys" class="settings-dialog__heading">{i18n.t('keys.section')}</h3>
+          <p class="settings-dialog__note">{i18n.t('keys.section_note')}</p>
+          <div>
+            <Button onclick={() => keys.open()}>{i18n.t('keys.manage')}</Button>
+          </div>
         </section>
 
         <AboutSection {version} />

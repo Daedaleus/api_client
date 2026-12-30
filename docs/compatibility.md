@@ -37,6 +37,7 @@ name it in the release notes as breaking (`!` in the PR title).
 |---|---|---|---|
 | Collection, folder, request, environment, examples, source, project | `format`, `version` | read-only | reported, left alone |
 | Secrets (`.age`) | `format`, `version` inside | not used, left alone until every value is entered again | the same |
+| Keys: `identity.txt` (age key file), `keys/` (SSH keys as they came, passphrases as secrets) | – | lines and files it does not know are left alone | reported |
 | Settings | `format`, `version` | used, backup before saving | reported, backup before saving |
 | History | `version` per line | line skipped, backup before trimming | the same |
 | Window state (open tabs, sizes) | – | checked, otherwise the default | the default |

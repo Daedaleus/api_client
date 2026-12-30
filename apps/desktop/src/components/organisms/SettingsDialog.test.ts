@@ -6,6 +6,8 @@ import { i18n } from '../../lib/i18n/i18n.svelte';
 import { SettingsState } from '../../lib/workspace/settings.svelte';
 import { testAppearance } from '../../test/appearance';
 import { FakeApi } from '../../test/fake-api';
+import { Dialogs } from '../../lib/workspace/dialogs.svelte';
+import { KeysState } from '../../lib/workspace/keys.svelte';
 import { VersionCheck } from '../../lib/workspace/version-check.svelte';
 import SettingsDialog from './SettingsDialog.svelte';
 
@@ -19,12 +21,20 @@ async function setup() {
   });
   const { appearance } = testAppearance();
   const version = new VersionCheck(api, null);
-  render(SettingsDialog, { settings, appearance, version });
+  const keys = new KeysState(api, new Dialogs());
+  render(SettingsDialog, { settings, appearance, version, keys });
   await settings.open();
-  return { api, settings, appearance };
+  return { api, settings, appearance, keys };
 }
 
 describe('SettingsDialog', () => {
+  it('leads to the keys for secrets', async () => {
+    const { api, keys } = await setup();
+    api.queryAnswers.push({ type: 'keys', keys: [] });
+    await userEvent.click(screen.getByRole('button', { name: 'Manage keys …' }));
+    expect(keys.list).toEqual([]);
+  });
+
   beforeEach(() => i18n.setLocale('en'));
 
   it('sets a proxy and CA certificates and saves them', async () => {

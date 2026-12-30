@@ -1213,6 +1213,94 @@
     "de": "Kein Wert: Ein Request damit wird nicht gesendet.",
     "en": "No value: a request that uses it is not sent."
   },
+  "keys.title": {
+    "de": "Deine Schlüssel für Secrets",
+    "en": "Your keys for secrets"
+  },
+  "keys.intro": {
+    "de": "Mit diesen Schlüsseln öffnet CDog verschlüsselte Secrets. Gezeigt wird immer nur der öffentliche Teil, den du ans Team weitergeben kannst.",
+    "en": "CDog opens encrypted secrets with these keys. Only the public part is ever shown; you can pass it on to your team."
+  },
+  "keys.none": {
+    "de": "Noch kein Schlüssel. Füge deinen hinzu – sonst legt CDog beim ersten Secret einen an.",
+    "en": "No key yet. Add yours – otherwise CDog creates one with the first secret."
+  },
+  "keys.manage": {
+    "de": "Schlüssel verwalten …",
+    "en": "Manage keys …"
+  },
+  "keys.section": {
+    "de": "Schlüssel für Secrets",
+    "en": "Keys for secrets"
+  },
+  "keys.section_note": {
+    "de": "Füge vorhandene age- und SSH-Schlüssel hinzu, um Secrets deines Teams zu lesen.",
+    "en": "Add age and SSH keys you already have to read the secrets of your team."
+  },
+  "keys.origin_own": {
+    "de": "Dein eigener Schlüssel: Für ihn werden neue Secrets verschlüsselt",
+    "en": "Your own key: new secrets are encrypted for it"
+  },
+  "keys.origin_importedAge": {
+    "de": "age-Schlüssel, hinzugefügt",
+    "en": "age key, added"
+  },
+  "keys.origin_importedSsh": {
+    "de": "SSH-Schlüssel, hinzugefügt",
+    "en": "SSH key, added"
+  },
+  "keys.origin_sshFolder": {
+    "de": "SSH-Schlüssel aus ~/.ssh, automatisch gefunden",
+    "en": "SSH key in ~/.ssh, found automatically"
+  },
+  "keys.origin_variable": {
+    "de": "Aus der Umgebungsvariable CDOG_IDENTITY",
+    "en": "From the environment variable CDOG_IDENTITY"
+  },
+  "keys.use": {
+    "de": "Als eigenen verwenden",
+    "en": "Use as own"
+  },
+  "keys.remove": {
+    "de": "Schlüssel entfernen",
+    "en": "Remove key"
+  },
+  "keys.remove_message": {
+    "de": "CDog löscht seine Kopie von {key}. Secrets, die nur dafür verschlüsselt sind, kannst du danach nicht mehr lesen. Bewahre den privaten Schlüssel auf, falls du ihn noch brauchst.",
+    "en": "CDog deletes its copy of {key}. Secrets encrypted only for it cannot be read afterwards. Keep the private key somewhere if you still need it."
+  },
+  "keys.add": {
+    "de": "Privaten Schlüssel hinzufügen",
+    "en": "Add a private key"
+  },
+  "keys.text": {
+    "de": "age- oder SSH-Schlüssel einfügen",
+    "en": "Paste an age or SSH key"
+  },
+  "keys.pick": {
+    "de": "Privaten Schlüssel wählen",
+    "en": "Choose a private key"
+  },
+  "keys.from_file": {
+    "de": "Aus Datei …",
+    "en": "From a file …"
+  },
+  "keys.add_button": {
+    "de": "Hinzufügen",
+    "en": "Add"
+  },
+  "keys.passphrase": {
+    "de": "Passphrase des Schlüssels",
+    "en": "Passphrase of the key"
+  },
+  "keys.passphrase_note": {
+    "de": "Der Schlüssel ist geschützt. Damit du die Passphrase nur einmal eingeben musst, speichert CDog sie verschlüsselt auf diesem Rechner.",
+    "en": "The key is protected. So that you enter the passphrase only once, CDog keeps it encrypted on this computer."
+  },
+  "keys.close": {
+    "de": "Schließen",
+    "en": "Close"
+  },
   "recipients.title": {
     "de": "Empfänger der Secrets",
     "en": "Secret recipients"
@@ -1391,6 +1479,30 @@
   "error.secret_damaged": {
     "de": "Die verschlüsselten Secrets sind beschädigt: {detail}",
     "en": "The encrypted secrets are damaged: {detail}"
+  },
+  "error.key_not_private": {
+    "de": "Das ist kein privater age- oder SSH-Schlüssel. Er beginnt mit AGE-SECRET-KEY-1 oder mit -----BEGIN … PRIVATE KEY-----.",
+    "en": "This is not a private age or SSH key. It starts with AGE-SECRET-KEY-1 or with -----BEGIN … PRIVATE KEY-----."
+  },
+  "error.key_public_only": {
+    "de": "Das ist der öffentliche Schlüssel. Zum Lesen von Secrets brauchst du den privaten; bei SSH ist das die Datei ohne die Endung .pub.",
+    "en": "This is the public key. Reading secrets takes the private one; for SSH that is the file without the ending .pub."
+  },
+  "error.key_unsupported": {
+    "de": "Diese Art Schlüssel geht nicht: {detail}. Möglich sind age-Schlüssel und SSH-Schlüssel vom Typ ed25519 oder RSA im OpenSSH-Format; ältere wandelt „ssh-keygen -p -f <Datei>“ um.",
+    "en": "This kind of key does not work: {detail}. Possible are age keys and SSH keys of the type ed25519 or RSA in the OpenSSH format; “ssh-keygen -p -f <file>” converts older ones."
+  },
+  "error.key_passphrase_needed": {
+    "de": "Dieser Schlüssel ist mit einer Passphrase geschützt.",
+    "en": "This key is protected with a passphrase."
+  },
+  "error.key_passphrase_wrong": {
+    "de": "Die Passphrase passt nicht zu diesem Schlüssel.",
+    "en": "The passphrase does not fit this key."
+  },
+  "error.key_unknown": {
+    "de": "Diesen Schlüssel gibt es nicht mehr oder er lässt sich hier nicht ändern.",
+    "en": "This key is no longer there or cannot be changed here."
   },
   "error.secret_key": {
     "de": "Dein Schlüssel für Secrets lässt sich nicht lesen oder anlegen: {detail}",

@@ -25,9 +25,13 @@ impl<
 {
     pub(super) fn query_recipients(&self, collection_id: &str) -> Result<QueryResult, AppError> {
         let opened = self.current(collection_id)?;
+        // Creates the own key if there is none, so before listing them.
+        let own = self.inner.vault.own_recipient()?;
+        let keys = self.inner.vault.keys()?;
         Ok(QueryResult::Recipients {
             recipients: RecipientsView {
-                own: self.inner.vault.own_recipient()?,
+                own,
+                mine: keys.into_iter().map(|key| key.public).collect(),
                 recipients: self.inner.store.recipients(&opened.root)?,
                 source_login: self.has_source_login(&opened)?,
             },

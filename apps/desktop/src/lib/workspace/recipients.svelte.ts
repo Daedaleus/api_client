@@ -3,7 +3,7 @@
 
 import type { Api } from '../api';
 import { toUserText } from '../errors';
-import type { UserText } from '../types';
+import type { RecipientsView, UserText } from '../types';
 import type { CollectionsState } from './collections.svelte';
 
 /** The recipients of one collection, open in the dialog. */
@@ -11,6 +11,8 @@ export interface RecipientsEdit {
   collectionId: string;
   /** The user's own public key. */
   own: string;
+  /** All the user's public keys that can decrypt. */
+  mine: string[];
   /** Public keys, edited in place. */
   list: string[];
   /** The login of the import source is remembered with the secrets. */
@@ -32,21 +34,42 @@ export class RecipientsState {
     this.#collections = collections;
   }
 
-  /** Whether the user's own key is missing from the list being edited. */
+  /** Whether none of the user's keys is in the list being edited. */
   get withoutOwnKey(): boolean {
+    return this.editing !== null && !this.editing.list.some((key) => this.isMine(key));
+  }
+
+  /** Whether a recipient is one of the user's keys (an SSH key may have a comment). */
+  isMine(recipient: string): boolean {
+    return this.editing?.mine.includes(recipient.split(/\s+/).slice(0, 2).join(' ')) ?? false;
+  }
+
+  /** Takes over the user's keys after they changed; the list being edited stays. */
+  async refreshKeys(): Promise<void> {
     const editing = this.editing;
-    return editing !== null && !editing.list.includes(editing.own);
+    if (!editing) return;
+    try {
+      const { own, mine } = await this.#load(editing.collectionId);
+      editing.own = own;
+      editing.mine = mine;
+    } catch (error) {
+      this.error = toUserText(error);
+    }
+  }
+
+  async #load(collectionId: string): Promise<RecipientsView> {
+    const result = await this.#api.query({ type: 'recipients', collectionId });
+    if (result.type !== 'recipients') throw new Error(`unexpected answer ${result.type}`);
+    return result.recipients;
   }
 
   async open(collectionId: string): Promise<void> {
     this.error = null;
     try {
-      const result = await this.#api.query({ type: 'recipients', collectionId });
-      if (result.type !== 'recipients') throw new Error(`unexpected answer ${result.type}`);
-      const { own, recipients, sourceLogin } = result.recipients;
+      const { own, mine, recipients, sourceLogin } = await this.#load(collectionId);
       // No list yet: the user's own key is the natural start.
       const list = recipients.length > 0 ? recipients : [own];
-      this.editing = { collectionId, own, list, sourceLogin };
+      this.editing = { collectionId, own, mine, list, sourceLogin };
     } catch (error) {
       this.#collections.error = toUserText(error);
     }

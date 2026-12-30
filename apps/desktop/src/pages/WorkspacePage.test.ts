@@ -280,7 +280,7 @@ describe('WorkspacePage', () => {
 
   it('saves the environments with Ctrl+S in their area', async () => {
     const { api } = await setup();
-    const recipients = { own: 'age1me', recipients: [], sourceLogin: false };
+    const recipients = { own: 'age1me', mine: ['age1me'], recipients: [], sourceLogin: false };
     api.queryAnswers.push(
       { type: 'variableUses', uses: [] },
       { type: 'recipients', recipients },

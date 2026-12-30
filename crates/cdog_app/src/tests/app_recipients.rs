@@ -61,6 +61,7 @@ async fn shows_the_own_key_and_the_recipients() {
         recipients(&fixture),
         RecipientsView {
             own: FakeVault::OWN_KEY.into(),
+            mine: vec![FakeVault::OWN_KEY.into()],
             recipients: Vec::new(),
             source_login: false,
         }

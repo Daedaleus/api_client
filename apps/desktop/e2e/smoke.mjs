@@ -828,6 +828,32 @@ const ownKey = await waitFor(
   'recipients dialog with the own key',
 );
 check(recipients.includes(ownKey), 'dialog shows the own key from .age-recipients');
+
+// A protected SSH key of the user: pasted, its passphrase asked for once.
+const KEY_FIXTURES = path.join(ROOT, 'crates/cdog_secrets/src/tests/fixtures');
+const sshPublic = readFileSync(path.join(KEY_FIXTURES, 'locked.pub'), 'utf8')
+  .split(' ')
+  .slice(0, 2)
+  .join(' ');
+await evaluate(`[...document.querySelectorAll('.recipients-dialog .link-button')].at(-1).click()`);
+await waitFor(`document.querySelectorAll('.keys-dialog__item').length >= 1`, 'own keys listed');
+await evaluate(
+  setValue('.keys-dialog textarea', readFileSync(path.join(KEY_FIXTURES, 'locked'), 'utf8')),
+);
+await evaluate(`document.querySelector('.keys-dialog [type=submit]').click()`);
+await waitFor(`!!document.querySelector('.keys-dialog [type=password]')`, 'passphrase asked for');
+await evaluate(setValue('.keys-dialog [type=password]', 'open sesame'));
+await evaluate(`document.querySelector('.keys-dialog [type=submit]').click()`);
+await waitFor(
+  `[...document.querySelectorAll('.keys-dialog__key')].some((key) => key.textContent === ${JSON.stringify(sshPublic)})`,
+  'SSH key added',
+);
+check(
+  readdirSync(path.join(path.dirname(identityFile), 'keys')).length === 2,
+  'SSH key stored with its encrypted passphrase',
+);
+await evaluate(`document.querySelector('.keys-dialog__actions--end button').click()`);
+await waitFor(`!document.querySelector('.keys-dialog')`, 'keys dialog closed');
 await evaluate(`(() => {
   const input = [...document.querySelectorAll('.recipients-dialog__input')].at(-1);
   input.value = ${JSON.stringify(teamKey)};

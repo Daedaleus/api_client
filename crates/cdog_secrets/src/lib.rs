@@ -3,13 +3,19 @@
 //! (ADR S4, `docs/adr/s4-age-keys.md`).
 //!
 //! - this file: [`AgeVault`], the [`SecretVault`] implementation.
-//! - `keys`: the user's keys – own key file, CI variable, SSH keys.
+//! - `keys`: the user's keys – own key file, CI variable, SSH keys; listing,
+//!   importing and removing them. `key_file`, `ssh_keys` and `passphrase` are
+//!   how they are stored, `import` reads keys from outside.
 //! - `recipients`: public keys as written in `.age-recipients`.
 //! - `payload`: the small document inside an encrypted file.
 
+mod import;
+mod key_file;
 mod keys;
+mod passphrase;
 mod payload;
 mod recipients;
+mod ssh_keys;
 
 use std::ffi::OsString;
 use std::io::{Read, Write};
@@ -18,9 +24,11 @@ use std::path::PathBuf;
 use age::armor::{ArmoredReader, ArmoredWriter, Format};
 use age::secrecy::zeroize::Zeroize;
 use age::{DecryptError, Decryptor, Encryptor};
-use cdog_app::ports::{SecretError, SecretValues, SecretVault};
+use cdog_app::ports::{KeySource, SecretError, SecretValues, SecretVault, UserKey};
 
 pub use keys::{CI_VARIABLE, IDENTITY_FILE_VARIABLE};
+
+type BoxedIdentity = Box<dyn age::Identity + Send + Sync>;
 
 /// Where the user's keys are.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -88,35 +96,62 @@ impl SecretVault for AgeVault {
         values: &SecretValues,
         recipients: &[String],
     ) -> Result<Vec<u8>, SecretError> {
-        let recipients = recipients::parse_all(recipients)?;
-        let encryptor = Encryptor::with_recipients(recipients.iter().map(|r| r.as_ref() as _))
-            .map_err(|error| SecretError::InvalidRecipient(error.to_string()))?;
-        let mut plaintext = payload::encode(values);
-        let result = write_armored(encryptor, plaintext.as_bytes());
-        plaintext.zeroize();
-        result.map_err(|error| SecretError::Damaged(error.to_string()))
+        seal(values, recipients)
     }
 
     fn decrypt(&self, data: &[u8]) -> Result<SecretValues, SecretError> {
-        let identities = keys::identities(&self.keys)?;
-        if identities.is_empty() {
-            return Err(SecretError::NoKey);
-        }
-        let decryptor = Decryptor::new_buffered(ArmoredReader::new(data)).map_err(damaged)?;
-        let mut reader = decryptor
-            .decrypt(identities.iter().map(|identity| identity.as_ref() as _))
-            .map_err(|error| match error {
-                DecryptError::NoMatchingKeys => SecretError::NoKey,
-                other => damaged(other),
-            })?;
-        let mut plaintext = String::new();
-        let read = reader.read_to_string(&mut plaintext);
-        let values = read
-            .map_err(damaged)
-            .and_then(|_| payload::decode(&plaintext));
-        plaintext.zeroize();
-        values
+        open(data, &keys::identities(&self.keys)?)
     }
+
+    fn keys(&self) -> Result<Vec<UserKey>, SecretError> {
+        keys::list(&self.keys)
+    }
+
+    fn import_key(
+        &self,
+        source: KeySource<'_>,
+        passphrase: Option<&str>,
+    ) -> Result<(), SecretError> {
+        keys::import(&self.keys, source, passphrase)
+    }
+
+    fn use_as_own_key(&self, public: &str) -> Result<(), SecretError> {
+        keys::use_as_own(&self.keys, public)
+    }
+
+    fn remove_key(&self, public: &str) -> Result<(), SecretError> {
+        keys::remove(&self.keys, public)
+    }
+}
+
+fn seal(values: &SecretValues, recipients: &[String]) -> Result<Vec<u8>, SecretError> {
+    let recipients = recipients::parse_all(recipients)?;
+    let encryptor = Encryptor::with_recipients(recipients.iter().map(|r| r.as_ref() as _))
+        .map_err(|error| SecretError::InvalidRecipient(error.to_string()))?;
+    let mut plaintext = payload::encode(values);
+    let result = write_armored(encryptor, plaintext.as_bytes());
+    plaintext.zeroize();
+    result.map_err(|error| SecretError::Damaged(error.to_string()))
+}
+
+fn open(data: &[u8], identities: &[BoxedIdentity]) -> Result<SecretValues, SecretError> {
+    if identities.is_empty() {
+        return Err(SecretError::NoKey);
+    }
+    let decryptor = Decryptor::new_buffered(ArmoredReader::new(data)).map_err(damaged)?;
+    let mut reader = decryptor
+        .decrypt(identities.iter().map(|identity| identity.as_ref() as _))
+        .map_err(|error| match error {
+            DecryptError::NoMatchingKeys => SecretError::NoKey,
+            other => damaged(other),
+        })?;
+    let mut plaintext = String::new();
+    let read = reader.read_to_string(&mut plaintext);
+    let values = read
+        .map_err(damaged)
+        .and_then(|_| payload::decode(&plaintext));
+    plaintext.zeroize();
+    values
 }
 
 fn write_armored(encryptor: Encryptor, plaintext: &[u8]) -> std::io::Result<Vec<u8>> {
@@ -133,3 +168,7 @@ fn damaged(error: impl std::fmt::Display) -> SecretError {
 #[cfg(test)]
 #[path = "tests/vault.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "tests/user_keys.rs"]
+mod user_keys_tests;

@@ -145,7 +145,8 @@ kannst du die Secrets selbst nicht mehr entschlüsseln.
 Für die CI erzeugst du einen Schlüssel für die Pipeline, trägst den öffentlichen als
 Empfänger ein und gibst der Pipeline den privaten in der Umgebungsvariable
 `CDOG_IDENTITY` ([Kommandozeile](../cli.md)). Unverschlüsselte SSH-Schlüssel in
-`~/.ssh` (`id_ed25519`, `id_rsa`) werden ebenfalls benutzt.
+`~/.ssh` (`id_ed25519`, `id_rsa`) werden ebenfalls benutzt; andere age- und
+SSH-Schlüssel [fügst du selbst hinzu](secrets.md#vorhandene-schlüssel-benutzen).
 
 Lässt sich ein Secret nicht entschlüsseln (kein passender Schlüssel), funktionieren
 normale Variablen weiter. Ein Request, der das Secret braucht, stoppt mit einer Meldung,
