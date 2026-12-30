@@ -18,7 +18,7 @@ mod identity;
 pub mod login;
 mod socket;
 
-pub use login::{LoopbackLogin, SystemBrowser};
+pub use login::{BrowserOpener, LoopbackLogin, SystemBrowser};
 
 use std::path::Path;
 use std::sync::{Arc, PoisonError, RwLock};

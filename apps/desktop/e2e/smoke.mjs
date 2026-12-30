@@ -62,6 +62,7 @@
 //      manager and kept encrypted for the next start,
 //  33. a value is added in the table of environments and saved to its file,
 //  34. a value clicked in a response becomes a test that passes on the next send,
+//  35. a newer version is pointed out and its page opens in the browser,
 // and the program is still running after each send.
 //
 // Usage: node e2e/smoke.mjs [path to the program]   (mise run e2e)
@@ -189,6 +190,8 @@ function largeJson(bytes) {
 }
 const largeBodies = { '/large/0.9': largeJson(900_000), '/large/10': largeJson(10_000_000) };
 
+let releasePageOpened = false;
+
 server = http.createServer((request, response) => {
   // Also a proxy (step 25): a request in absolute form is answered as if
   // it had come directly.
@@ -204,6 +207,12 @@ server = http.createServer((request, response) => {
     response.end('{}');
     return;
   }
+  if (request.url === '/releases/latest') {
+    response.writeHead(302, { Location: '/releases/tag/v99.0.0' });
+    response.end();
+    return;
+  }
+  if (request.url === '/releases/tag/v99.0.0') releasePageOpened = true;
   if (request.url === '/redirect') {
     response.writeHead(302, { Location: '/echo?redirected=1' });
     response.end();
@@ -366,6 +375,8 @@ try {
       // The request history goes there too, never into the user's.
       API_CLIENT_DATA_DIR: webviewData,
       API_CLIENT_CONFIG_DIR: webviewData,
+      // The newest version is looked up here, never on GitHub.
+      API_CLIENT_LATEST_RELEASE: `${origin}/releases/latest`,
       // The browser for OAuth 2 sign-ins: a script that follows the redirect.
       BROWSER: `'${process.execPath}' '${path.join(ROOT, 'apps', 'desktop', 'e2e', 'fake-browser.mjs')}'`,
       RUST_BACKTRACE: '1',
@@ -427,6 +438,18 @@ await waitFor(`!document.querySelector('.start-page__form [type=submit]').disabl
 await evaluate(`document.querySelector('.start-page__form [type=submit]').click()`);
 await waitFor(`!!document.querySelector('.url-bar__input')`, 'URL field');
 steps.push('URL field shown');
+
+// --- 35. A newer version is pointed out -----------------------------------------
+
+await waitFor(
+  `document.querySelector('.version-notice')?.textContent.includes('99.0.0')`,
+  'hint about the newer version',
+);
+await evaluate(`document.querySelector('.version-notice .button').click()`);
+for (let attempt = 0; attempt < 40 && !releasePageOpened; attempt++) await sleep(250);
+check(releasePageOpened, 'the release opens in the browser');
+await evaluate(`document.querySelector('.version-notice .icon-button').click()`);
+await waitFor(`!document.querySelector('.version-notice')`, 'hint closed');
 
 // --- 1. Successful request ---------------------------------------------------
 
@@ -1823,6 +1846,12 @@ check(
 // written to the (test) configuration folder.
 await evaluate(goTo('settings'));
 await waitFor(`!!document.querySelector('.settings-dialog')`, 'settings dialog');
+check(
+  await evaluate(
+    `/CDog \\d+\\.\\d+\\.\\d+/.test(document.querySelector('.about-section').textContent)`,
+  ),
+  'the settings show the version',
+);
 // The colours change at once; the accent tells the palettes and themes apart.
 const accents = await evaluate(`(() => {
   const choose = (value) => {

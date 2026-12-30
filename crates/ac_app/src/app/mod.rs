@@ -51,6 +51,7 @@ mod secrets;
 mod settings;
 mod sockets;
 mod update;
+mod version_check;
 
 use defaults::DefaultsDraft;
 pub use flows::FlowPlan;

@@ -9,6 +9,7 @@ import type {
   OutgoingRequest,
   Query,
   QueryResult,
+  WebPage,
 } from './types';
 
 /** Files a file dialog offers: a name and extensions (`*` for all). */
@@ -55,6 +56,12 @@ export interface Api {
   grpcMethods(request: OutgoingRequest): Promise<GrpcMethod[]>;
   /** Checks or completes a script for the editor; rejects with a `UserText` if it cannot. */
   assist(request: AssistRequest): Promise<AssistResult>;
+  /** This version of the app. */
+  appVersion(): Promise<string>;
+  /** The newest version if it is newer, else `null`; rejects if it cannot be looked up. */
+  checkVersion(): Promise<string | null>;
+  /** Opens one of the app's pages in the user's browser. */
+  openPage(page: WebPage): Promise<void>;
   /** Lets the user pick a folder; resolves to its path, or `null` if cancelled. */
   pickFolder(options?: PickOptions): Promise<string | null>;
   /** Lets the user pick a file; resolves to its path, or `null` if cancelled. */

@@ -154,6 +154,8 @@ pub mod keys {
     pub const REQUEST: &str = "error.request";
     /// No OAuth 2 access token. Placeholder: `detail`.
     pub const OAUTH_TOKEN: &str = "error.oauth_token";
+    /// A web page of the app cannot be opened. Arguments: `detail`.
+    pub const OPEN_PAGE: &str = "error.open_page";
     /// Nobody signed in in the browser in time.
     pub const OAUTH_SIGN_IN_TIMEOUT: &str = "error.oauth_sign_in_timeout";
     /// Redirect URL not on the loopback address. Placeholder: `url`.

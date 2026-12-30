@@ -48,6 +48,7 @@ import { GrpcMethodsState } from './grpc-methods.svelte';
 import { HistoryState } from './history.svelte';
 import { type Area, Navigation } from './navigation.svelte';
 import { SettingsState } from './settings.svelte';
+import { VersionCheck } from './version-check.svelte';
 import { isGrpcUrl, isSocketUrl } from './socket.svelte';
 import { CurlState } from './curl.svelte';
 import { DefaultsState } from './defaults.svelte';
@@ -97,6 +98,8 @@ export class Workspace {
   readonly history: HistoryState;
   /** The app's own settings (dialog). */
   readonly settings: SettingsState;
+  /** This version and whether there is a newer one. */
+  readonly version: VersionCheck;
   /** The quick search (Ctrl+K) is open. */
   searching = $state(false);
   /** The filter above the sidebar tree. */
@@ -138,6 +141,7 @@ export class Workspace {
     this.examples = new ExamplesState(api, this.dialogs);
     this.history = new HistoryState(api, this.tabs, this.dialogs);
     this.settings = new SettingsState(api);
+    this.version = new VersionCheck(api, storage);
     this.runner = new RunnerState(api, this.collections, this.tabs, this.environments);
     this.sourceUpdate = new SourceUpdate({
       api,

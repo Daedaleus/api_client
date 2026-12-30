@@ -7,6 +7,7 @@
 //! texts travel as [`UserText`] keys and are translated only in the UI.
 //!
 //! Modules:
+//! - [`about`]: version and web pages of the app.
 //! - [`app`]: the facade (request runs, open collections).
 //! - [`command`]: commands, queries and their answers.
 //! - [`error`]: why a command cannot be carried out.
@@ -17,6 +18,7 @@
 //! - [`text`]: translation keys for display texts.
 //! - `testing` (feature `testing`): test doubles for the ports.
 
+pub mod about;
 pub mod app;
 pub mod command;
 pub mod error;
