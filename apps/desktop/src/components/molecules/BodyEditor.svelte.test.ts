@@ -25,6 +25,18 @@ function setup(initial: BodyDraft, onpickfile?: () => Promise<string | null>) {
 describe('BodyEditor', () => {
   beforeEach(() => i18n.setLocale('en'));
 
+  it('leaves a text with Windows line breaks alone until it is edited', async () => {
+    const content = '{\r\n  "a": 1\r\n}';
+    const state = setup({ kind: 'json', content });
+    const editor = screen.getByRole('textbox', { name: 'Body' });
+    await waitFor(() => expect(editor).toHaveTextContent('"a": 1'));
+    expect(state.body).toEqual({ kind: 'json', content });
+
+    const view = EditorView.findFromDOM(editor)!;
+    view.dispatch({ changes: { from: 0, insert: ' ' } });
+    expect(state.body).toEqual({ kind: 'json', content: ' {\n  "a": 1\n}' });
+  });
+
   it('edits form fields', async () => {
     const state = setup({ kind: 'none' });
     await userEvent.click(screen.getByRole('radio', { name: 'Form' }));
