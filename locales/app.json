@@ -459,10 +459,9 @@
     "en": "The relative path “{path}” needs a saved request in a collection – or use an absolute path."
   },
   "editor.auth": { "de": "Auth", "en": "Auth" },
-  "defaults.title": {
-    "de": "„{name}“: Variablen und Auth",
-    "en": "“{name}”: variables and auth"
-  },
+  "defaults.collection": { "de": "Collection", "en": "Collection" },
+  "defaults.folder": { "de": "Ordner", "en": "Folder" },
+  "tree.fold": { "de": "„{name}“ auf- oder zuklappen", "en": "Fold or unfold “{name}”" },
   "defaults.variables": { "de": "Variablen", "en": "Variables" },
   "defaults.auth": { "de": "Auth", "en": "Auth" },
   "defaults.scripts": { "de": "Skripte", "en": "Scripts" },
@@ -589,12 +588,8 @@
     "en": "Apply to this request only and override folders, environment and collection."
   },
   "collection.variables": {
-    "de": "Variablen & Auth der Collection",
-    "en": "Collection variables & auth"
-  },
-  "collection.folder_variables": {
-    "de": "Variablen & Auth des Ordners",
-    "en": "Folder variables & auth"
+    "de": "Variablen, Auth und mehr",
+    "en": "Variables, auth and more"
   },
   "variables.hint_collection": {
     "de": "Gelten für alle Requests der Collection. Umgebung, Ordner und Request überschreiben sie.",

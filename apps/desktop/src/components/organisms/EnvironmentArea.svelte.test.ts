@@ -167,7 +167,6 @@ describe('EnvironmentArea', () => {
   it('makes a value a secret, but not a stored secret a plain value', async () => {
     const { table } = await setup();
     expect(screen.queryByRole('button', { name: 'token in Dev as a secret' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'shopId in Collection as a secret' })).toBeNull();
     const toggle = screen.getByRole('button', { name: 'baseUrl in Dev as a secret' });
     await userEvent.click(toggle);
     expect(field('baseUrl in Dev')).toHaveAttribute('type', 'password');
@@ -175,6 +174,10 @@ describe('EnvironmentArea', () => {
     expect(table.dirty).toBe(false);
     table.toggleSecret('e1', 'token');
     expect(table.dirty).toBe(false);
+    // The collection can have secrets too.
+    await userEvent.click(screen.getByRole('button', { name: 'shopId in Collection as a secret' }));
+    expect(field('shopId in Collection')).toHaveAttribute('type', 'password');
+    expect(table.dirty).toBe(true);
   });
 
   it('adds and removes variables', async () => {

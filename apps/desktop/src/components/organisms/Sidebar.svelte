@@ -75,7 +75,18 @@
           items={() => collectionMenu(workspace, collection)}
         >
           <div class="sidebar__collection-header">
-            <span class="sidebar__collection-name" title={collection.root}>{collection.name}</span>
+            <button
+              type="button"
+              class="sidebar__collection-name"
+              class:sidebar__collection-name--active={workspace.tabs.page?.isFor(
+                collection.id,
+                collection.id,
+              )}
+              title={collection.root}
+              onclick={() => workspace.defaults.open(collection.id, collection.id)}
+            >
+              {collection.name}
+            </button>
             {#if collection.temporary}
               <button
                 type="button"
@@ -186,16 +197,27 @@
     display: flex;
     align-items: center;
     gap: var(--space-xs);
-    padding: var(--space-xs) var(--space-s);
+    padding-right: var(--space-s);
   }
 
   .sidebar__collection-name {
     flex: 1;
     min-width: 0;
+    padding: var(--space-xs) var(--space-s);
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
     font-weight: 600;
+    text-align: left;
+    cursor: pointer;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .sidebar__collection-name:hover,
+  .sidebar__collection-name--active {
+    background: var(--color-raised);
   }
 
   .sidebar__unsaved {

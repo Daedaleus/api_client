@@ -125,8 +125,10 @@ it. They also run in CI with the [command line runner](../cli.md#flows).
 
 ## What folders and the collection pass on
 
-*Collection variables & auth* (collection menu) and *Folder variables &
-auth* (folder menu) open a dialog with four sections:
+Click the name of a collection or folder to open its page as a tab, next to
+the tabs of requests. (The arrow in front of a folder only folds it.) An
+unsaved change is marked with a dot in the tab and saved with **Ctrl+S**. The
+page has these sections:
 
 - **Variables** for every request inside.
 - **Auth**: requests set to *Inherit* use the innermost folder's auth, else

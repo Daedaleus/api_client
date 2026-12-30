@@ -15,9 +15,9 @@ Variables can be defined in several places:
 
 | Where | Applies to | Edited in |
 |---|---|---|
-| Collection | every request of the collection | collection menu → *Collection variables & auth* |
+| Collection | every request of the collection | click the collection → *Variables* |
 | Environment | every request, while the environment is chosen | *Environment* in the navigation, or the environment picker → *Edit environment* |
-| Folder | requests in the folder and its subfolders | folder menu → *Folder variables & auth* |
+| Folder | requests in the folder and its subfolders | click the folder → *Variables* |
 | Request | this request only | the request's *Variables* section |
 | Scripts | following requests of the collection, until it is closed | `env.set(…)` in a [script](../scripting.md) |
 

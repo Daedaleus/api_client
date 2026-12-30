@@ -24,12 +24,12 @@ describe('Navigation', () => {
   it('moves on with the tab only while one collection is chosen', async () => {
     const { navigation, tabs } = setup();
     await tabs.openSaved('c2', 'r2');
-    navigation.follow(tabs.active);
+    navigation.follow(tabs.collectionId);
     expect(navigation.chosen).toBeNull();
     navigation.choose('c1');
     navigation.follow(null);
     expect(navigation.chosen).toBe('c1');
-    navigation.follow(tabs.active);
+    navigation.follow(tabs.collectionId);
     expect(navigation.chosen).toBe('c2');
   });
 

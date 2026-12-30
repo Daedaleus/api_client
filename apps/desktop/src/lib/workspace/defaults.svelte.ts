@@ -1,111 +1,73 @@
-// What a collection or one of its folders passes on to its requests –
-// variables, authentication, certificate check and scripts – edited in a
-// dialog. (A request's own are
-// part of the request and saved with it.)
+// Opens, saves and keeps up to date the pages of collections and folders
+// (see `defaults-tab.svelte.ts`). A request's own variables, auth and so on
+// are part of the request and saved with it.
 
 import type { Api } from '../api';
 import { toUserText } from '../errors';
-import type {
-  AuthDraft,
-  CertificateCheckView,
-  ScriptsDraft,
-  TransportDraft,
-  TreeItemView,
-  UserText,
-  VariableDraft,
-} from '../types';
+import type { CollectionView, TreeItemView } from '../types';
 import type { CollectionsState } from './collections.svelte';
+import { DefaultsTab } from './defaults-tab.svelte';
+import type { TabsState } from './tabs.svelte';
 import type { FolderView } from './tree';
 
-/** What the dialog edits. */
-export interface DefaultsEdit {
-  collectionId: string;
-  /** The collection itself or a folder in it. */
-  itemId: string;
-  /** Name of the collection or folder, for the title. */
-  name: string;
-  /** Whether it is the collection (else a folder). */
-  isCollection: boolean;
-  /** A copy of the variables, edited in place. */
-  variables: VariableDraft[];
-  /** A copy of the authentication. */
-  auth: AuthDraft;
-  /** The certificate check. */
-  certificateCheck: CertificateCheckView;
-  /** Redirects and time limit. */
-  transport: TransportDraft;
-  /** A copy of the scripts around its requests. */
-  scripts: ScriptsDraft;
-  /** Documentation in Markdown. */
-  docs: string;
-}
-
 export class DefaultsState {
-  editing = $state<DefaultsEdit | null>(null);
-  error = $state<UserText | null>(null);
-  saving = $state(false);
-
   readonly #api: Api;
   readonly #collections: CollectionsState;
+  readonly #tabs: TabsState;
 
-  constructor(api: Api, collections: CollectionsState) {
+  constructor(api: Api, collections: CollectionsState, tabs: TabsState) {
     this.#api = api;
     this.#collections = collections;
+    this.#tabs = tabs;
   }
 
-  /** Opens the collection (`itemId` = its id) or a folder. */
+  /** Shows the page of the collection (`itemId` = its id) or a folder. */
   open(collectionId: string, itemId: string): void {
+    const open = this.#tabs.pages.find((page) => page.isFor(collectionId, itemId));
+    const page = open ?? this.create(collectionId, itemId);
+    if (page) this.#tabs.add(page);
+  }
+
+  /** A page that is not shown yet; `null` if there is no such folder. */
+  create(collectionId: string, itemId: string): DefaultsTab | null {
     const collection = this.#collections.find(collectionId);
-    if (!collection) return;
-    const target = itemId === collection.id ? collection : findFolder(collection.items, itemId);
-    if (!target) return;
-    this.error = null;
-    this.editing = {
-      collectionId,
-      itemId,
-      name: target.name,
-      isCollection: itemId === collection.id,
-      variables: $state.snapshot(target.variables),
-      auth: $state.snapshot(target.auth),
-      certificateCheck: target.certificateCheck,
-      transport: $state.snapshot(target.transport),
-      scripts: $state.snapshot(target.scripts),
-      docs: target.docs,
-    };
+    const target = collection && find(collection, itemId);
+    return target ? new DefaultsTab({ collectionId, itemId }, target) : null;
   }
 
-  close(): void {
-    this.editing = null;
-    this.error = null;
-  }
-
-  /** Saves; the dialog stays open if that fails. */
-  async save(): Promise<void> {
-    const editing = this.editing;
-    if (!editing) return;
-    this.error = null;
-    this.saving = true;
+  /** Saves a page; what is wrong is shown on it. */
+  async save(page: DefaultsTab): Promise<void> {
+    if (page.saving) return;
+    page.error = null;
+    page.saving = true;
+    const sent = $state.snapshot(page.draft);
     try {
-      const ack = await this.#api.execute({
-        type: 'saveDefaults',
-        collectionId: editing.collectionId,
-        itemId: editing.itemId,
-        variables: $state.snapshot(editing.variables),
-        auth: $state.snapshot(editing.auth),
-        certificateCheck: editing.certificateCheck,
-        transport: $state.snapshot(editing.transport),
-        scripts: $state.snapshot(editing.scripts),
-        docs: editing.docs,
-      });
+      const ack = await this.#api.execute({ type: 'saveDefaults', ...page.place, ...sent });
       if (ack.type !== 'collectionChanged') throw new Error(`unexpected answer ${ack.type}`);
+      page.markSaved(sent);
       this.#collections.apply(ack.collection);
-      this.close();
     } catch (error) {
-      this.error = toUserText(error);
+      page.error = toUserText(error);
     } finally {
-      this.saving = false;
+      page.saving = false;
     }
   }
+
+  /**
+   * A collection changed: its pages follow. A page whose folder is gone is
+   * closed unless it has unsaved changes.
+   */
+  refresh(collection: CollectionView): void {
+    for (const page of this.#tabs.pages.filter((page) => page.isFor(collection.id))) {
+      const target = find(collection, page.place.itemId);
+      if (target) page.refresh(target);
+      else if (!page.dirty) this.#tabs.close(page.key);
+    }
+  }
+}
+
+function find(collection: CollectionView, id: string): CollectionView | FolderView | undefined {
+  return id === collection.id ? collection : findFolder(collection.items, id);
 }
 
 function findFolder(items: TreeItemView[], id: string): FolderView | undefined {

@@ -3,11 +3,18 @@
 // scratch requests with their draft, and which tab was active. Credentials
 // typed literally into a draft are not remembered – only `{{variables}}`.
 
-import type { AuthDraft, HeaderDraft, RequestDraft } from '../types';
-import type { RequestTab, SavedRequest } from './request-tab.svelte';
+import type { AuthDraft, HeaderDraft, RequestDraft, VariableDraft } from '../types';
+import type { DefaultsDraft, DefaultsPlace } from './defaults-tab.svelte';
+import { RequestTab, type SavedRequest } from './request-tab.svelte';
+import type { AnyTab } from './tabs.svelte';
 
 /** Version of the stored shape, so a later change can migrate or drop it. */
 export const SESSION_VERSION = 1;
+
+/** The page of a collection or folder, with its draft if it has unsaved changes. */
+export interface StoredPage extends DefaultsPlace {
+  draft: DefaultsDraft | null;
+}
 
 /** One remembered tab. */
 export interface StoredTab {
@@ -15,6 +22,8 @@ export interface StoredTab {
   saved: SavedRequest | null;
   /** The draft, if it is a scratch tab or has unsaved changes. */
   draft: RequestDraft | null;
+  /** Set for a page; `saved` and `draft` are `null` then. */
+  page?: StoredPage;
 }
 
 export interface StoredSession {
@@ -71,15 +80,32 @@ export function withoutCredentials(draft: RequestDraft): RequestDraft {
         ? { ...header, value: keepTemplate(header.value) }
         : header,
     ),
-    variables: draft.variables.map((variable) =>
-      variable.secret ? { ...variable, value: '' } : variable,
-    ),
+    variables: withoutSecretValues(draft.variables),
   };
 }
 
+function withoutSecretValues(variables: VariableDraft[]): VariableDraft[] {
+  return variables.map((variable) => (variable.secret ? { ...variable, value: '' } : variable));
+}
+
+/** How a tab is remembered. */
+function stored(tab: AnyTab): StoredTab {
+  const plain = <T>(draft: T) => JSON.parse(JSON.stringify(draft)) as T;
+  if (tab instanceof RequestTab) {
+    return {
+      saved: tab.saved ? { ...tab.saved } : null,
+      draft: tab.saved && !tab.dirty ? null : withoutCredentials(plain(tab.draft)),
+    };
+  }
+  const draft = plain(tab.draft);
+  draft.auth = withoutSecretAuth(draft.auth);
+  draft.variables = withoutSecretValues(draft.variables);
+  return { saved: null, draft: null, page: { ...tab.place, draft: tab.dirty ? draft : null } };
+}
+
 /** A scratch tab nobody typed into. */
-function isEmptyScratch(tab: RequestTab): boolean {
-  if (tab.saved) return false;
+function isEmptyScratch(tab: AnyTab): boolean {
+  if (!(tab instanceof RequestTab) || tab.saved) return false;
   const draft = tab.draft;
   return (
     draft.url === '' &&
@@ -91,17 +117,11 @@ function isEmptyScratch(tab: RequestTab): boolean {
 }
 
 /** What to remember of the open tabs. */
-export function sessionOf(tabs: RequestTab[], activeKey: string | null): StoredSession {
+export function sessionOf(tabs: AnyTab[], activeKey: string | null): StoredSession {
   const kept = tabs.filter((tab) => !isEmptyScratch(tab));
   return {
     version: SESSION_VERSION,
-    tabs: kept.map((tab) => ({
-      saved: tab.saved ? { ...tab.saved } : null,
-      draft:
-        tab.saved && !tab.dirty
-          ? null
-          : withoutCredentials(JSON.parse(JSON.stringify(tab.draft)) as RequestDraft),
-    })),
+    tabs: kept.map(stored),
     active: Math.max(
       0,
       kept.findIndex((tab) => tab.key === activeKey),
@@ -126,7 +146,8 @@ export function isSession(value: unknown): value is StoredSession {
         (tab.saved === null ||
           (typeof tab.saved === 'object' &&
             typeof (tab.saved as SavedRequest).collectionId === 'string' &&
-            typeof (tab.saved as SavedRequest).requestId === 'string')),
+            typeof (tab.saved as SavedRequest).requestId === 'string')) &&
+        (!('page' in tab) || typeof (tab.page as StoredPage | null)?.itemId === 'string'),
     )
   );
 }
