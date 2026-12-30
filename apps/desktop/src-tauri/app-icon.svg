@@ -1,6 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-  <rect width="1024" height="1024" rx="224" fill="#1f6feb"/>
-  <path d="M392 300c-72 0-112 40-112 112v52c0 36-18 48-56 48v0c38 0 56 12 56 48v52c0 72 40 112 112 112" fill="none" stroke="#ffffff" stroke-width="64" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M632 300c72 0 112 40 112 112v52c0 36 18 48 56 48v0c-38 0-56 12-56 48v52c0 72-40 112-112 112" fill="none" stroke="#ffffff" stroke-width="64" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="512" cy="512" r="44" fill="#ffffff"/>
+  <!-- CDog, the courier dog: brings a letter. Colours of the interface (tokens.css). -->
+  <!-- Other sizes: npm run tauri icon src-tauri/app-icon.svg (in apps/desktop) -->
+  <clipPath id="tile"><rect width="1024" height="1024" rx="230"/></clipPath>
+  <g clip-path="url(#tile)">
+    <rect width="1024" height="1024" fill="#ffc61a"/>
+    <g transform="rotate(8 740 700)">
+      <rect x="540" y="540" width="390" height="310" rx="32" fill="#ffffff"/>
+      <path d="M560 590 L735 742 L910 590" fill="none" stroke="#142024" stroke-width="32" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <path d="M150 1060 C170 860 170 740 182 580 C194 370 312 206 482 206 C582 206 646 256 682 336 L846 384 C908 404 928 460 906 510 C890 554 850 572 794 572 L648 576 C584 596 560 660 560 740 L590 1060 Z" fill="#142024"/>
+    <path d="M382 220 C252 210 152 310 142 470 C136 590 192 670 262 654 C362 630 402 470 434 350 C456 270 442 226 382 220 Z" fill="#142024" stroke="#ffc61a" stroke-width="32"/>
+    <circle cx="580" cy="366" r="34" fill="#ffc61a"/>
+  </g>
 </svg>

@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="apps/desktop/src-tauri/icons/128x128@2x.png" alt="" width="96">
+<img src="apps/desktop/src-tauri/icons/128x128@2x.png" alt="CDog logo: a dog carrying a letter" width="128">
 
 # CDog
 
