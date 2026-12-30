@@ -75,7 +75,7 @@ specta-typescript = "=0.0.15"
 tauri = "2"
 tauri-build = "2"
 tauri-plugin-dialog = "2"
-tauri-specta = { version = "=2.0.0-rc.29", features = ["derive", "typescript"] }
+tauri-specta = { version = "=2.0.0-rc.29", features = ["derive"] }
 thiserror = "2"
 # yaml-rust2: reading OpenAPI descriptions written in YAML (pure Rust,
 # maintained; serde_yaml is not any more).
@@ -91,6 +91,17 @@ wiremock = "0.6"
 rcgen = "0.14"
 tokio-rustls = "0.26"
 tempfile = "3"
+
+# Measured on Windows for 0.5.0 (app / command line, clean build):
+#   Cargo's default       30.8 / 18.4 MB  151 s
+#   thin LTO, one unit    29.3 / 17.0 MB  232 s
+#   fat LTO, one unit     28.3 / 16.3 MB  491 s
+# Scripts ran equally fast in all of them. Panics still unwind: Tokio turns
+# one in a background task into an error instead of ending the program.
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

@@ -19,8 +19,9 @@ test = false
 required-features = ["bindings"]
 
 [features]
-# Builds the helper program `bindings`.
-bindings = []
+# Builds the helper program `bindings`, which writes the TypeScript types; the
+# app itself does not need that code.
+bindings = ["dep:specta-typescript", "tauri-specta/typescript"]
 
 [build-dependencies]
 # miniz_oxide: packs the TypeScript compiler for the script checker (build.rs).
@@ -35,7 +36,7 @@ ac_secrets.workspace = true
 ac_storage.workspace = true
 serde.workspace = true
 specta.workspace = true
-specta-typescript.workspace = true
+specta-typescript = { workspace = true, optional = true }
 tauri.workspace = true
 tauri-plugin-dialog.workspace = true
 tauri-specta.workspace = true

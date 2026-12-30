@@ -13,6 +13,7 @@
 //! Tauri lack the application manifest and cannot start
 //! (`STATUS_ENTRYPOINT_NOT_FOUND`). Logic belongs in `ac_app` anyway.
 
+#[cfg(feature = "bindings")]
 use std::path::Path;
 
 use ac_app::about::{self, ManualLanguage, WebPage};
@@ -23,6 +24,7 @@ use ac_scripting::{QuickJsRunner, TsAssist, TypeScriptFiles};
 use ac_secrets::{AgeVault, KeyConfig};
 use ac_storage::{FileCookies, FileHistory, FileSettings, FileStore};
 use serde::Serialize;
+#[cfg(feature = "bindings")]
 use specta_typescript::Typescript;
 use tauri::{AppHandle, Manager, State};
 use tauri_specta::{Event, collect_commands, collect_events};
@@ -56,6 +58,7 @@ const CONFIG_DIR_VARIABLE: &str = "API_CLIENT_CONFIG_DIR";
 const LATEST_RELEASE_VARIABLE: &str = "API_CLIENT_LATEST_RELEASE";
 
 /// Header of the generated bindings file.
+#[cfg(feature = "bindings")]
 const BINDINGS_HEADER: &str = "// Generated from the Rust types by tauri-specta - do not edit.\n\
      // Regenerate with `mise run bindings`; `mise run lint` fails when this file is stale.";
 
@@ -186,8 +189,6 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             open_page
         ])
         .events(collect_events![AppEventMessage])
-        // Run ids, milliseconds and byte counts stay far below 2^53.
-        .dangerously_cast_bigints_to_number()
 }
 
 /// Writes the TypeScript bindings to `path`.
@@ -195,8 +196,12 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
 /// # Errors
 /// If the types cannot be expressed in TypeScript or the file cannot be
 /// written.
+#[cfg(feature = "bindings")]
 pub fn export_bindings(path: &Path) -> Result<(), specta_typescript::Error> {
-    specta_builder().export(Typescript::default().header(BINDINGS_HEADER), path)
+    specta_builder()
+        // Run ids, milliseconds and byte counts stay far below 2^53.
+        .dangerously_cast_bigints_to_number()
+        .export(Typescript::default().header(BINDINGS_HEADER), path)
 }
 
 /// Runs the desktop app until the window is closed.
