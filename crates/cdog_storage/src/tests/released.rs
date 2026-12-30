@@ -9,7 +9,8 @@ use cdog_app::settings::ProxySetting;
 use cdog_domain::collection::{Item, Request};
 
 use crate::load::{LoadedCollection, load_collection};
-use crate::{FileHistory, FileSettings, environment_file, examples_file, request_file};
+use crate::{FileHistory, FileSettings, access_file, environment_file, examples_file};
+use crate::{request_file, schema_file};
 
 /// A copy of what `version` wrote, to work on.
 fn released(version: &str) -> tempfile::TempDir {
@@ -46,7 +47,7 @@ fn requests(items: &[Item]) -> Vec<&Request> {
 }
 
 /// The versions that wrote the example files, all with the same content.
-const VERSIONS: [&str; 2] = ["0.5", "0.6"];
+const VERSIONS: [&str; 3] = ["0.5", "0.6", "0.8"];
 
 /// The example collection, checked to be complete.
 fn shop(root: &Path) -> LoadedCollection {
@@ -96,6 +97,27 @@ fn opens_and_survives_saving(temp: &tempfile::TempDir) {
         .unwrap();
     assert_eq!(source.requests.len(), 1);
     assert!(before.entries.contains_key(&source.requests[0].id));
+}
+
+/// Since 0.8: what roles may do, and what a description says about responses.
+#[test]
+fn expected_statuses_and_documented_responses_survive_saving() {
+    let temp = released("0.8");
+    let root = temp.path().join("project/tea-shop");
+    let text = |file: &str| std::fs::read_to_string(root.join(file)).unwrap();
+    let files = [".access.toml", ".schema.json"];
+    let before = files.map(text);
+
+    let access = access_file::read_expected_access(&root).unwrap();
+    assert_eq!(access.requests[0].statuses[1].status, 201);
+    access_file::write_expected_access(&root, &access).unwrap();
+    let contract = schema_file::read_contract(&root).unwrap().unwrap();
+    let request = *contract.requests.keys().next().unwrap();
+    let found = contract.check(request, 200, br#"[{"name": 1}]"#).unwrap();
+    assert_eq!(found.len(), 2);
+    schema_file::write_contract(&root, &contract).unwrap();
+
+    assert_eq!(files.map(text), before);
 }
 
 #[test]

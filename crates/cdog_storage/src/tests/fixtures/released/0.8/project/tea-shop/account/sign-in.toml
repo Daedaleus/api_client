@@ -1,0 +1,12 @@
+format = "cdog/request"
+version = 1
+id = "c86d4b9c-38a8-5350-b225-a4ca9669c615"
+name = "Sign in"
+
+[request]
+method = "POST"
+url = "{{baseUrl}}/sign-in"
+
+[request.body]
+type = "json"
+content = '{"user": "ada"}'

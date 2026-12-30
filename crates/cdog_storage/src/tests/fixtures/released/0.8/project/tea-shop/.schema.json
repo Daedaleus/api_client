@@ -1,0 +1,40 @@
+{
+  "format": "cdog/schema",
+  "version": 1,
+  "requests": {
+    "d44552eb-d4ee-50ac-aba2-869d023feb17": {
+      "name": "List teas",
+      "responses": {
+        "200": {
+          "schema": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Tea"
+            }
+          },
+          "otherFormats": true
+        },
+        "4XX": {}
+      }
+    }
+  },
+  "definitions": {
+    "#/components/schemas/Tea": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    }
+  }
+}

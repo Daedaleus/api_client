@@ -43,10 +43,13 @@ early development, but usable.
   and client certificates
 - **Compare roles:** send the same requests as several users and see who may do
   what; record it and check it in CI
+- **Checks responses against the OpenAPI description:** missing fields, wrong types and
+  fields nobody documented, without a script
 - **Variables and environments:** `{{variable}}` in every field, all environments
   side by side in a table, a colour for each, e.g. red for production, and
   sub-environments, e.g. the roles *Customer* and *Admin* of `DEV`
-- **Encrypted secrets**, shared safely through git with your team and CI
+- **Encrypted secrets**, shared safely through git with your team and CI, for age and
+  SSH keys
   ([how it works](https://daedaleus.github.io/api_client/manual/secrets.html))
 - **Scripts and tests in TypeScript**, sandboxed, with type checking and
   completion in the editor, for JSON and XML responses
