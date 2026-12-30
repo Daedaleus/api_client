@@ -1,0 +1,28 @@
+format = "cdog/request"
+version = 1
+name = "ReserveStock"
+
+[request]
+method = "POST"
+url = "{{baseUrl}}/stock"
+
+[[request.headers]]
+name = "Content-Type"
+value = "text/xml; charset=utf-8"
+
+[[request.headers]]
+name = "SOAPAction"
+value = '"urn:tea-shop/ReserveStock"'
+
+[request.body]
+type = "text"
+content = '''
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+  <soap:Body>
+    <ReserveStock xmlns="urn:tea-shop">
+      <tea>Sencha</tea>
+      <grams>100</grams>
+    </ReserveStock>
+  </soap:Body>
+</soap:Envelope>
+'''

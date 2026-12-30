@@ -6,6 +6,11 @@
 
 ## Das Fenster
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../images/request-dark.de.webp">
+  <img src="../../images/request-light.de.webp" alt="Das Fenster mit den Collections links, einem POST-Request mit JSON-Body und darunter der Antwort mit Status 201">
+</picture>
+
 - **Kopfzeile:** Hier wählst du ein [Projekt](collections.md#projekte-collections-die-zusammengehören),
   um nur dessen Collections zu sehen, suchst Requests (**Strg+K**) und wechselst
   die [Umgebung](environments.md).
@@ -27,6 +32,11 @@
   der Skripte und Testergebnisse.
 
 ## Ein erster Request
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../images/start-dark.de.webp">
+  <img src="../../images/start-light.de.webp" alt="Die Startseite mit dem Feld für die URL, den zuletzt geöffneten Collections und den Formaten zum Importieren">
+</picture>
 
 Um eine API auszuprobieren, brauchst du keine Collection. Solange kein Request
 offen ist, fragt die Startseite, was du senden willst:

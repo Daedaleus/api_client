@@ -90,8 +90,8 @@ may be pasted, too; the messages are then listed one by one.
 Copy the bytes of the message, not the text shown for them, and begin with the
 first byte: every binary message starts with its length. Nothing is sent
 anywhere or saved. The calls of Blazor are internal to it and can change with
-its version; what the app does not know is shown as it is. Connecting to a
-hub and calling its methods is not possible yet.
+its version; what the app does not know is shown as it is. To connect to a
+hub yourself, see [SignalR hubs](#signalr-hubs).
 
 ## gRPC
 
@@ -129,7 +129,7 @@ authentication, cookies and exporting as cURL or code do not work for gRPC.
 |---|---|
 | None | No body. |
 | JSON | The text as typed (checked for valid JSON while typing), `Content-Type: application/json`. |
-| Text | The text as typed, `Content-Type: text/plain`. |
+| Text | The text as typed, `Content-Type: text/plain`. For XML and SOAP too; set their `Content-Type` under *Headers* (a [WSDL import](import-export.md#wsdl-soap) does). |
 | Form | URL-encoded fields (`application/x-www-form-urlencoded`). |
 | Multipart | Text fields and files (`multipart/form-data`). |
 | GraphQL | Query, variables (a JSON object) and operation name as the JSON that GraphQL servers expect, `application/json`. Set the method to `POST`; that is what most servers want. |

@@ -87,6 +87,11 @@ merge) are shown after the listed ones, sorted by name.
 
 ## Running a collection or folder
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/runs-dark.webp">
+  <img src="../images/runs-light.webp" alt="A finished run: six requests with status and time, and the tests of the last one">
+</picture>
+
 *Runs* in the navigation, or *Run …* in the menu of a collection or folder,
 sends all its requests one after another, in tree order, with the
 environment chosen at the top right. The results fill a table: a row per
@@ -105,6 +110,11 @@ sends that request again with the data of its iteration. The same runs work in C
 [command line runner](../cli.md).
 
 ## Flows: tests over several requests
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/flow-dark.webp">
+  <img src="../images/flow-light.webp" alt="A flow that signs in, orders tea and cancels the order, with the steps of its last run">
+</picture>
 
 *Flows* in the navigation, or *Flows …* in the menu of a collection, opens
 its flows next to the tree of requests. A flow is a small TypeScript file that sends several requests of the collection and checks the
@@ -142,7 +152,8 @@ page has these sections:
 - **Scripts** that run around every request inside: before sending from the
   outside in (collection, outer folders, inner folders, the request), after
   the response in reverse order ([Scripts](../scripting.md)).
-- **Settings**: the certificate check, inherited the same way.
+- **Settings**: certificate check, redirects, time limit and cookies, inherited
+  the same way ([what they do](requests.md#settings)).
 
 ## Unsaved collections
 

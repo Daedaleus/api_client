@@ -1,0 +1,27 @@
+format = "cdog/request"
+version = 1
+name = "GetStock"
+
+[request]
+method = "POST"
+url = "{{baseUrl}}/stock"
+
+[[request.headers]]
+name = "Content-Type"
+value = "text/xml; charset=utf-8"
+
+[[request.headers]]
+name = "SOAPAction"
+value = '"urn:tea-shop/GetStock"'
+
+[request.body]
+type = "text"
+content = '''
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+  <soap:Body>
+    <GetStock xmlns="urn:tea-shop">
+      <tea>Sencha</tea>
+    </GetStock>
+  </soap:Body>
+</soap:Envelope>
+'''

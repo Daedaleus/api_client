@@ -6,6 +6,11 @@
 
 ## The window
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/request-dark.webp">
+  <img src="../images/request-light.webp" alt="The window with the collections on the left, a POST request with a JSON body and below it the response with status 201">
+</picture>
+
 - **Header:** choose a [project](collections.md#projects-collections-that-belong-together)
   to see only its collections, find a request
   (**Ctrl+K**) and switch the [environment](environments.md).
@@ -25,6 +30,11 @@
   headers, script log and test results.
 
 ## A first request
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/start-dark.webp">
+  <img src="../images/start-light.webp" alt="The start page with a field for the URL, the collections opened last and the formats to import">
+</picture>
 
 You do not need a collection to try an API. While no request is open, the
 start page asks what you want to send:

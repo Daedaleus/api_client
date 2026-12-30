@@ -89,8 +89,8 @@ geht, die Nachrichten stehen dann einzeln in einer Liste.
 Kopiere die Bytes der Nachricht, nicht den dafür angezeigten Text, und zwar ab dem ersten
 Byte: Jede binäre Nachricht beginnt mit ihrer Länge. Nichts davon wird irgendwohin gesendet
 oder gespeichert. Die Aufrufe von Blazor sind intern und können sich mit der Version ändern;
-was die App nicht kennt, zeigt sie, wie es ist. Sich mit einem Hub verbinden und seine
-Methoden aufrufen geht noch nicht.
+was die App nicht kennt, zeigt sie, wie es ist. Wie du dich selbst mit
+einem Hub verbindest, steht unter [SignalR-Hubs](#signalr-hubs).
 
 ## gRPC
 
@@ -127,7 +127,7 @@ ins Zeitlimit. Digest, AWS, Cookies und der Export als cURL oder Code gehen mit 
 |---|---|
 | Keiner | Kein Body. |
 | JSON | Der Text, wie er dasteht (beim Tippen auf gültiges JSON geprüft), `Content-Type: application/json`. |
-| Text | Der Text, wie er dasteht, `Content-Type: text/plain`. |
+| Text | Der Text, wie er dasteht, `Content-Type: text/plain`. Auch für XML und SOAP; deren `Content-Type` setzt du unter *Headers* (ein [WSDL-Import](import-export.md#wsdl-soap) macht das selbst). |
 | Formular | URL-kodierte Felder (`application/x-www-form-urlencoded`). |
 | Multipart | Textfelder und Dateien (`multipart/form-data`). |
 | GraphQL | Query, Variablen (ein JSON-Objekt) und Operationsname als das JSON, das GraphQL-Server erwarten, `application/json`. Stell die Methode auf `POST`, das wollen die meisten Server. |

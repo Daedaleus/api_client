@@ -82,6 +82,11 @@ der Kommandozeile heißt es `--env DEV/Kunde`.
 
 ### Alle Umgebungen nebeneinander
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../images/environments-dark.de.webp">
+  <img src="../../images/environments-light.de.webp" alt="Die Variablen einer Collection als Zeilen; Spalten für die Collection, Production, Staging und deren Unter-Umgebung Customer">
+</picture>
+
 *Umgebung* in der Navigation zeigt jede Variable der Collection als Zeile, mit einer
 Spalte für die Collection und einer pro Umgebung.
 

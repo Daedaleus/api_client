@@ -286,11 +286,11 @@ language only determines how they are implemented idiomatically.
   - Environments and variables with `{{variable}}` interpolation; secrets
     encrypted with age.
   - Response viewer: status, timing, size, headers, pretty-printed body.
-  - Import from Postman, Insomnia, Bruno, OpenAPI, HAR and cURL; export to
+  - Import from Postman, Insomnia, Bruno, OpenAPI, WSDL, HAR and cURL; export to
     Postman, cURL, code and Playwright.
   - A CLI runner for CI, a collection runner and flows (TypeScript tests over
     several requests).
-  - WebSocket connections and gRPC calls (schema from `.proto` files or
+  - WebSocket connections, SignalR hubs and gRPC calls (schema from `.proto` files or
     server reflection).
 - **Architecture:** domain crate (collection, request, environment,
   variable resolution – no I/O), storage crate (file format, migration),

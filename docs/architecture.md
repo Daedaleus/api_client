@@ -119,7 +119,7 @@ switch also covers messages that are already shown.
 - IDs as newtypes over UUIDv7 (`CollectionId`, `ItemId`, `EnvironmentId`),
   stored in the files so they survive renames.
 - `Request`: `HttpMethod`, URL template, params, headers (with `enabled`),
-  `Body` (none, JSON, text, form, multipart, binary file reference), `Auth`
+  `Body` (none, JSON, text, form, multipart, GraphQL, binary file reference), `Auth`
   (inherit, none, Basic, Bearer, API key, Digest, AWS Signature v4, OAuth 2), scripts (pre-request,
   post-response, tests), settings.
 - `Variable` value is `Plain(String)` or `Secret(SecretRef)`; secret values
