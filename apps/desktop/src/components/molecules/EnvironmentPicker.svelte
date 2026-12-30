@@ -1,4 +1,5 @@
 <script lang="ts">
+  import EnvironmentDot from '../atoms/EnvironmentDot.svelte';
   import IconButton from '../atoms/IconButton.svelte';
   import { i18n } from '../../lib/i18n/i18n.svelte';
   import type { EnvironmentDraft } from '../../lib/types';
@@ -16,6 +17,8 @@
 
   let { environments, chosen, onchoose, onedit, onnew, onrecipients }: Props = $props();
 
+  let color = $derived(environments.find(({ id }) => id === chosen)?.color ?? null);
+
   /** Value of the "no environment" option (ids are never empty). */
   const NONE = '';
 
@@ -28,8 +31,10 @@
 <div class="environment-picker">
   <label class="environment-picker__field">
     <span class="environment-picker__label">{i18n.t('env.label')}</span>
+    <EnvironmentDot {color} />
     <select
       class="environment-picker__select"
+      style:--environment-color={color ? `var(--color-environment-${color})` : undefined}
       value={chosen ?? NONE}
       onchange={change}
       title={i18n.t('shortcut.hint', {
@@ -68,7 +73,7 @@
   .environment-picker__select {
     height: 28px;
     padding: 0 var(--space-s);
-    border: 1px solid var(--color-border);
+    border: 1px solid var(--environment-color, var(--color-border));
     border-radius: var(--radius);
     background: var(--color-surface);
     color: var(--color-text);

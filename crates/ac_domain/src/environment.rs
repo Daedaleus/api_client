@@ -18,8 +18,59 @@ pub struct Environment {
     pub id: ItemId,
     /// Display name, e.g. `Staging`.
     pub name: String,
+    /// What it is marked with, so production is not used by mistake.
+    pub color: Option<EnvironmentColor>,
     /// Variables in display order.
     pub variables: Vec<Variable>,
+}
+
+/// The colours an [`Environment`] can be marked with. Names instead of free
+/// values: the UI picks shades that are readable in every theme.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EnvironmentColor {
+    /// Red, e.g. for production.
+    Red,
+    /// Orange.
+    Orange,
+    /// Yellow, e.g. for integration.
+    Yellow,
+    /// Green, e.g. for development.
+    Green,
+    /// Blue.
+    Blue,
+    /// Purple.
+    Purple,
+}
+
+impl EnvironmentColor {
+    /// Every colour, in the order they are offered.
+    pub const ALL: [Self; 6] = [
+        Self::Red,
+        Self::Orange,
+        Self::Yellow,
+        Self::Green,
+        Self::Blue,
+        Self::Purple,
+    ];
+
+    /// The name used in files.
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Red => "red",
+            Self::Orange => "orange",
+            Self::Yellow => "yellow",
+            Self::Green => "green",
+            Self::Blue => "blue",
+            Self::Purple => "purple",
+        }
+    }
+
+    /// The colour called `name` in a file.
+    #[must_use]
+    pub fn from_name(name: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|color| color.as_str() == name)
+    }
 }
 
 /// One variable of an [`Environment`].
@@ -71,6 +122,7 @@ impl Environment {
         Self {
             id: ItemId::new(),
             name: name.into(),
+            color: None,
             variables: Vec::new(),
         }
     }

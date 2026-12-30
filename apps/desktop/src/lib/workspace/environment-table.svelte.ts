@@ -7,6 +7,7 @@ import type { Api } from '../api';
 import { toUserText } from '../errors';
 import type {
   CollectionView,
+  EnvironmentColor,
   EnvironmentDraft,
   RecipientsView,
   UserText,
@@ -25,6 +26,7 @@ export const COLLECTION_COLUMN = 'collection';
 export interface Column {
   id: string;
   name: string;
+  color: EnvironmentColor | null;
   readOnly: boolean;
 }
 
@@ -121,7 +123,8 @@ export class EnvironmentTable {
   get columns(): Column[] {
     const { collection } = this;
     if (!collection) return [];
-    return [{ id: COLLECTION_COLUMN, name: '', readOnly: false }, ...collection.environments];
+    const own: Column = { id: COLLECTION_COLUMN, name: '', color: null, readOnly: false };
+    return [own, ...collection.environments];
   }
 
   /** The variables' names: defined ones, new ones, and those only requests mention. */

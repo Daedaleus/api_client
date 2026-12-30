@@ -42,6 +42,7 @@ export type {
   BodyView,
   CompletionView,
   DiagnosticView,
+  EnvironmentColorView as EnvironmentColor,
   CertificateCheckView,
   ExportFormatView as ExportFormat,
   FormFieldDraft,
