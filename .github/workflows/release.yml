@@ -77,8 +77,13 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
+      # Built from scratch: no other run could read a cache saved for a tag.
       - uses: actions-rust-lang/setup-rust-toolchain@v2
+        with:
+          cache: false
       - uses: jdx/mise-action@v5
+        with:
+          cache_save: false
       - name: Linux packages for Tauri (WebKitGTK) and AppImage
         if: runner.os == 'Linux'
         run: |
