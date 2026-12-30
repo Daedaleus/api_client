@@ -3,17 +3,18 @@
 use serde_json::Value;
 
 use super::METHODS;
+use super::schema::Document;
 use crate::import::SkippedKind;
 
-/// Parts in other files, and calls the server makes itself.
-pub(super) fn of(root: &Value) -> Vec<SkippedKind> {
+/// Parts in other files (that were not read), and calls the server makes itself.
+pub(super) fn of(document: &Document<'_>, root: &Value) -> Vec<SkippedKind> {
     let mut files = Vec::new();
     other_files(root, &mut files);
     let mut left_out: Vec<SkippedKind> = files
         .into_iter()
         .map(|file| SkippedKind::OtherFile(file.to_owned()))
         .collect();
-    let count = server_calls(root);
+    let count = server_calls(document, root);
     if count > 0 {
         left_out.push(SkippedKind::ServerCalls(count));
     }
@@ -44,7 +45,7 @@ fn other_files<'v>(value: &'v Value, files: &mut Vec<&'v str>) {
 }
 
 /// How many webhooks and callbacks there are.
-fn server_calls(root: &Value) -> usize {
+fn server_calls(document: &Document<'_>, root: &Value) -> usize {
     let entries = |value: Option<&Value>| {
         value
             .and_then(Value::as_object)
@@ -55,6 +56,7 @@ fn server_calls(root: &Value) -> usize {
         .and_then(Value::as_object)
         .into_iter()
         .flat_map(|paths| paths.values())
+        .map(|path| document.resolve(path))
         .flat_map(|path| METHODS.iter().filter_map(|method| path.get(method)))
         .map(|operation| entries(operation.get("callbacks")))
         .sum();

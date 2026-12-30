@@ -157,3 +157,62 @@ fn a_scheme_without_counterpart_is_reported_even_if_only_declared() {
         SkippedKind::Auth("mutualTLS".into())
     );
 }
+
+/// The request of `GET /a?page=…` with this `security`, and what was reported.
+fn needing(security: &Value) -> (cdog_domain::collection::Request, Vec<SkippedKind>) {
+    let root = json!({
+        "openapi": "3.0.1", "info": {"title": "Shop"},
+        "security": security,
+        "paths": {"/a": {"get": {"parameters": [
+            {"name": "page", "in": "query", "required": true},
+            {"name": "x-app", "in": "header"},
+            {"name": "sig", "in": "query"}
+        ]}}},
+        "components": {"securitySchemes": {
+            "app id": {"type": "apiKey", "in": "header", "name": "X-App"},
+            "signature": {"type": "apiKey", "in": "query", "name": "sig"},
+            "session": {"type": "apiKey", "in": "cookie", "name": "sid"},
+            "login": {"type": "http", "scheme": "bearer"},
+            "certificate": {"type": "mutualTLS"}
+        }}
+    });
+    let imported = import_collection(&root.to_string()).unwrap();
+    let Item::Request(mut request) = imported.collection.items[0].clone() else {
+        panic!("expected a request");
+    };
+    request.auth = imported.collection.auth;
+    let notes = imported.skipped.into_iter().map(|note| note.what);
+    (request, notes.collect())
+}
+
+#[test]
+fn api_keys_needed_with_a_login_are_added_to_the_request() {
+    let (request, notes) = needing(&json!([{"app id": [], "login": [], "signature": []}]));
+    assert!(matches!(request.auth, Auth::Bearer { .. }));
+    assert_eq!(request.headers.len(), 1, "not listed twice");
+    assert_eq!(request.headers[0].name, "X-App");
+    assert_eq!(request.headers[0].value, "{{app_id}}");
+    assert!(request.headers[0].enabled);
+    assert!(request.url.ends_with("/a?page={{page}}&sig={{signature}}"));
+    assert_eq!(request.disabled_query, []);
+    assert_eq!(notes, []);
+}
+
+#[test]
+fn further_logins_without_a_place_are_pointed_out() {
+    let (request, notes) = needing(&json!([{"login": [], "certificate": [], "session": []}]));
+    assert!(matches!(request.auth, Auth::Bearer { .. }));
+    let further = |name: &str| SkippedKind::FurtherLogin(name.into());
+    assert_eq!(notes.len(), 2);
+    assert!(notes.contains(&further("certificate")) && notes.contains(&further("session")));
+}
+
+#[test]
+fn alternatives_are_not_needed_at_the_same_time() {
+    let security = json!([{"certificate": []}, {"app id": []}, {"login": []}]);
+    let (request, notes) = needing(&security);
+    assert!(matches!(request.auth, Auth::ApiKey { value, .. } if value == "{{app_id}}"));
+    assert_eq!(request.headers.len(), 1);
+    assert!(!request.headers[0].enabled, "only the listed parameter");
+    assert_eq!(notes, []);
+}

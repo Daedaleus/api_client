@@ -34,6 +34,8 @@ pub(super) struct Shared<'a> {
     pub base_url: &'a str,
     /// Where the description was downloaded from.
     pub origin: Option<&'a Url>,
+    /// The `security` of operations without their own.
+    pub needed: Option<&'a Value>,
 }
 
 /// The operation as a request.
@@ -62,6 +64,11 @@ pub(super) fn operation(
     request.url = format!("{server}{}", path_with_variables(operation.path));
     let parameters = parameters::of(document, operation.path_item, op);
     parameters::add(document, &parameters, &mut request);
+
+    let needed = op.get("security").or(shared.needed);
+    for key in shared.security.further(needed, &request.name, skipped) {
+        parameters::add_key(key, &mut request);
+    }
 
     let body = op.get("requestBody").map(|body| document.resolve(body));
     if let Some(body) = body {

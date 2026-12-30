@@ -33,8 +33,12 @@
     "en": "“{item}”: assertion “{assertion}” (not taken over)"
   },
   "import.other_file": {
-    "de": "„{item}“: Teile stehen in einer anderen Datei ({file}) und fehlen",
-    "en": "“{item}”: parts are in another file ({file}) and are missing"
+    "de": "„{item}“: Teile fehlen, weil {file} nicht gelesen werden konnte oder woanders liegt",
+    "en": "“{item}”: parts are missing because {file} could not be read or is somewhere else"
+  },
+  "import.further_login": {
+    "de": "„{item}“: braucht zusätzlich die Anmeldung „{name}“, ein Request hat aber nur eine Auth",
+    "en": "“{item}”: also needs the login “{name}”, but a request has only one auth"
   },
   "import.server_calls": {
     "de": "„{item}“: {count} Webhooks/Callbacks (die sendet der Server selbst)",

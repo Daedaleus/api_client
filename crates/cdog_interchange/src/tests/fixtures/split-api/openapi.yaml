@@ -1,0 +1,9 @@
+openapi: 3.0.3
+info: { title: Split API }
+servers: [{ url: https://split.example.com }]
+paths:
+  /orders: { $ref: paths/orders.yaml }
+components:
+  securitySchemes:
+    login: { type: http, scheme: bearer }
+    subscription: { type: apiKey, in: header, name: X-Subscription }

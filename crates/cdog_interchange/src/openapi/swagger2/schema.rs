@@ -40,6 +40,21 @@ pub(super) fn converted(schema: &Value) -> Value {
     Value::Object(result)
 }
 
+/// The schemas in other files, wherever they are in there.
+pub(super) fn converted_file(value: &Value) -> Value {
+    match value {
+        Value::Object(object) => {
+            let inner = object
+                .iter()
+                .map(|(key, value)| (key.clone(), converted_file(value)))
+                .collect();
+            converted(&Value::Object(inner))
+        }
+        Value::Array(values) => values.iter().map(converted_file).collect(),
+        _ => value.clone(),
+    }
+}
+
 /// A security definition as a security scheme.
 pub(super) fn security_scheme(scheme: &Value) -> Value {
     let text = |key: &str| scheme.get(key).and_then(Value::as_str);

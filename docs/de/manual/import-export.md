@@ -67,10 +67,17 @@ Umgebung mit eigener `baseUrl`, und du wechselst oben rechts zwischen ihnen.
 - **Auth** kommt aus den Security-Schemes, mit Platzhaltern wie `{{token}}` oder
   `{{clientId}}` (trag die Werte in einer Umgebung ein). Auth, die sich die meisten
   Operationen oder alle Requests eines Ordners teilen, steht an der Collection oder am
-  Ordner, und die Requests erben sie.
+  Ordner, und die Requests erben sie. Braucht ein Request zusätzlich einen API-Key, kommt
+  dieser als Header oder Query-Parameter dazu. Bei mehreren API-Keys heißt jede Variable
+  wie ihr Security-Schema.
+- **Mehrere Dateien:** Teile in anderen JSON- oder YAML-Dateien (`$ref: ./pets.yaml`)
+  liest die App mit. Bei einer Datei auf deinem Rechner sind das Dateien mit relativem
+  Pfad, bei einer URL Dateien auf demselben Server, mit derselben Anmeldung. Sonst wird
+  nichts geöffnet oder aufgerufen.
 
-Nicht übernommen, aber nach dem Import genannt: Teile in anderen Dateien (die App liest nur
-die Beschreibung selbst) sowie Webhooks und Callbacks, die der Server sendet.
+Nicht übernommen, aber nach dem Import genannt: Dateien, die fehlen oder woanders liegen,
+eine zweite Anmeldung, die kein API-Key ist (z. B. ein Client-Zertifikat), sowie Webhooks
+und Callbacks, die der Server sendet.
 
 Bei OAuth 2 kommen Adressen und Scopes aus der Beschreibung. In zwei Fällen musst du
 nachsehen, die App sagt es dir nach dem Import: Der veraltete *Implicit*-Ablauf hat keine

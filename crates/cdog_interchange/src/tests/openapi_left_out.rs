@@ -1,7 +1,11 @@
 use serde_json::json;
 
-use super::of;
+use super::super::schema::Document;
 use crate::import::SkippedKind;
+
+fn of(root: &serde_json::Value) -> Vec<SkippedKind> {
+    super::of(&Document::new(root), root)
+}
 
 #[test]
 fn other_files_and_calls_of_the_server_are_pointed_out() {

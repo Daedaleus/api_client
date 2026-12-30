@@ -99,6 +99,46 @@ async fn a_login_in_the_address_does_not_end_up_in_the_collection() {
     assert_eq!(sent[1].url.as_str(), URL, "an entered login replaces it");
 }
 
+#[tokio::test]
+async fn other_files_are_fetched_from_the_same_server_with_the_same_login() {
+    let root = r#"{"openapi": "3.0.4", "info": {"title": "Shop"}, "paths": {
+        "/pet": {"$ref": "pet.json"}, "/a": {"$ref": "gone.json"},
+        "/b": {"$ref": "https://other.example/b.json"}}}"#;
+    let pet = r#"{"get": {"summary": "A pet"}}"#;
+    let http = || {
+        FakeHttpSender::new()
+            .reply(Ok(response(200, "application/json", root)))
+            .reply(Ok(response(200, "application/json", pet)))
+            .reply(Ok(response(404, "text/plain", "gone")))
+    };
+    let fixture = Fixture::with_http(http());
+    let ack = fixture.app.import_from_url(URL, Some(&alice())).await;
+    let CommandAck::CollectionImported {
+        collection,
+        skipped,
+    } = ack.unwrap()
+    else {
+        panic!("expected an import");
+    };
+    assert_eq!(collection.items.len(), 1);
+    let files: Vec<_> = skipped.iter().map(|text| &text.args["file"]).collect();
+    assert_eq!(files, ["gone.json", "https://other.example/b.json"]);
+    let sent = fixture.http.sent();
+    assert_eq!(sent.len(), 3, "nothing goes to the other server");
+    assert_eq!(sent[1].url.as_str(), "https://shop.example/pet.json");
+    assert!(sent.iter().all(|request| authorization(request).is_some()));
+
+    // A login in the address is used for them too.
+    let fixture = Fixture::with_http(http());
+    let url = "https://bob:s%40fe@shop.example/openapi.json";
+    fixture.app.import_from_url(url, None).await.unwrap();
+    let sent = fixture.http.sent();
+    assert_eq!(
+        sent[1].url.as_str(),
+        "https://bob:s%40fe@shop.example/pet.json"
+    );
+}
+
 #[test]
 fn the_password_is_not_shown_in_debug_output() {
     assert!(!format!("{:?}", alice()).contains("wonder"));

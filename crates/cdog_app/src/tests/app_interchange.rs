@@ -783,3 +783,38 @@ async fn a_grpc_request_has_no_curl_command() {
     let error = curl(&fixture, OutgoingRequest::get("grpc://localhost/a.B/C")).unwrap_err();
     assert_eq!(error.user_text().args["scheme"], "grpc");
 }
+
+#[tokio::test]
+async fn a_description_is_read_with_the_files_next_to_it() {
+    use crate::command::{Command, CommandAck};
+
+    let fixture = Fixture::new();
+    let folder = std::env::temp_dir().join("my api");
+    let root = "openapi: 3.0.3\ninfo: {title: Shop}\npaths:\n  /a: {$ref: 'paths/a.yaml'}\n  /b: {$ref: gone.yaml}";
+    fixture.store.add_file(folder.join("openapi.yaml"), root);
+    let part = "get: {summary: First, security: [{one: [], two: []}]}";
+    let path = folder.join("paths").join("a.yaml");
+    fixture.store.add_file(path, part);
+    let file = folder.join("openapi.yaml").display().to_string();
+    let ack = fixture
+        .app
+        .execute(Command::ImportCollection { file, path: None });
+    let CommandAck::CollectionImported {
+        collection,
+        skipped,
+    } = ack.unwrap()
+    else {
+        panic!("expected an import");
+    };
+    assert_eq!(collection.items.len(), 1);
+    assert_eq!(skipped.len(), 1);
+    assert_eq!(skipped[0].key, keys::IMPORT_OTHER_FILE);
+    assert_eq!(skipped[0].args["file"], "gone.yaml");
+
+    let further = skipped_text(&Skipped {
+        item: "Pay".into(),
+        what: SkippedKind::FurtherLogin("certificate".into()),
+    });
+    assert_eq!(further.key, keys::IMPORT_FURTHER_LOGIN);
+    assert_eq!(further.args["name"], "certificate");
+}

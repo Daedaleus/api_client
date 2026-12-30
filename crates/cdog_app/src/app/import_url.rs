@@ -3,7 +3,7 @@
 
 use cdog_domain::exchange::{Header, ResolvedRequest, Response};
 use cdog_domain::protocol::{HttpMethod, StatusClass, auth_scheme, header};
-use cdog_interchange::{Imported, import_collection_from};
+use cdog_interchange::{ImportFiles, Imported};
 use url::Url;
 
 use super::App;
@@ -78,6 +78,22 @@ impl<
     ) -> Result<(Imported, Url), AppError> {
         let url = resolve_url(url)?;
         let public_url = without_login(&url);
+        let text = self.fetch(&url, login).await?;
+        let mut files = ImportFiles::new(&text, public_url.clone())?;
+        // Other parts of the description, on the same server only. A missing
+        // one does not stop the import but is pointed out.
+        while let Some(location) = files.next_wanted() {
+            let address = with_login_of(&url, &location);
+            if let Ok(text) = self.fetch(&address, login).await {
+                files.add(location, &text);
+            }
+        }
+        Ok((files.import()?, remembered(public_url)))
+    }
+
+    /// The text at `url`, with `login` as HTTP Basic.
+    async fn fetch(&self, url: &Url, login: Option<&LoginView>) -> Result<String, AppError> {
+        let public_url = without_login(url);
         let mut headers = vec![Header::new(header::ACCEPT, IMPORT_ACCEPT)];
         if let Some(login) = login {
             let credentials = basic_credentials(&login.username, &login.password);
@@ -91,7 +107,7 @@ impl<
             url: if login.is_some() {
                 public_url.clone()
             } else {
-                url
+                url.clone()
             },
             headers,
             body: None,
@@ -115,9 +131,7 @@ impl<
                 response.status.as_u16()
             )));
         }
-        let text = String::from_utf8_lossy(&response.body);
-        let imported = import_collection_from(&text, Some(&public_url))?;
-        Ok((imported, remembered(public_url)))
+        Ok(String::from_utf8_lossy(&response.body).into_owned())
     }
 }
 
@@ -128,6 +142,15 @@ fn without_login(url: &Url) -> Url {
     let _ = url.set_username("");
     let _ = url.set_password(None);
     url
+}
+
+/// `location` with the user name and password that are part of `url`.
+fn with_login_of(url: &Url, location: &Url) -> Url {
+    let mut location = location.clone();
+    // Fails only for addresses without a host.
+    let _ = location.set_username(url.username());
+    let _ = location.set_password(url.password());
+    location
 }
 
 /// The address as it is stored in the collection, which may be shared:

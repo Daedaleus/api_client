@@ -144,6 +144,8 @@ pub mod keys {
     pub const IMPORT_RELATIVE_SERVER: &str = "import.relative_server";
     /// Import: parts of a description are in another file.
     pub const IMPORT_OTHER_FILE: &str = "import.other_file";
+    /// Import: a request needs a second login at the same time.
+    pub const IMPORT_FURTHER_LOGIN: &str = "import.further_login";
     /// Import: webhooks and callbacks, which the server sends.
     pub const IMPORT_SERVER_CALLS: &str = "import.server_calls";
     /// An `OpenAPI` token URL that was guessed. Placeholders: `item`, `url`.
@@ -253,7 +255,7 @@ pub mod keys {
 
     /// All keys with the names of their placeholders, checked against the
     /// translation file by a test.
-    pub const ALL: [(&str, &[&str]); 97] = [
+    pub const ALL: [(&str, &[&str]); 98] = [
         (URL_EMPTY, &[]),
         (SOCKET_DIGEST, &[]),
         (SOCKET_MESSAGE_KIND, &[]),
@@ -290,6 +292,7 @@ pub mod keys {
         (IMPORT_SKIPPED_BODY, &["item", "mode"]),
         (IMPORT_RELATIVE_SERVER, &["item", "url"]),
         (IMPORT_OTHER_FILE, &["item", "file"]),
+        (IMPORT_FURTHER_LOGIN, &["item", "name"]),
         (IMPORT_SERVER_CALLS, &["item", "count"]),
         (IMPORT_TOKEN_URL, &["item", "url"]),
         (IMPORT_NO_TOKEN_URL, &["item"]),
