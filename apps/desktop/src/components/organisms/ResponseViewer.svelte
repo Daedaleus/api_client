@@ -6,6 +6,7 @@
   import Button from '../atoms/Button.svelte';
   import ResponseBody from '../molecules/ResponseBody.svelte';
   import ResponseComparison from '../molecules/ResponseComparison.svelte';
+  import SchemaFindings from '../molecules/SchemaFindings.svelte';
   import TestResults from '../molecules/TestResults.svelte';
 
   interface Props {
@@ -26,16 +27,23 @@
   let { outcome, sending, onsavebody, onsaveexample, comparables, oncompare, onscript }: Props =
     $props();
 
-  type Tab = 'body' | 'headers' | 'tests' | 'logs' | 'compare';
+  type Tab = 'body' | 'headers' | 'tests' | 'schema' | 'logs' | 'compare';
   let tab = $state<Tab>('body');
   let logs = $derived(outcome?.logs ?? []);
   let tests = $derived(outcome?.tests ?? []);
   let passedTests = $derived(tests.filter((test) => test.passed).length);
+  /** The comparison with the description; only for imported requests. */
+  let schema = $derived(outcome?.kind === 'completed' ? outcome.schema : null);
+  let schemaCount = $derived(schema ? schema.findings.length + schema.more : 0);
+  let schemaFails = $derived(
+    !!schema && (schema.error !== null || schema.findings.some((finding) => !finding.hint)),
+  );
   /** The test and log tabs only when scripts ran tests or logged. */
   let tabs = $derived<Tab[]>([
     'body',
     'headers',
     ...(tests.length > 0 ? (['tests'] as const) : []),
+    ...(schema ? (['schema'] as const) : []),
     ...(logs.length > 0 ? (['logs'] as const) : []),
     ...(comparables ? (['compare'] as const) : []),
   ]);
@@ -95,6 +103,16 @@
           {i18n.t(`response.${name}`)}
           {#if name === 'headers'}<span class="response__count">{outcome.headers.length}</span>{/if}
           {#if name === 'logs'}<span class="response__count">{logs.length}</span>{/if}
+          {#if name === 'schema'}
+            <span
+              class="response__count"
+              class:response__count--failed={schemaFails}
+              class:response__count--passed={schemaCount === 0 && !schemaFails}
+              class:response__count--hint={schemaCount > 0 && !schemaFails}
+            >
+              {schema?.error ? '!' : schemaCount === 0 ? '✓' : schemaCount}
+            </span>
+          {/if}
           {#if name === 'tests'}
             <span
               class="response__count"
@@ -115,6 +133,8 @@
         <ResponseComparison response={outcome} others={comparables ?? []} />
       {:else if shown === 'tests'}
         <TestResults {tests} />
+      {:else if shown === 'schema' && schema}
+        <SchemaFindings check={schema} />
       {:else if shown === 'body'}
         <ResponseBody
           body={outcome.body}
@@ -260,6 +280,10 @@
 
   .response__count--passed {
     color: var(--color-success);
+  }
+
+  .response__count--hint {
+    color: var(--color-warning);
   }
 
   .response__count--failed {

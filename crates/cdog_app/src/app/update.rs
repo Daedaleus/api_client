@@ -8,7 +8,8 @@ use std::sync::{MutexGuard, PoisonError};
 
 use cdog_domain::collection::{Collection, Folder, ItemId, RequestDefaults};
 use cdog_domain::source::ImportSource;
-use cdog_interchange::update::{AddedRequest, Taken, folder_named, update};
+use cdog_interchange::contract::Contract;
+use cdog_interchange::update::{AddedRequest, Taken, folder_named, source_of, update};
 use url::Url;
 
 use super::App;
@@ -29,6 +30,8 @@ pub(super) struct PendingUpdate {
 /// The newer version and where it is from.
 struct PendingImport {
     collection: Collection,
+    /// What it says about responses.
+    contract: Contract,
     /// Where it was downloaded from; `None` for a file.
     url: Option<Url>,
     /// The login entered for it, to be remembered or not.
@@ -67,6 +70,7 @@ impl<
         let (imported, source_url) = self.download(url, used).await?;
         let imported = PendingImport {
             collection: imported.collection,
+            contract: imported.contract,
             url: Some(source_url),
             login: login.cloned(),
         };
@@ -82,6 +86,7 @@ impl<
         let imported = self.read_import(Path::new(file))?;
         let imported = PendingImport {
             collection: imported.collection,
+            contract: imported.contract,
             url: None,
             login: None,
         };
@@ -174,6 +179,11 @@ impl<
             requests: update.source,
         };
         store.write_import_source(&opened.root, &source)?;
+        if !checked.imported.contract.is_empty() {
+            let imported = source_of(&checked.imported.collection);
+            let contract = checked.imported.contract.moved(&imported, &source.requests);
+            store.write_contract(&opened.root, &contract)?;
+        }
         *pending = None;
         drop(pending);
         let opened = store.open(&opened.root)?;

@@ -60,6 +60,7 @@ pub(crate) fn from_value(root: &Value) -> Option<Imported> {
         docs: description(info.get("description")),
     };
     Some(Imported {
+        contract: crate::contract::Contract::default(),
         collection,
         environments: Vec::new(),
         skipped,

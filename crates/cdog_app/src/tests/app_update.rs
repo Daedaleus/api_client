@@ -272,3 +272,80 @@ fn fields_have_the_same_names_on_both_sides() {
         );
     }
 }
+
+const TYPED: &str = r##""/pets": {"get": {"summary": "List", "responses": {"200": {
+    "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Pet"}}}}}}}},
+    "components": {"schemas": {"Pet": {"required": ["id"],
+    "properties": {"id": {"type": "integer"}}}}"##;
+
+/// The findings for the only request of a collection.
+async fn findings(fixture: &Fixture, id: &str) -> Option<crate::view::SchemaCheckView> {
+    let plan = crate::RunPlan::default();
+    let mut found = None;
+    let run = fixture.app.prepare_run(id, &plan).unwrap();
+    fixture
+        .app
+        .run_prepared(
+            &run,
+            &plan,
+            |_, _, execution| {
+                let crate::view::RunOutcomeView::Completed(view) = execution.into_view() else {
+                    panic!("expected a response");
+                };
+                found = view.schema;
+            },
+            &std::sync::atomic::AtomicBool::new(false),
+        )
+        .await;
+    found
+}
+
+#[tokio::test]
+async fn responses_are_compared_with_the_imported_description() {
+    let json = |body: &str| Ok(response(200, "application/json", body));
+    let http = FakeHttpSender::new()
+        .reply(json(&description(LIST)))
+        .reply(json(r#"{"id": "x"}"#))
+        .reply(json(&description(TYPED)))
+        .reply(json(r#"{"id": "x", "owner": "Eve"}"#))
+        .reply(json(r#"{"id": "x", "owner": "Eve"}"#))
+        .reply(json(r#"{"id": 1, "owner": "Eve"}"#));
+    let fixture = Fixture::with_http(http);
+    let id = imported(fixture.app.import_from_url(URL, None).await.unwrap()).id;
+    // Nothing is documented about this request yet.
+    assert_eq!(findings(&fixture, &id).await, None);
+
+    // The update brings it, for the request that was already there.
+    let check = fixture.app.check_update_from_url(&id, URL, None).await;
+    checked(check.unwrap());
+    apply(&fixture, &id, Vec::new());
+    let view = findings(&fixture, &id).await.unwrap();
+    assert_eq!((view.more, &view.error), (0, &None));
+    let found: Vec<_> = view
+        .findings
+        .iter()
+        .map(|finding| (finding.place.as_str(), finding.text.key, finding.hint))
+        .collect();
+    assert_eq!(
+        found,
+        [
+            ("$.id", keys::SCHEMA_TYPE, false),
+            ("$.owner", keys::SCHEMA_UNDOCUMENTED, true),
+        ]
+    );
+
+    // In a run it is a test, if wanted; hints do not fail it.
+    let plan = crate::RunPlan {
+        check_schema: true,
+        ..crate::RunPlan::default()
+    };
+    let report = fixture.app.run(&id, &plan).await.unwrap();
+    let test = &report.results[0].tests[0];
+    assert_eq!(
+        test.message.as_deref(),
+        Some("$.id: expected integer, got string")
+    );
+    assert!(!report.results[0].passed(true));
+    let report = fixture.app.run(&id, &plan).await.unwrap();
+    assert!(report.results[0].tests[0].passed);
+}

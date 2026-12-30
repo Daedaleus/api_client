@@ -25,14 +25,18 @@ impl<'a> Document<'a> {
             let Some(target) = value
                 .get("$ref")
                 .and_then(Value::as_str)
-                .and_then(|reference| reference.strip_prefix('#'))
-                .and_then(|pointer| self.root.pointer(&unescape(pointer)))
+                .and_then(|reference| self.target(reference))
             else {
                 return value;
             };
             value = target;
         }
         value
+    }
+
+    /// What a `$ref` like `#/components/...` points to.
+    pub(super) fn target(&self, reference: &str) -> Option<&'a Value> {
+        self.root.pointer(&unescape(reference.strip_prefix('#')?))
     }
 
     /// The security scheme `name` of `components.securitySchemes`.
@@ -215,7 +219,7 @@ pub(super) fn is_read_only(property: &Value) -> bool {
     has_flag(property, "readOnly")
 }
 
-fn has_flag(property: &Value, flag: &str) -> bool {
+pub(super) fn has_flag(property: &Value, flag: &str) -> bool {
     property.get(flag).and_then(Value::as_bool) == Some(true)
 }
 

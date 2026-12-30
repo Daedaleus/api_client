@@ -31,4 +31,8 @@ pub struct CollectionRunSettings {
     /// A status of 400 or more does not count as failed.
     #[serde(default)]
     pub allow_error_status: bool,
+    /// Responses must keep to the description the collection was imported
+    /// from.
+    #[serde(default)]
+    pub check_schema: bool,
 }

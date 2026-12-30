@@ -32,6 +32,7 @@ pub use assist::{
     AssistError, CompletionKind, NoAssist, ScriptAssist, ScriptCheck, ScriptCompletion,
     ScriptDiagnostic, ScriptKind, Severity,
 };
+pub use cdog_interchange::contract::Contract;
 pub use cookies::{CookieStore, CookieStoreError, NoCookieStore};
 pub use flow::{
     FlowEntry, FlowEvent, FlowHost, FlowJob, FlowOverrides, FlowReply, FlowRow, FlowSend, FlowTest,

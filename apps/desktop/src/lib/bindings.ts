@@ -531,6 +531,11 @@ export type CollectionRunSettings_Deserialize = {
 	stopOnFailure?: boolean,
 	/**  A status of 400 or more does not count as failed. */
 	allowErrorStatus?: boolean,
+	/**
+	 *  Responses must keep to the description the collection was imported
+	 *  from.
+	 */
+	checkSchema?: boolean,
 };
 
 /**  The settings of a run from the runner dialog. */
@@ -551,6 +556,11 @@ export type CollectionRunSettings_Serialize = {
 	stopOnFailure: boolean,
 	/**  A status of 400 or more does not count as failed. */
 	allowErrorStatus: boolean,
+	/**
+	 *  Responses must keep to the description the collection was imported
+	 *  from.
+	 */
+	checkSchema: boolean,
 };
 
 /**  An open collection. */
@@ -2750,6 +2760,11 @@ export type ResponseView_Deserialize = {
 	scriptError?: UserText | null,
 	/**  Tests of both scripts, in order. */
 	tests: TestResultView_Deserialize[],
+	/**
+	 *  The comparison with the imported description, if that says something
+	 *  about this request.
+	 */
+	schema?: SchemaCheckView_Deserialize | null,
 };
 
 /**  A response prepared for display. */
@@ -2774,6 +2789,11 @@ export type ResponseView_Serialize = {
 	scriptError: UserText | null,
 	/**  Tests of both scripts, in order. */
 	tests: TestResultView_Serialize[],
+	/**
+	 *  The comparison with the imported description, if that says something
+	 *  about this request.
+	 */
+	schema: SchemaCheckView_Serialize | null,
 };
 
 /**  Identifies one sending of a request, so the UI can match the result. */
@@ -2862,6 +2882,41 @@ export type RunStop =
 "failure" | 
 /**  The user cancelled it. */
 "cancelled";
+
+/**  The result of the comparison. */
+export type SchemaCheckView = SchemaCheckView_Serialize | SchemaCheckView_Deserialize;
+
+/**  The result of the comparison. */
+export type SchemaCheckView_Deserialize = {
+	/**  What differs, the first ones. */
+	findings: SchemaFindingView[],
+	/**  How many more there are. */
+	more: number,
+	/**  Why nothing could be compared. */
+	error?: UserText | null,
+};
+
+/**  The result of the comparison. */
+export type SchemaCheckView_Serialize = {
+	/**  What differs, the first ones. */
+	findings: SchemaFindingView[],
+	/**  How many more there are. */
+	more: number,
+	/**  Why nothing could be compared. */
+	error: UserText | null,
+};
+
+/**  One difference. */
+export type SchemaFindingView = {
+	/**  Where, e.g. `$.items[0].price`. */
+	place: string,
+	/**  What. */
+	text: UserText,
+	/**  In how many entries of lists. */
+	count: number,
+	/**  Only worth a look: the response is still valid. */
+	hint: boolean,
+};
 
 /**  What the script in the editor is for. */
 export type ScriptKindView = 

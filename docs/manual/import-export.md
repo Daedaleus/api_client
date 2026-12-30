@@ -67,6 +67,8 @@ them at the top right.
   type, allowed values, limits and description, and mark what is deprecated.
 - **Examples** hold the responses the description shows; where it only
   describes the types, an example is built from them.
+- **Responses** you receive are checked against the description: see
+  [Checking responses](#checking-responses).
 - **Auth** is taken from the security schemes, with placeholders like
   `{{token}}` or `{{clientId}}` (put the values into an environment). Auth that
   most operations or all requests of a folder share is set on the collection
@@ -87,6 +89,30 @@ a look, and the app tells you after the import: the outdated *implicit* flow has
 no token URL (the app uses signing in in the browser instead and suggests the
 usual address), and *OpenID Connect* only names the address where the others
 are listed.
+
+### Checking responses
+
+Every response of an imported request is compared with the description, without
+a script. The tab **Schema** next to the response shows the result:
+
+- **Problems:** a status that is not documented, a missing required field,
+  another type, a value that is not allowed, a field the description rules out,
+  or no JSON where JSON is documented.
+- **Hints:** `null` in an optional field that is not documented to be `null`, and
+  fields nobody documented. The response is still valid, but data
+  that should not leave the server often shows up this way. A field described as
+  *write only*, like a password, counts too.
+
+Lengths, patterns and formats (`date`, `email` …) are not checked, nor are
+headers and responses that are not JSON.
+
+In a run, turn on **Check responses against the OpenAPI description**: every
+request gets the test *OpenAPI schema*, which fails on problems, not on hints.
+On the command line this is `clidog run … --check-schema`. Flows do not check it.
+
+The app keeps what the description says in `.schema.json` in the collection;
+commit it. A collection imported with version 0.7 or older gets it with the next
+*Update from source*, as do new versions of the description.
 
 ## WSDL (SOAP)
 

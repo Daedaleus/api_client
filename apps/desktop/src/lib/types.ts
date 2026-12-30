@@ -70,6 +70,8 @@ export type {
   KeyInput,
   UserKey,
   StatusClassView as StatusClass,
+  SchemaCheckView,
+  SchemaFindingView,
   TestResultView,
   TransportDraft,
   UserText,

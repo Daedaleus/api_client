@@ -6,6 +6,7 @@ use cdog_domain::environment::Environment;
 use serde_json::Value;
 use url::Url;
 
+use crate::contract::Contract;
 use crate::insomnia::v5::Format5;
 use crate::{har, insomnia, openapi, postman, wsdl};
 
@@ -16,6 +17,8 @@ pub struct Imported {
     pub collection: Collection,
     /// Environments that came with it (Bruno, Insomnia, `OpenAPI` servers).
     pub environments: Vec<Environment>,
+    /// What the description says about responses (`OpenAPI`).
+    pub contract: Contract,
     /// What could not be taken over, in the order it was met.
     pub skipped: Vec<Skipped>,
 }

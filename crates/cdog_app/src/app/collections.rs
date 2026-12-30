@@ -191,13 +191,7 @@ impl<
 
     /// The open collection, read anew from disk.
     pub(super) fn current(&self, collection_id: &str) -> Result<OpenedCollection, AppError> {
-        let id = collection_id_from(collection_id)?;
-        let root = self
-            .open_collections()
-            .iter()
-            .find(|(open_id, _)| *open_id == id)
-            .map(|(_, root)| root.clone())
-            .ok_or(AppError::UnknownCollection)?;
+        let root = self.root_of(collection_id_from(collection_id)?)?;
         Ok(self.inner.store.open(&root)?)
     }
 
@@ -264,7 +258,8 @@ impl<
             .collect()
     }
 
-    fn root_of(&self, id: ItemId) -> Result<PathBuf, AppError> {
+    /// The folder of an open collection.
+    pub(super) fn root_of(&self, id: ItemId) -> Result<PathBuf, AppError> {
         self.open_collections()
             .iter()
             .find(|(open_id, _)| *open_id == id)

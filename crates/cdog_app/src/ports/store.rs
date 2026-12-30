@@ -12,6 +12,8 @@ use cdog_domain::environment::Environment;
 use cdog_domain::example::ResponseExample;
 use cdog_domain::source::ImportSource;
 
+use cdog_interchange::contract::Contract;
+
 use super::SecretsOf;
 use super::project::{OpenedProject, ProjectChange};
 use crate::text::{UserText, keys};
@@ -211,6 +213,19 @@ pub trait CollectionStore: Send + Sync + 'static {
     fn write_expected_access(&self, root: &Path, access: &ExpectedAccess)
     -> Result<(), StoreError>;
 
+    /// The documented responses of the description the collection was
+    /// imported from; `None` if there are none.
+    ///
+    /// # Errors
+    /// If the record exists but cannot be read.
+    fn contract(&self, root: &Path) -> Result<Option<Contract>, StoreError>;
+
+    /// Records the documented responses.
+    ///
+    /// # Errors
+    /// If the record is damaged or cannot be written.
+    fn write_contract(&self, root: &Path, contract: &Contract) -> Result<(), StoreError>;
+
     /// What the collection `root` was imported from; `None` if it was not,
     /// or before the app recorded it.
     ///
@@ -365,6 +380,12 @@ impl<T: CollectionStore> CollectionStore for Arc<T> {
         access: &ExpectedAccess,
     ) -> Result<(), StoreError> {
         T::write_expected_access(self, root, access)
+    }
+    fn contract(&self, root: &Path) -> Result<Option<Contract>, StoreError> {
+        T::contract(self, root)
+    }
+    fn write_contract(&self, root: &Path, contract: &Contract) -> Result<(), StoreError> {
+        T::write_contract(self, root, contract)
     }
     fn import_source(&self, root: &Path) -> Result<Option<ImportSource>, StoreError> {
         T::import_source(self, root)

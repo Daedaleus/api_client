@@ -15,6 +15,7 @@
 //! - `request`: one operation as a request, with its `parameters` and `body`.
 //! - `details`: parameters, fields and responses as docs, in a table.
 //! - `responses`: responses as examples.
+//! - `contract`: responses to check real ones against.
 //! - `security`: security schemes as auth.
 //! - `shared_auth`: auth moved to the collection and its folders.
 //! - `schema`: `$ref`s and what schemas say; `example`: values built from them.
@@ -22,6 +23,7 @@
 //! - `left_out`: what is only pointed out.
 
 mod body;
+mod contract;
 mod details;
 mod example;
 mod left_out;
@@ -35,12 +37,13 @@ mod shared_auth;
 pub(crate) mod swagger2;
 
 use cdog_domain::auth::Auth;
-use cdog_domain::collection::{Collection, Folder, Item, ItemId};
+use cdog_domain::collection::{Collection, Folder, Item, ItemId, Request};
 use cdog_domain::environment::Variable;
 use cdog_domain::tls::CertificateCheck;
 use serde_json::Value;
 use url::Url;
 
+use crate::contract::{Contract, RequestContract};
 use crate::import::{Imported, Skipped, SkippedKind};
 use schema::Document;
 use security::Security;
@@ -77,6 +80,7 @@ pub(crate) fn from_value(root: &Value, origin: Option<&Url>) -> Option<Imported>
         .auth(root.get("security"), &name, &mut skipped)
         .unwrap_or(Auth::Inherit);
     let mut folders = Folders::new(root);
+    let mut contract = Contract::default();
     for (path, path_item) in root
         .get("paths")
         .and_then(Value::as_object)
@@ -106,6 +110,7 @@ pub(crate) fn from_value(root: &Value, origin: Option<&Url>) -> Option<Imported>
                 },
                 &mut skipped,
             );
+            document_responses(&document, method, operation, &converted, &mut contract);
             let tag = operation
                 .get("tags")
                 .and_then(Value::as_array)
@@ -148,8 +153,24 @@ pub(crate) fn from_value(root: &Value, origin: Option<&Url>) -> Option<Imported>
                 .map_or_default(|text| text.trim().to_owned()),
         },
         environments: servers::environments(root, origin),
+        contract,
         skipped,
     })
+}
+
+/// Adds what `operation` says about the responses of `request`.
+fn document_responses(
+    document: &Document<'_>,
+    method: &str,
+    operation: &Value,
+    request: &Request,
+    contract: &mut Contract,
+) {
+    let documented = RequestContract {
+        name: request.name.clone(),
+        responses: contract::responses(document, method, operation, &mut contract.definitions),
+    };
+    contract.requests.insert(request.id, documented);
 }
 
 /// Requests by their tag.

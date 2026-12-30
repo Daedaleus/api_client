@@ -21,6 +21,7 @@ const RESPONSE: ResponseView = {
   logs: [],
   scriptError: null,
   tests: [],
+  schema: null,
 };
 const CREATED: ExampleView = {
   name: '201 Created',

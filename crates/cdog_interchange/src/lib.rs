@@ -18,12 +18,15 @@
 //! - [`files`]: a description spread over several files.
 //! - [`update`]: a collection compared with a newer version of what it was
 //!   imported from.
+//! - [`contract`]: what a description promises about responses, and whether
+//!   one keeps to it.
 //! - [`signalr`]: captured messages of `SignalR` hubs and Blazor Server apps in
 //!   a readable form.
 //! - [`data_file`]: CSV and JSON data files of a run, one row of variables
 //!   per iteration.
 
 pub mod bruno;
+pub mod contract;
 pub mod curl;
 pub mod data_file;
 pub mod export;

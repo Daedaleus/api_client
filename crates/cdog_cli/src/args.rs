@@ -41,6 +41,10 @@ pub struct RunArgs {
     /// A status of 400 or more does not count as failed.
     #[arg(long)]
     pub allow_error_status: bool,
+    /// Fail responses that differ from the API description the
+    /// collection was imported from.
+    #[arg(long)]
+    pub check_schema: bool,
     /// A CSV or JSON file with variables, one row per iteration.
     #[arg(long)]
     pub data: Option<PathBuf>,

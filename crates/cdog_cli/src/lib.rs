@@ -207,6 +207,7 @@ pub fn run(
         delay: std::time::Duration::from_millis(args.delay),
         stop_on_failure: args.bail,
         allow_error_status: args.allow_error_status,
+        check_schema: args.check_schema,
     };
     let report = match runtime.block_on(app.run(&collection.id, &plan)) {
         Ok(report) => report,

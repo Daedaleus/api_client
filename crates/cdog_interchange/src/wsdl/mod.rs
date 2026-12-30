@@ -177,6 +177,7 @@ pub(crate) fn import(sources: &[Source]) -> Result<Imported, ImportError> {
         skipped.push(SkippedKind::Auth(WS_SECURITY.to_owned()));
     }
     Ok(Imported {
+        contract: crate::contract::Contract::default(),
         skipped: skipped
             .into_iter()
             .map(|what| Skipped {

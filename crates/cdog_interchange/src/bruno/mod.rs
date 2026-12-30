@@ -81,6 +81,7 @@ pub fn from_files(root: &Path, files: &[BrunoFile]) -> Imported {
         })
         .collect();
     Imported {
+        contract: crate::contract::Contract::default(),
         collection: Collection {
             transport: cdog_domain::transport::TransportSettings::default(),
             scripts: defaults.scripts,

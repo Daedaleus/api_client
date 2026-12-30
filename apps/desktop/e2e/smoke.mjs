@@ -1549,7 +1549,24 @@ changingSpec = {
         requestBody: { content: { 'application/json': { example: { item: 2 } } } },
       },
     },
-    '/health': { get: { summary: 'Health check' } },
+    '/health': {
+      get: {
+        summary: 'Health check',
+        responses: {
+          200: {
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['id'],
+                  properties: { hello: { type: 'string' }, price: { type: 'string' } },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
   },
 };
 const updateShown = await compareWithSource(text('.update-area__changes'), 'preview of the update');
@@ -1576,6 +1593,24 @@ check(
     existsSync(path.join(changingRoot, 'health-check.toml')),
   'update takes over the body and the chosen docs, keeps auth and scripts',
 );
+// Responses are compared with the description, here one that came with the update.
+await waitFor(clickTreeEntry('Health check'), 'updated request in the collection tree');
+await waitFor(`document.querySelector('.url-bar__input')?.value.endsWith('/health')`, 'its tab');
+await evaluate(`document.querySelector('.url-bar button[type=submit]').click()`);
+const schemaTab = `[...document.querySelectorAll('.response__tab')]
+  .find((tab) => tab.textContent.trim().startsWith('Schema'))`;
+await waitFor(`!!${schemaTab}`, 'tab for the comparison with the description');
+await evaluate(`${schemaTab}.click()`);
+const schemaShown = await waitFor(text('.schema-findings'), 'comparison with the description');
+check(
+  ['$.id', '$.price', '$.items'].every((place) => schemaShown.includes(place)) &&
+    !schemaShown.includes('$.hello'),
+  `the response is compared with the description (${schemaShown})`,
+);
+// The next steps go on with the tab from before, and its body.
+await evaluate(`[...document.querySelectorAll('.response__tab')]
+  .find((tab) => tab.textContent.includes('Body')).click()`);
+await evaluate(`document.querySelector('.tab-bar__tab--active .icon-button').click()`);
 check(driver.running(), 'program still running after importing');
 
 // --- 14. Large responses -----------------------------------------------------------
