@@ -4,8 +4,9 @@
   import { fitsCodeView, formatBytes } from '../../lib/format';
   import { i18n } from '../../lib/i18n/i18n.svelte';
   import { JsonPathError, queryJson } from '../../lib/jsonpath';
-  import { jsonPathOf, testFor, valueAt, variableFor, type JsonValue } from '../../lib/json-value';
+  import { jsonValueAt, type PickedValue } from '../../lib/json-value';
   import type { BodyView, UserText } from '../../lib/types';
+  import { xmlValueAt } from '../../lib/xml-value';
   import CodeViewer from './CodeViewer.svelte';
 
   interface Props {
@@ -47,10 +48,10 @@
   /** What the code view shows and the copy button copies. */
   let shown = $derived(filtered !== null && 'text' in filtered ? filtered.text : body.text);
 
-  let language = $derived(body.pretty ? 'json' : languageOf(shown, contentType));
+  let language = $derived(body.pretty ? 'json' : body.xml ? 'xml' : languageOf(shown, contentType));
 
-  /** The chosen value of a complete JSON body, and what was done with it. */
-  let chosen = $state<JsonValue | null>(null);
+  /** The chosen value of a complete JSON or XML body, and what was done with it. */
+  let chosen = $state<PickedValue | null>(null);
   let done = $state<'test' | 'variable' | 'path' | null>(null);
 
   // Another text: the place chosen in the last one means nothing in it.
@@ -61,21 +62,23 @@
 
   function choose(offset: number) {
     // The result of a filter does not say where its values come from.
-    if (!body.pretty || body.truncated || shown !== body.text) return;
-    chosen = valueAt(shown, offset);
+    if (body.truncated || shown !== body.text) return;
+    if (body.pretty) chosen = jsonValueAt(shown, offset);
+    else if (body.xml) chosen = xmlValueAt(shown, offset);
+    else return;
     done = null;
   }
 
   function addToScript(kind: 'test' | 'variable') {
     if (!chosen) return;
-    onscript?.(kind === 'test' ? testFor(chosen) : variableFor(chosen));
+    onscript?.(chosen[kind]);
     done = kind;
   }
 
   async function copyPath() {
     if (!chosen) return;
     try {
-      await navigator.clipboard.writeText(jsonPathOf(chosen.path));
+      await navigator.clipboard.writeText(chosen.path);
       done = 'path';
     } catch {
       // No clipboard access: the path is shown and can be selected.
@@ -138,7 +141,7 @@
     {#if chosen}
       <div class="response-body__value" role="group" aria-label={i18n.t('response.value')}>
         <span class="response-body__chosen">
-          <code class="response-body__path">{jsonPathOf(chosen.path)}</code>
+          <code class="response-body__path">{chosen.path}</code>
           <code class="response-body__source">{chosen.source}</code>
         </span>
         {#if done}

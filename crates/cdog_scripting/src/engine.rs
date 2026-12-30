@@ -18,6 +18,8 @@ use crate::strip::{Stripped, strip};
 pub(crate) const PRELUDE: &str = include_str!("prelude.js");
 /// Chai-style assertions, run before the prelude (see `chai.js`).
 pub(crate) const CHAI: &str = include_str!("chai.js");
+/// Reading XML, run before the prelude (see `xml.js`).
+pub(crate) const XML: &str = include_str!("xml.js");
 /// Postman and Bruno compatibility, run after the prelude (see `compat.js`).
 const COMPAT: &str = include_str!("compat.js");
 /// The file name of the script in stack traces.
@@ -241,6 +243,7 @@ fn execute(ctx: &Ctx<'_>, job: &ScriptJob, javascript: &str) -> Result<ScriptOut
         .set("__input", input.to_string())
         .map_err(thrown)?;
     ctx.eval::<(), _>(CHAI).map_err(thrown)?;
+    ctx.eval::<(), _>(XML).map_err(thrown)?;
     ctx.eval::<(), _>(PRELUDE).map_err(thrown)?;
     ctx.eval::<(), _>(COMPAT).map_err(thrown)?;
     run_wrapped(ctx, javascript, SETTLE_TESTS)?;
@@ -304,3 +307,7 @@ pub(crate) fn describe(ctx: &Ctx<'_>, error: &rquickjs::Error) -> Failure {
 #[cfg(test)]
 #[path = "tests/engine.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "tests/xml.rs"]
+mod xml_tests;

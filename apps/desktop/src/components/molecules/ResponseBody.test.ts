@@ -11,6 +11,7 @@ import ResponseBody from './ResponseBody.svelte';
 const JSON_BODY: BodyView = {
   text: JSON.stringify({ items: [{ id: 1 }, { id: 2 }], name: 'shop' }, null, 2),
   pretty: true,
+  xml: false,
   truncated: false,
   binary: false,
 };
@@ -48,6 +49,22 @@ describe('ResponseBody', () => {
     await userEvent.clear(filter);
     await userEvent.type(filter, 'items');
     expect(screen.getByRole('status')).toHaveTextContent('A JSONPath starts with $.');
+  });
+
+  it('offers a chosen value of XML', async () => {
+    const onscript = vi.fn();
+    const text = '<Order>\n  <price>7</price>\n</Order>';
+    const body = { ...JSON_BODY, pretty: false, xml: true, text };
+    render(ResponseBody, { body, sizeBytes: 50, onscript });
+    expect(screen.queryByRole('searchbox')).toBeNull();
+    const view = EditorView.findFromDOM(screen.getByRole('textbox', { name: 'Body' }))!;
+    view.dispatch({ selection: { anchor: text.indexOf('7') } });
+    const chosen = await screen.findByRole('group', { name: 'Chosen value' });
+    expect(chosen).toHaveTextContent('/Order/price 7');
+    await userEvent.click(screen.getByRole('button', { name: 'Check in a test' }));
+    expect(onscript).toHaveBeenCalledWith(
+      expect.stringContaining("find('/Order/price')?.text).toBe('7');"),
+    );
   });
 
   it('offers a chosen value as test, variable and path', async () => {
@@ -96,7 +113,13 @@ describe('ResponseBody', () => {
 
   it('colours the body by its content type', () => {
     render(ResponseBody, {
-      body: { text: '<p class="a">hi</p>', pretty: false, truncated: false, binary: false },
+      body: {
+        text: '<p class="a">hi</p>',
+        pretty: false,
+        xml: false,
+        truncated: false,
+        binary: false,
+      },
       sizeBytes: 20,
       contentType: 'text/html; charset=utf-8',
     });
@@ -106,7 +129,7 @@ describe('ResponseBody', () => {
 
   it('says when a shortened body cannot be filtered', async () => {
     render(ResponseBody, {
-      body: { text: '{"items": [1, 2', pretty: true, truncated: true, binary: false },
+      body: { text: '{"items": [1, 2', pretty: true, xml: false, truncated: true, binary: false },
       sizeBytes: 9000,
     });
     await userEvent.type(screen.getByRole('searchbox', { name: 'Filter JSON' }), '$.items');
@@ -118,7 +141,7 @@ describe('ResponseBody', () => {
     writeText.mockRejectedValueOnce(new Error('denied'));
     const onsave = vi.fn();
     const { unmount } = render(ResponseBody, {
-      body: { text: '', pretty: false, truncated: false, binary: true },
+      body: { text: '', pretty: false, xml: false, truncated: false, binary: true },
       sizeBytes: 2048,
       onsave,
     });
@@ -129,7 +152,7 @@ describe('ResponseBody', () => {
     unmount();
 
     render(ResponseBody, {
-      body: { text: 'plain', pretty: false, truncated: false, binary: false },
+      body: { text: 'plain', pretty: false, xml: false, truncated: false, binary: false },
       sizeBytes: 5,
     });
     expect(screen.queryByRole('button', { name: 'Save …' })).toBeNull();

@@ -43,6 +43,7 @@ pub mod socket;
 pub mod transport;
 pub mod update;
 pub mod variable;
+mod xml;
 
 pub use assist::{
     AssistRequest, AssistResult, CompletionKindView, CompletionView, DiagnosticView,

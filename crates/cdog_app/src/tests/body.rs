@@ -20,6 +20,28 @@ fn json_variants_are_recognised() {
 }
 
 #[test]
+fn xml_is_reindented_if_the_type_says_so() {
+    for kind in [
+        "text/xml; charset=utf-8",
+        "Application/XML",
+        "application/soap+xml",
+    ] {
+        let view = preview(Some(kind), b"<a><b/></a>");
+        assert!(view.xml && !view.pretty);
+        assert_eq!(view.text, "<a>\n  <b/>\n</a>");
+    }
+    for (kind, text) in [
+        ("application/xhtml+xml", "<a><b/></a>"),
+        ("text/html", "<a><b/></a>"),
+        ("text/xml", "<a><b></a>"),
+    ] {
+        let view = preview(Some(kind), text.as_bytes());
+        assert!(!view.xml);
+        assert_eq!(view.text, text);
+    }
+}
+
+#[test]
 fn invalid_json_is_shown_as_text() {
     let view = preview(Some("application/json"), b"{oops");
     assert!(!view.pretty);
@@ -54,6 +76,6 @@ fn serializes_in_camel_case() {
     let json = serde_json::to_value(preview(None, b"x")).unwrap();
     assert_eq!(
         json,
-        serde_json::json!({ "text": "x", "pretty": false, "truncated": false, "binary": false })
+        serde_json::json!({ "text": "x", "pretty": false, "xml": false, "truncated": false, "binary": false })
     );
 }

@@ -681,6 +681,7 @@ dependencies = [
  "getrandom 0.3.4",
  "hmac 0.12.1",
  "md-5",
+ "roxmltree",
  "serde",
  "serde_json",
  "sha2 0.10.9",

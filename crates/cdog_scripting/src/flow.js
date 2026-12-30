@@ -4,7 +4,7 @@
 // response), `__dataFile` (reads rows), `__finished` (takes the result of a
 // test) and the settings of the run in `__flow`.
 (() => {
-  const { define, recorder, headerApi, messageOf, variables, set } = globalThis.__shared;
+  const { define, recorder, responseApi, messageOf, variables, set } = globalThis.__shared;
   const hostSend = globalThis.__send;
   const hostFinished = globalThis.__finished;
   const hostDataFile = globalThis.__dataFile;
@@ -143,14 +143,7 @@
     if (reply.error !== undefined) throw new Error(reply.error);
     variables.clear();
     for (const [name, value] of reply.variables) variables.set(name, value);
-    const { response } = reply;
-    return {
-      status: response.status,
-      timeMs: response.timeMs,
-      ...headerApi(response.headers),
-      text: () => response.body,
-      json: () => JSON.parse(response.body),
-    };
+    return responseApi(reply.response);
   });
 
   /** Runs a test once; why it failed, or `null`. */

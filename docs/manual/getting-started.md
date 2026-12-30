@@ -68,7 +68,7 @@ tab are not kept that way (`{{variables}}` are); put them into
 
 - **Status** is coloured by its class (2xx green, 4xx/5xx red), with time
   and size.
-- **Body:** JSON is shown formatted; JSON, XML, HTML, JavaScript and CSS have
+- **Body:** JSON and XML are shown formatted; JSON, XML, HTML, JavaScript and CSS have
   syntax colours. Parts can be folded, and **Ctrl+F** searches in it. Very large bodies are shown truncated, binary
   bodies are not shown.
 - **Filter JSON:** a JSONPath such as `$.items[*].id`, `$..name` or
@@ -79,10 +79,11 @@ tab are not kept that way (`{{variables}}` are); put them into
   `match`, `search` and `value` ([RFC 9535](https://www.rfc-editor.org/rfc/rfc9535)).
   A path alone (`@.stock`) asks whether the member exists, not whether it is true. *Copy body* or
   *Copy result* puts the body or the selection on the clipboard.
-- **Use a value:** click a value in a JSON body. *Check in a test* and *Keep
+- **Use a value:** click a value in a JSON or XML body. *Check in a test* and *Keep
   as variable* add the matching line to the request's
   [script](../scripting.md) after the response; it runs from the next time
-  you send. *Copy path* copies its JSONPath. Not while a filter is active.
+  you send. *Copy path* copies its JSONPath, or for XML the
+  path [scripts](../scripting.md#xml-and-soap) use. Not while a filter is active.
 - **Save …** writes the body exactly as received – also binary data and
   bodies too large to show – to a file you choose. The app keeps the bodies
   of the last 20 requests in memory for this; responses opened from the

@@ -58,7 +58,7 @@ fn outcome_json_matches_the_ui_contract() {
             "elapsedMs": 12,
             "sizeBytes": 2,
             "headers": [{ "name": "X-Id", "value": "1" }],
-            "body": { "text": "ok", "pretty": false, "truncated": false, "binary": false },
+            "body": { "text": "ok", "pretty": false, "xml": false, "truncated": false, "binary": false },
             "logs": [],
             "scriptError": null,
             "tests": []

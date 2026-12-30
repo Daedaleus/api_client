@@ -44,7 +44,7 @@ The complete API with all types is
 | Name | What |
 |---|---|
 | `req` | The request: `method`, `url`, `body` (JSON or text, else `null`), `getHeader`, `setHeader`, `removeHeader`, `headers()`. Before sending changes take effect; afterwards it is the request as sent. |
-| `res` | The response (only after it): `status`, `timeMs`, `getHeader`, `headers()`, `text()`, `json()`. |
+| `res` | The response (only after it): `status`, `timeMs`, `getHeader`, `headers()`, `text()`, `json()`, `xml()` ([XML](#xml-and-soap)). |
 | `env` | Variables: `get`, `has` see every variable that applies to the request; `set` sets one. |
 | `log(...)` / `console.log(...)` | A line in the log; values other than strings as JSON. |
 | `test(name, check)` | A named test; see below. |
@@ -54,6 +54,24 @@ The complete API with all types is
 the request's own – and apply to this and the following requests of the
 collection until it is closed. They are kept in memory only and never
 written to disk, so a token a script stores cannot end up in git.
+
+## XML and SOAP
+
+`res.xml()` reads an XML answer and returns its root element:
+
+```ts
+const order = res.xml().find('/Envelope/Body/PlaceOrderResponse');
+test('has a price', () => expect(order?.find('price')?.text).toBe('4.20'));
+env.set('orderId', order?.attribute('id') ?? '');
+log(res.xml().findAll('//item').length, 'items');
+```
+
+- An element has `name`, `text`, `children`, `attribute(name)`, `find(path)` and
+  `findAll(path)`. Values are always text; use `Number(…)` to calculate.
+- Paths leave out the namespace prefix: `Body` finds `soap:Body`. They start at the
+  element, or at the top of the document with a slash (`/Envelope/Body`).
+  `//item` finds it anywhere, `item[2]` is the second one, `*` any.
+- XML with a document type (`<!DOCTYPE …>`) is not read.
 
 ## Tests
 

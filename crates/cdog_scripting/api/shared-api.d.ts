@@ -17,6 +17,30 @@ interface ScriptResponse {
   text(): string;
   /** The body parsed as JSON; throws if it is not JSON. */
   json<T = any>(): T;
+  /** The root element of an XML body, e.g. the envelope of a SOAP answer; throws if it is not XML. */
+  xml(): XmlElement;
+}
+
+/**
+ * An element of an XML body. Names are given without namespace prefix, so `Body` finds `soap:Body`.
+ *
+ * Paths name elements from here on (`"Order/price"`), or from the top of the document if they start
+ * with a slash (`"/Envelope/Body/Order"`). `//price` finds it anywhere, `*` stands for any name and
+ * `item[2]` for the second `item`.
+ */
+interface XmlElement {
+  /** Its name without prefix. */
+  readonly name: string;
+  /** All text in it, including that of the elements in it. */
+  readonly text: string;
+  /** The elements directly in it. */
+  readonly children: XmlElement[];
+  /** An attribute's value, or `undefined`. */
+  attribute(name: string): string | undefined;
+  /** The first element at a path, or `undefined`. */
+  find(path: string): XmlElement | undefined;
+  /** All elements at a path. */
+  findAll(path: string): XmlElement[];
 }
 
 /** Variables: every variable that applies to the request, and the ones scripts set. */

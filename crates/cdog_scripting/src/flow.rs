@@ -15,7 +15,9 @@ use serde::Deserialize;
 use serde_json::json;
 use tokio::runtime::Handle;
 
-use crate::engine::{CHAI, Limits, PRELUDE, Watch, describe, run_wrapped, sandbox, script_line};
+use crate::engine::{
+    CHAI, Limits, PRELUDE, Watch, XML, describe, run_wrapped, sandbox, script_line,
+};
 use crate::strip::{Stripped, strip};
 
 /// What flows add to the script API, see `flow.js`.
@@ -156,6 +158,7 @@ fn prepare<H: FlowHost>(
         })?,
     )?;
     ctx.eval::<(), _>(CHAI)?;
+    ctx.eval::<(), _>(XML)?;
     ctx.eval::<(), _>(PRELUDE)?;
     ctx.eval::<(), _>(FLOW)
 }

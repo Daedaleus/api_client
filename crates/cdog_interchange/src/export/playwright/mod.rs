@@ -33,6 +33,11 @@ const RUNTIME: &str = include_str!("runtime.ts");
 /// The runtime part for flows, after [`RUNTIME`].
 const FLOW_RUNTIME: &str = include_str!("flows.ts");
 
+/// Reading XML: the same code scripts use in the app, for files whose scripts
+/// call `res.xml()`.
+const XML_RUNTIME: &str = include_str!("../../../../cdog_scripting/src/xml.js");
+const XML_CALL: &str = ".xml(";
+
 /// A flow to export: a test file over several requests.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Flow {
@@ -147,6 +152,10 @@ pub fn to_playwright(
     );
     out.text.push_str("});\n");
     out.flows(flows);
+    if out.text.contains(XML_CALL) {
+        out.text.push('\n');
+        out.text.push_str(XML_RUNTIME);
+    }
 
     let env_example = out.secrets.env_example(&collection.name);
     PlaywrightExport {

@@ -213,6 +213,11 @@ server = http.createServer((request, response) => {
     return;
   }
   if (request.url === '/releases/tag/v99.0.0') releasePageOpened = true;
+  if (request.url === '/xml') {
+    response.setHeader('Content-Type', 'text/xml; charset=utf-8');
+    response.end('<s:Order xmlns:s="urn:e2e"><s:price>4.20</s:price></s:Order>');
+    return;
+  }
   if (request.url === '/redirect') {
     response.writeHead(302, { Location: '/echo?redirected=1' });
     response.end();
@@ -2440,16 +2445,22 @@ await waitFor(
   `document.querySelector('.response-body__text .cm-content')?.textContent.includes('"price"')`,
   'JSON response',
 );
-// A click with the mouse on the number 1.10, as far as a page can do it.
-await evaluate(`(() => {
-  const number = [...document.querySelectorAll('.response-body__text .cm-line span')]
-    .find((token) => token.textContent === '1.10');
-  const box = number.getBoundingClientRect();
+/** A click with the mouse on a text in the response, as far as a page can do it. */
+const clickValue = (value) =>
+  evaluate(`(() => {
+  const walker = document.createTreeWalker(
+    document.querySelector('.response-body__text .cm-content'), NodeFilter.SHOW_TEXT);
+  while (walker.nextNode() && !walker.currentNode.data.includes('${value}'));
+  const number = walker.currentNode.parentElement;
+  const range = document.createRange();
+  range.selectNodeContents(walker.currentNode);
+  const box = range.getBoundingClientRect();
   const at = { bubbles: true, cancelable: true, button: 0, detail: 1,
     clientX: box.left + box.width / 2, clientY: box.top + box.height / 2 };
   number.dispatchEvent(new MouseEvent('mousedown', { ...at, buttons: 1 }));
   number.dispatchEvent(new MouseEvent('mouseup', at));
 })()`);
+await clickValue('1.10');
 const chosenValue = await waitFor(text('.response-body__chosen'), 'chosen value');
 check(/price.*1\.10/.test(chosenValue), `the clicked value is offered: ${chosenValue}`);
 await evaluate(`document.querySelector('.response-body__value .button').click()`);
@@ -2457,6 +2468,17 @@ await waitFor(`!!document.querySelector('.response-body__done')`, 'test added');
 await send(okUrl);
 const testCount = await waitFor(text('.response__count--passed'), 'passed test');
 check(testCount === '1/1', 'the test made from the value passed');
+// XML: indented, and its values can be used too.
+await send(`${origin}/xml`);
+await waitFor(
+  `[...document.querySelectorAll('.response-body__text .cm-line')]
+    .some((line) => line.textContent === '  <s:price>4.20</s:price>')`,
+  'indented XML response',
+);
+await clickValue('4.20');
+const chosenXml = await waitFor(text('.response-body__chosen'), 'chosen XML value');
+check(/\/Order\/price.*4\.20/.test(chosenXml), `the clicked XML value is offered: ${chosenXml}`);
+await send(okUrl);
 check(driver.running(), 'program still running after the test');
 
 // --- 35. Projects -----------------------------------------------------------------------

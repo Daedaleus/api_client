@@ -406,6 +406,8 @@ export type BodyView = {
 	text: string,
 	/**  The text is re-indented JSON. */
 	pretty: boolean,
+	/**  The text is re-indented XML. */
+	xml: boolean,
 	/**  Only the first [`PREVIEW_LIMIT`] bytes are shown. */
 	truncated: boolean,
 	/**  The body is not UTF-8 text; nothing is shown. */

@@ -71,7 +71,7 @@ einen Tab tippst, werden so nicht gemerkt (`{{variablen}}` schon). Leg sie als
 
 - **Status:** Die Farbe zeigt die Klasse (2xx grün, 4xx/5xx rot), daneben stehen
   Zeit und Größe.
-- **Body:** JSON wird formatiert angezeigt; JSON, XML, HTML, JavaScript und CSS
+- **Body:** JSON und XML werden formatiert angezeigt; JSON, XML, HTML, JavaScript und CSS
   sind farbig. Teile lassen sich einklappen, **Strg+F** sucht darin. Sehr große
   Bodys werden gekürzt angezeigt, binäre gar nicht.
 - **JSON filtern:** Ein JSONPath wie `$.items[*].id`, `$..name` oder `$.items[-1]`
@@ -82,10 +82,11 @@ einen Tab tippst, werden so nicht gemerkt (`{{variablen}}` schon). Leg sie als
   ([RFC 9535](https://www.rfc-editor.org/rfc/rfc9535)). Ein Pfad allein
   (`@.stock`) fragt, ob es das Feld gibt, nicht, ob es wahr ist. *Body kopieren*
   oder *Ergebnis kopieren* legt den Body oder die Auswahl in die Zwischenablage.
-- **Einen Wert verwenden:** Klick in einem JSON-Body auf einen Wert. *Als Test
+- **Einen Wert verwenden:** Klick in einem JSON- oder XML-Body auf einen Wert. *Als Test
   prüfen* und *Als Variable* schreiben die passende Zeile in das
   [Skript](../scripting.md) nach der Response; sie läuft ab dem nächsten Senden.
-  *Pfad kopieren* kopiert den JSONPath. Das geht nicht, solange ein Filter aktiv
+  *Pfad kopieren* kopiert den JSONPath, bei XML den Pfad für
+  [Skripte](../scripting.md#xml-und-soap). Das geht nicht, solange ein Filter aktiv
   ist.
 - **Speichern …** schreibt den Body genau so, wie er ankam, in eine Datei deiner
   Wahl, auch binäre Daten und Bodys, die zum Anzeigen zu groß sind. Dafür behält

@@ -43,7 +43,7 @@ export const OK: RunOutcome = {
   elapsedMs: 12,
   sizeBytes: 2,
   headers: [],
-  body: { text: 'ok', pretty: false, truncated: false, binary: false },
+  body: { text: 'ok', pretty: false, xml: false, truncated: false, binary: false },
   logs: [],
   scriptError: null,
   tests: [],

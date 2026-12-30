@@ -17,7 +17,7 @@ const RESPONSE: ResponseView = {
   elapsedMs: 0,
   sizeBytes: 4,
   headers: [],
-  body: { text: 'nope', pretty: false, truncated: false, binary: false },
+  body: { text: 'nope', pretty: false, xml: false, truncated: false, binary: false },
   logs: [],
   scriptError: null,
   tests: [],
@@ -29,7 +29,7 @@ const CREATED: ExampleView = {
     status: 201,
     reason: 'Created',
     headers: [{ name: 'Content-Type', value: 'application/json' }],
-    body: { text: '{\n  "id": 1\n}', pretty: true, truncated: false, binary: false },
+    body: { text: '{\n  "id": 1\n}', pretty: true, xml: false, truncated: false, binary: false },
   },
 };
 const MISSING: ExampleView = {
