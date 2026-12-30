@@ -352,6 +352,7 @@
 
   .request-editor__sections {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--space-xs);
     border-bottom: 1px solid var(--color-border);
   }
@@ -374,6 +375,7 @@
   }
 
   .request-editor__tools {
+    white-space: nowrap;
     margin-left: auto;
     padding-bottom: var(--space-xs);
   }

@@ -37,6 +37,7 @@ fn method() -> GrpcMethod {
         name: "Get".into(),
         takes_stream: false,
         gives_stream: true,
+        from_server: true,
         example: "{}".into(),
     }
 }
@@ -62,6 +63,7 @@ async fn methods_are_listed_with_the_variables_and_authentication_of_the_request
     let methods = methods.unwrap();
     assert_eq!(methods, [GrpcMethodView::from(method())]);
     assert!(methods[0].gives_stream && !methods[0].takes_stream);
+    assert!(methods[0].from_server);
     let sent = fake.sent();
     assert_eq!(sent[0].url.as_str(), "grpc://localhost:1");
     assert_eq!(sent[0].headers[0].value, "Bearer abc");

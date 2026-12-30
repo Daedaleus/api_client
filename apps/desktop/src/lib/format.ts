@@ -13,9 +13,24 @@ export function formatBytes(bytes: number): string {
   return `${value.toFixed(digits)} ${UNITS[unit]}`;
 }
 
-/** Time of day in the system's format; `at` in milliseconds since 1970. */
-export function formatTime(at: number): string {
-  return new Date(at).toLocaleTimeString();
+/** Time of day to the millisecond, for a log; `at` in milliseconds since 1970. */
+export function formatExactTime(at: number): string {
+  const digits = '2-digit';
+  return new Date(at).toLocaleTimeString([], {
+    hour: digits,
+    minute: digits,
+    second: digits,
+    fractionalSecondDigits: 3,
+  });
+}
+
+/** How long something has been going on, e.g. `02:14` or `1:02:14`. */
+export function formatElapsed(milliseconds: number): string {
+  const seconds = Math.max(0, Math.floor(milliseconds / 1000));
+  const two = (value: number) => String(value).padStart(2, '0');
+  const minutes = Math.floor(seconds / 60);
+  const rest = `${two(minutes % 60)}:${two(seconds % 60)}`;
+  return minutes < 60 ? rest : `${Math.floor(minutes / 60)}:${rest}`;
 }
 
 /** Human-readable duration, e.g. `142 ms` or `1.25 s`. */

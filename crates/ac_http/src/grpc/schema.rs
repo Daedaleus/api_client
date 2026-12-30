@@ -27,6 +27,13 @@ const REFLECTION_PACKAGE: &str = "grpc.reflection.";
 const PATIENCE: Duration = Duration::from_secs(3);
 const PROTO_EXTENSION: &str = "proto";
 
+/// A service that can be called.
+pub(super) struct Offer {
+    pub(super) service: ServiceDescriptor,
+    /// Described by the server itself, not by a `.proto` file.
+    pub(super) from_server: bool,
+}
+
 /// Finds the called method.
 pub(super) async fn find(
     channel: &Channel<'_>,
@@ -48,18 +55,32 @@ pub(super) async fn find(
 pub(super) async fn services(
     channel: &Channel<'_>,
     protos: Option<&Path>,
-) -> Result<Vec<ServiceDescriptor>, TransportError> {
-    let mut found: Vec<_> = match protos {
+) -> Result<Vec<Offer>, TransportError> {
+    let described: Vec<_> = match protos {
         Some(dir) => read(dir).await?.services().collect(),
         None => Vec::new(),
     };
-    if found.is_empty() {
-        found = offered(channel, &[]).await?;
-    } else if let Ok(Ok(more)) = tokio::time::timeout(PATIENCE, offered(channel, &found)).await {
-        // Otherwise the files are enough: many servers offer no reflection.
-        found.extend(more);
-    }
-    found.sort_by(|a, b| a.full_name().cmp(b.full_name()));
+    let more = if described.is_empty() {
+        offered(channel, &[]).await?
+    } else {
+        // The files are enough if this fails: many servers offer no reflection.
+        match tokio::time::timeout(PATIENCE, offered(channel, &described)).await {
+            Ok(Ok(more)) => more,
+            _ => Vec::new(),
+        }
+    };
+    let offer = |from_server| {
+        move |service| Offer {
+            service,
+            from_server,
+        }
+    };
+    let mut found: Vec<_> = described
+        .into_iter()
+        .map(offer(false))
+        .chain(more.into_iter().map(offer(true)))
+        .collect();
+    found.sort_by(|a, b| a.service.full_name().cmp(b.service.full_name()));
     Ok(found)
 }
 

@@ -2,25 +2,31 @@
 //! from, which has every field with an empty value.
 
 use ac_app::ports::GrpcMethod;
-use prost_reflect::{
-    FieldDescriptor, Kind, MessageDescriptor, MethodDescriptor, ServiceDescriptor,
-};
+use prost_reflect::{FieldDescriptor, Kind, MessageDescriptor, MethodDescriptor};
 use serde_json::{Map, Value, json};
+
+use super::schema::Offer;
 
 /// How deep messages in messages are written out.
 const DEPTH: usize = 5;
 const GOOGLE_TYPES: &str = "google.protobuf.";
 
-/// The methods of `services`, in their order.
-pub(super) fn list(services: &[ServiceDescriptor]) -> Vec<GrpcMethod> {
-    services
+/// The methods of the services in `offers`, in their order.
+pub(super) fn list(offers: &[Offer]) -> Vec<GrpcMethod> {
+    offers
         .iter()
-        .flat_map(ServiceDescriptor::methods)
-        .map(|method| GrpcMethod {
+        .flat_map(|offer| {
+            offer
+                .service
+                .methods()
+                .map(|method| (method, offer.from_server))
+        })
+        .map(|(method, from_server)| GrpcMethod {
             service: method.parent_service().full_name().to_owned(),
             name: method.name().to_owned(),
             takes_stream: method.is_client_streaming(),
             gives_stream: method.is_server_streaming(),
+            from_server,
             example: example(&method),
         })
         .collect()

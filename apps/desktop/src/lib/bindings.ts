@@ -1691,6 +1691,8 @@ export type GrpcMethodView = {
 	takesStream: boolean,
 	/**  It gives several messages. */
 	givesStream: boolean,
+	/**  The server described it itself; otherwise a `.proto` file did. */
+	fromServer: boolean,
 	/**  A body to start from (JSON). */
 	example: string,
 };

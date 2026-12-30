@@ -32,6 +32,7 @@ async fn proto_files_name_the_methods() {
         .map(|method| (method.takes_stream, method.gives_stream))
         .collect();
     assert_eq!(streams, [(false, false), (false, true), (true, false)]);
+    assert!(methods.iter().all(|method| !method.from_server));
     // The fields in the order of the schema; a list for a stream.
     let get = "{\n  \"id\": \"\",\n  \"at\": \"1970-01-01T00:00:00Z\"\n}";
     assert_eq!(methods[0].example, get);
@@ -45,6 +46,7 @@ async fn the_server_names_its_methods() {
     let empty = tempfile::tempdir().unwrap();
     let methods = listed(port, Some(empty.path())).await.unwrap();
     assert_eq!(names(&methods), ORDERS);
+    assert!(methods.iter().all(|method| method.from_server));
 }
 
 #[tokio::test]
@@ -56,6 +58,8 @@ async fn files_and_server_add_up() {
     let methods = listed(port, Some(dir.path())).await.unwrap();
     assert_eq!(names(&methods)[0], "common.Items/Find");
     assert_eq!(names(&methods)[1..], ORDERS);
+    let from_server: Vec<_> = methods.iter().map(|method| method.from_server).collect();
+    assert_eq!(from_server, [false, true, true, true]);
 }
 
 #[tokio::test]
@@ -107,7 +111,10 @@ message Inner { double weight = 1; }
     compiler.open_file("demo.proto").unwrap();
     let pool = compiler.descriptor_pool();
     let service = pool.get_service_by_name("demo.Demo").unwrap();
-    let methods = list(&[service]);
+    let methods = list(&[Offer {
+        service,
+        from_server: false,
+    }]);
     let example: Value = serde_json::from_str(&methods[0].example).unwrap();
     assert_eq!(
         example,

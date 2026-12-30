@@ -17,6 +17,8 @@ pub struct GrpcMethodView {
     pub takes_stream: bool,
     /// It gives several messages.
     pub gives_stream: bool,
+    /// The server described it itself; otherwise a `.proto` file did.
+    pub from_server: bool,
     /// A body to start from (JSON).
     pub example: String,
 }
@@ -28,6 +30,7 @@ impl From<GrpcMethod> for GrpcMethodView {
             name: method.name,
             takes_stream: method.takes_stream,
             gives_stream: method.gives_stream,
+            from_server: method.from_server,
             example: method.example,
         }
     }

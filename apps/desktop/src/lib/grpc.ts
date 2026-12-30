@@ -11,6 +11,14 @@ export function searchMethods(methods: readonly GrpcMethod[], query: string): Gr
   });
 }
 
+/** Where the schema of `methods` comes from; `null` without any. */
+export function schemaSource(methods: readonly GrpcMethod[]): 'files' | 'server' | 'both' | null {
+  if (methods.length === 0) return null;
+  const fromServer = methods.filter((method) => method.fromServer).length;
+  if (fromServer === 0) return 'files';
+  return fromServer === methods.length ? 'server' : 'both';
+}
+
 /** `url` with `method` instead of what follows the server; variables in it stay. */
 export function withMethod(url: string, method: GrpcMethod): string {
   const server = /^(?:[a-z]+:\/\/)?[^/?#]*/i.exec(url.trim())?.[0] ?? '';

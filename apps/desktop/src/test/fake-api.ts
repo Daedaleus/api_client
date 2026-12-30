@@ -24,7 +24,14 @@ export type QueryAnswer = QueryResult | { fail: unknown };
 
 /** A method of the service `shop.Orders`. */
 export function grpcMethod(name: string, example = '{}'): GrpcMethod {
-  return { service: 'shop.Orders', name, takesStream: false, givesStream: false, example };
+  return {
+    service: 'shop.Orders',
+    name,
+    takesStream: false,
+    givesStream: false,
+    fromServer: false,
+    example,
+  };
 }
 
 export const OK: RunOutcome = {
