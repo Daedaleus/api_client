@@ -228,6 +228,15 @@ server = http.createServer((request, response) => {
     response.end();
     return;
   }
+  if (request.url === '/hub/negotiate?negotiateVersion=1') {
+    response.end(
+      JSON.stringify({
+        connectionToken: 'e2e',
+        availableTransports: [{ transport: 'WebSockets', transferFormats: ['Text'] }],
+      }),
+    );
+    return;
+  }
   if (request.url === '/spec/changing.json') {
     response.end(JSON.stringify(changingSpec));
     return;
@@ -315,6 +324,11 @@ server = http.createServer((request, response) => {
   });
 });
 // /chat: a WebSocket that sends every (short) text message back.
+// /hub: a SignalR hub that answers every call with its arguments.
+function hubAnswer(record) {
+  const { type, invocationId, arguments: result } = JSON.parse(record.replace('\x1e', ''));
+  return type === 1 ? JSON.stringify({ type: 3, invocationId, result }) : '{}';
+}
 server.on('upgrade', (request, socket) => {
   const accept = createHash('sha1')
     .update(`${request.headers['sec-websocket-key']}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`)
@@ -331,7 +345,10 @@ server.on('upgrade', (request, socket) => {
     }
     const mask = frame.subarray(2, 6);
     const payload = frame.subarray(6).map((byte, index) => byte ^ mask[index % 4]);
-    const answer = Buffer.concat([Buffer.from('echo: '), payload]);
+    const answer =
+      request.url === '/hub?id=e2e'
+        ? Buffer.from(`${hubAnswer(payload.toString())}\x1e`)
+        : Buffer.concat([Buffer.from('echo: '), payload]);
     socket.write(Buffer.concat([Buffer.from([text, answer.length]), answer]));
   });
 });
@@ -2307,6 +2324,31 @@ steps.push('WebSocket connected, message sent and answered');
 await evaluate(`document.querySelector('.url-bar__row > .button').click()`);
 await waitFor(`!!document.querySelector('.socket__status--closed')`, 'closed WebSocket');
 check(driver.running(), 'program still running after closing the WebSocket');
+
+// The same tab with a SignalR hub: asked first, then called by method name.
+await evaluate(setValue('.url-bar__input', `${origin.replace('http', 'signalr')}/hub`));
+await waitFor(
+  `document.querySelector('.socket__hint')?.textContent.includes('"target"')`,
+  'hint how to call a hub',
+);
+await evaluate(`document.querySelector('.url-bar button[type=submit]').click()`);
+await waitFor(`!!document.querySelector('.socket__status--open')`, 'connection to the hub');
+await evaluate(`(() => {
+  document.querySelector('.socket__message .cm-content').focus();
+  document.execCommand('selectAll');
+  document.execCommand('insertText', false, '{"target": "Add", "arguments": [20, 22]}');
+})()`);
+await evaluate(`document.querySelector('.socket__actions .button--primary').click()`);
+await waitFor(
+  `document.querySelector('.socket__log')?.textContent.includes('"invocationId":"1","result":[20,22]')`,
+  'answer of the SignalR hub',
+);
+steps.push('SignalR hub connected, method called and answered');
+await evaluate(`document.querySelector('.url-bar__row > .button').click()`);
+await waitFor(
+  `!!document.querySelector('.socket__status--closed')`,
+  'closed connection to the hub',
+);
 
 // --- 32. gRPC -------------------------------------------------------------------
 

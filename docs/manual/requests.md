@@ -50,6 +50,28 @@ A WebSocket request is saved like any other; its body is the message.
 Scripts do not run, connections are not in the history, and collection runs
 and flows cannot use them. Closing the tab closes the connection.
 
+### SignalR hubs
+
+For a SignalR hub (ASP.NET Core) write its address with `signalr://` instead
+of `http://`, or `signalrs://` instead of `https://`, e.g.
+`signalrs://shop.example/chathub`. *Connect* asks the hub how to connect and
+agrees on the protocol; the app also keeps the connection open.
+
+A message calls a method of the hub, with its name and arguments in JSON:
+
+```json
+{"target": "SendMessage", "arguments": ["Alice", "Hello"]}
+```
+
+The answer has the same `invocationId`, which the app numbers unless you write
+your own. For a method that streams its results add `"type": 4`. What the
+hub calls on your side appears in the log as received, pings do not.
+
+If the hub refers to another server (Azure SignalR Service), the app connects
+there with the token it was given; your own headers are not sent to it. Hubs
+that only speak the binary form, such as those of Blazor Server apps, refuse
+the connection; for them read captured messages as described below.
+
 ## SignalR and Blazor messages
 
 Blazor Server apps and other SignalR hubs talk over a WebSocket, mostly in a

@@ -38,7 +38,7 @@ early development, but usable.
 - **Projects** group collections; the file goes into git, so the whole team opens the
   same ones
 - **HTTP, GraphQL, WebSocket and gRPC**, with the gRPC schema from `.proto` files
-  or from the server
+  or from the server, and SignalR hubs
 - **Authentication:** Basic, Bearer, API key, Digest, AWS Signature v4, OAuth 2
   and client certificates
 - **Variables and environments:** `{{variable}}` in every field, all environments

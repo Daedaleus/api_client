@@ -14,10 +14,11 @@ function type(text: string) {
   view?.dispatch({ changes: { from: 0, insert: text } });
 }
 
-function setup(initial: BodyDraft, connection: SocketConnection | null = null) {
+function setup(initial: BodyDraft, connection: SocketConnection | null = null, hub = false) {
   let body = $state(initial);
   render(SocketPanel, {
     connection,
+    hub,
     onsend: vi.fn(),
     get body() {
       return body;
@@ -52,6 +53,13 @@ describe('SocketPanel', () => {
     const body = setup({ kind: 'none' });
     type('ping');
     expect(body()).toEqual({ kind: 'text', content: 'ping' });
+  });
+
+  it('shows how to call a hub and writes JSON', () => {
+    const body = setup({ kind: 'none' }, null, true);
+    expect(screen.getByText(/Call to the hub, for example \{"target"/)).toBeInTheDocument();
+    type('{"target":"Greet"}');
+    expect(body()).toEqual({ kind: 'json', content: '{"target":"Greet"}' });
   });
 
   it('keeps the message JSON', () => {

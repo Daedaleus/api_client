@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { FakeApi } from '../../test/fake-api';
 import type { SocketMessage } from '../types';
-import { MAX_ENTRIES, SocketConnection, isGrpcUrl, isSocketUrl } from './socket.svelte';
+import { MAX_ENTRIES, SocketConnection, isGrpcUrl, isHubUrl, isSocketUrl } from './socket.svelte';
 import { TabsState } from './tabs.svelte';
 
 const message = (text: string, sent = false): SocketMessage => ({
@@ -20,6 +20,16 @@ describe('isSocketUrl', () => {
     expect(isSocketUrl(' WS://localhost', values)).toBe(true);
     expect(isSocketUrl('{{base}}/chat', new Map())).toBe(false);
     expect(isSocketUrl('https://ws://', values)).toBe(false);
+  });
+});
+
+describe('isHubUrl', () => {
+  it('tells hubs from other WebSockets', () => {
+    const values = new Map([['base', 'signalrs://example.com']]);
+    expect(isHubUrl('{{base}}/chat', values)).toBe(true);
+    expect(isSocketUrl('{{base}}/chat', values)).toBe(true);
+    expect(isHubUrl('signalr://localhost', values)).toBe(true);
+    expect(isHubUrl('wss://localhost', values)).toBe(false);
   });
 });
 

@@ -64,6 +64,9 @@ pub enum AppError {
     /// Only text can be sent as a WebSocket message.
     #[error("only text can be sent as a WebSocket message")]
     SocketMessageKind,
+    /// A message to a `SignalR` hub that is none.
+    #[error("not a message of the SignalR hub protocol")]
+    HubMessage,
     /// The WebSocket connection is closed.
     #[error("the WebSocket connection is not open")]
     SocketNotOpen,
@@ -227,6 +230,9 @@ impl AppError {
             Self::SocketDigest => UserText::new(keys::SOCKET_DIGEST),
             Self::GrpcAuth => UserText::new(keys::GRPC_AUTH),
             Self::SocketMessageKind => UserText::new(keys::SOCKET_MESSAGE_KIND),
+            Self::HubMessage => {
+                UserText::new(keys::HUB_MESSAGE).with("example", crate::hub::EXAMPLE)
+            }
             Self::SocketNotOpen => UserText::new(keys::SOCKET_NOT_OPEN),
             Self::GraphQlVariables(detail) => {
                 UserText::new(keys::GRAPHQL_VARIABLES).with("detail", detail.clone())

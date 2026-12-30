@@ -26,7 +26,11 @@ type TestApp = App<
 >;
 
 fn app() -> (TestApp, Arc<FakeHttpSender>) {
-    let fake = Arc::new(FakeHttpSender::new());
+    app_with(FakeHttpSender::new())
+}
+
+fn app_with(http: FakeHttpSender) -> (TestApp, Arc<FakeHttpSender>) {
+    let fake = Arc::new(http);
     let app = App::new(
         Ports {
             http: Arc::clone(&fake),
@@ -187,4 +191,150 @@ async fn what_cannot_work_is_refused_at_once() {
         }),
         keys::SOCKET_MESSAGE_KIND
     );
+}
+
+const NEGOTIATED: &str =
+    r#"{"connectionToken":"t0k","availableTransports":[{"transport":"WebSockets"}]}"#;
+
+fn answers(bodies: &[&str]) -> FakeHttpSender {
+    bodies.iter().fold(FakeHttpSender::new(), |fake, body| {
+        fake.reply(Ok(crate::testing::response(200, "application/json", body)))
+    })
+}
+
+/// The error a connection to `url` ends with before it is open.
+async fn refusal(http: FakeHttpSender, url: &str) -> UserText {
+    let (app, _) = app_with(http);
+    let mut events = app.subscribe();
+    open(&app, url);
+    match next(&mut events).await {
+        AppEvent::SocketClosed {
+            error: Some(error), ..
+        } => error,
+        other => panic!("expected a refusal, got {other:?}"),
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_hub_is_asked_first_then_called_and_kept_open() {
+    let (app, fake) = app_with(answers(&[NEGOTIATED]));
+    let mut events = app.subscribe();
+    // The fake hub sends everything back, which also accepts the handshake.
+    let socket_id = open(&app, "signalrs://example.com/chat");
+    assert_eq!(
+        next(&mut events).await,
+        AppEvent::SocketOpened { socket_id }
+    );
+    let sent: Vec<String> = fake.sent().iter().map(|it| it.url.to_string()).collect();
+    assert_eq!(
+        sent,
+        [
+            "https://example.com/chat/negotiate?negotiateVersion=1",
+            "wss://example.com/chat?id=t0k"
+        ]
+    );
+
+    let call = r#"{"target":"Greet","arguments":["{{who}}"]}"#;
+    let record = r#"{"type":1,"invocationId":"1","target":"Greet","arguments":["Ada"]}"#;
+    let ack = send(&app, socket_id, call).unwrap();
+    let message = SocketMessageView::text(record, true);
+    assert_eq!(ack, CommandAck::SocketMessageSent { message });
+    assert_eq!(
+        next(&mut events).await,
+        AppEvent::SocketMessage {
+            socket_id,
+            message: SocketMessageView::text(record, false),
+        }
+    );
+    let error = send(&app, socket_id, "hello").unwrap_err();
+    assert_eq!(error.user_text().key, keys::HUB_MESSAGE);
+
+    tokio::time::sleep(PING_INTERVAL * 2 + Duration::from_secs(1)).await;
+    let messages = fake.messages();
+    assert_eq!(messages[0], hub::HANDSHAKE);
+    assert_eq!(messages[1], format!("{record}\u{1e}"));
+    assert_eq!(messages[2..], [hub::PING, hub::PING]);
+
+    app.execute(Command::CloseSocket { socket_id }).unwrap();
+    // The answers to the pings are not reported.
+    assert!(matches!(
+        next(&mut events).await,
+        AppEvent::SocketClosed {
+            code: Some(1000),
+            ..
+        }
+    ));
+}
+
+#[tokio::test]
+async fn a_hub_can_refer_to_another_server() {
+    let referral = r#"{"url":"https://azure.example/client/?hub=chat","accessToken":"azure"}"#;
+    let (app, fake) = app_with(answers(&[referral, NEGOTIATED]));
+    let mut events = app.subscribe();
+    let mut request = request("signalr://localhost:5000/chat", "");
+    request.auth = AuthDraft::Bearer {
+        token: "mine".into(),
+    };
+    app.execute(Command::OpenSocket { request }).unwrap();
+    assert!(matches!(
+        next(&mut events).await,
+        AppEvent::SocketOpened { .. }
+    ));
+    let sent = fake.sent();
+    let token = |index: usize| sent[index].headers[0].value.as_str();
+    assert_eq!(token(0), "Bearer mine");
+    assert_eq!(sent[1].url.host_str(), Some("azure.example"));
+    assert_eq!(token(1), "Bearer azure");
+    assert_eq!(
+        sent[2].url.as_str(),
+        "wss://azure.example/client/?hub=chat&id=t0k"
+    );
+
+    let error = refusal(answers(&[referral; 5]), "signalr://example.com").await;
+    assert_eq!(error.key, keys::HUB_REFUSED);
+}
+
+#[tokio::test]
+async fn a_hub_that_refuses_says_why() {
+    let error = refusal(answers(&["<html>"]), "signalr://example.com").await;
+    assert_eq!(error.key, keys::HUB_REFUSED);
+    let error = refusal(answers(&[NEGOTIATED]), "signalr://refused.example.com").await;
+    assert_eq!(error.key, keys::SOCKET_REFUSED);
+}
+
+#[tokio::test]
+async fn the_first_message_has_to_be_the_answer_to_the_handshake() {
+    async fn first(events: Vec<SocketEvent>) -> Result<Vec<String>, TransportError> {
+        let (sender, mut incoming) = mpsc::channel(8);
+        for event in events {
+            sender.send(event).await.unwrap();
+        }
+        drop(sender);
+        let (outgoing, _messages) = mpsc::unbounded_channel();
+        let mut link = HubLink {
+            sender: outgoing.downgrade(),
+            records: Records::default(),
+            early: Vec::new(),
+        };
+        link.first_records(&mut incoming).await
+    }
+    let text = |text: &str| SocketEvent::Text(text.into());
+    let records = first(vec![text("{"), text("}\u{1e}{\"type\":6}\u{1e}")]).await;
+    assert_eq!(records.unwrap(), ["{}", r#"{"type":6}"#]);
+    let closed = |reason: &str| SocketEvent::Closed {
+        code: None,
+        reason: reason.into(),
+    };
+    assert_eq!(
+        first(vec![closed("busy")]).await,
+        Err(TransportError::Hub("busy".into()))
+    );
+    let reset = TransportError::Other("reset".into());
+    assert_eq!(
+        first(vec![SocketEvent::Failed(reset.clone())]).await,
+        Err(reset)
+    );
+    for silent in [vec![], vec![closed("")], vec![SocketEvent::Binary(vec![1])]] {
+        assert!(matches!(first(silent).await, Err(TransportError::Hub(_))));
+    }
 }

@@ -144,6 +144,10 @@ pub mod keys {
     pub const IMPORT_RELATIVE_SERVER: &str = "import.relative_server";
     /// Import: parts of a description are in another file.
     pub const IMPORT_OTHER_FILE: &str = "import.other_file";
+    /// A `SignalR` hub does not let the app connect.
+    pub const HUB_REFUSED: &str = "error.hub_refused";
+    /// A message to a `SignalR` hub that is none.
+    pub const HUB_MESSAGE: &str = "error.hub_message";
     /// Import: a request needs a second login at the same time.
     pub const IMPORT_FURTHER_LOGIN: &str = "import.further_login";
     /// Import: webhooks and callbacks, which the server sends.
@@ -255,10 +259,12 @@ pub mod keys {
 
     /// All keys with the names of their placeholders, checked against the
     /// translation file by a test.
-    pub const ALL: [(&str, &[&str]); 98] = [
+    pub const ALL: [(&str, &[&str]); 100] = [
         (URL_EMPTY, &[]),
         (SOCKET_DIGEST, &[]),
         (SOCKET_MESSAGE_KIND, &[]),
+        (HUB_REFUSED, &["detail"]),
+        (HUB_MESSAGE, &["example"]),
         (SOCKET_NOT_OPEN, &[]),
         (SOCKET_REFUSED, &["status"]),
         (GRPC_AUTH, &[]),

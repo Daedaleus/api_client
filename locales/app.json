@@ -462,6 +462,14 @@
     "de": "Als Nachricht lässt sich nur Text senden: Wähle unter „Body“ JSON, Text oder GraphQL.",
     "en": "Only text can be sent as a message: choose JSON, Text or GraphQL under “Body”."
   },
+  "error.hub_refused": {
+    "de": "Keine Verbindung zum SignalR-Hub: {detail}",
+    "en": "No connection to the SignalR hub: {detail}"
+  },
+  "error.hub_message": {
+    "de": "Ein Hub braucht JSON mit der Methode, zum Beispiel {example}",
+    "en": "A hub needs JSON with the method, for example {example}"
+  },
   "error.socket_not_open": {
     "de": "Die WebSocket-Verbindung ist nicht offen.",
     "en": "The WebSocket connection is not open."
@@ -691,6 +699,10 @@
   "socket.hint": {
     "de": "Gesendet wird der Inhalt von „Body“.",
     "en": "The content of “Body” is sent."
+  },
+  "socket.hub_message": {
+    "de": "Aufruf am Hub, zum Beispiel {example}",
+    "en": "Call to the hub, for example {example}"
   },
   "socket.empty": {
     "de": "Noch keine Nachrichten. Verbinde dich mit dem Server.",

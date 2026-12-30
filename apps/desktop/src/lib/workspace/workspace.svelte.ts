@@ -60,7 +60,7 @@ import { HistoryState } from './history.svelte';
 import { type Area, Navigation } from './navigation.svelte';
 import { SettingsState } from './settings.svelte';
 import { VersionCheck } from './version-check.svelte';
-import { isGrpcUrl, isSocketUrl } from './socket.svelte';
+import { isGrpcUrl, isHubUrl, isSocketUrl } from './socket.svelte';
 import { CurlState } from './curl.svelte';
 import { SignalRState } from './signalr.svelte';
 import { DefaultsState } from './defaults.svelte';
@@ -733,6 +733,11 @@ export class Workspace {
   /** Whether the tab is about a WebSocket: by its URL, or still connected. */
   isSocket(tab: RequestTab): boolean {
     return tab.socket?.active === true || isSocketUrl(tab.draft.url, this.variablesFor(tab));
+  }
+
+  /** Whether the tab is about a SignalR hub, by its URL. */
+  isHub(tab: RequestTab): boolean {
+    return isHubUrl(tab.draft.url, this.variablesFor(tab));
   }
 
   /** Whether the tab is about a gRPC call, by its URL. */
