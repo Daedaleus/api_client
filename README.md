@@ -88,8 +88,9 @@ gh attestation verify <file> --repo Daedaleus/api_client
 
 </details>
 
-The [command line runner](https://daedaleus.github.io/api_client/cli.html) is not part of the downloads yet. To build
-it or the app yourself, see [CONTRIBUTING.md](CONTRIBUTING.md).
+The [command line runner](https://daedaleus.github.io/api_client/cli.html) for CI and scripts is a download of its
+own: `api-client-cli-….zip` for Windows, `….tar.gz` for Linux and macOS. To build it or
+the app yourself, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Quick start
 

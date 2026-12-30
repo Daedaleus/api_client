@@ -99,6 +99,13 @@ run = [
     "cargo about generate --locked --offline --fail --manifest-path apps/desktop/src-tauri/Cargo.toml --config about.toml --output-file apps/desktop/src-tauri/third-party-rust.txt about.hbs",
 ]
 
+[tasks."licenses:cli"]
+description = "Collect the license texts of all Rust crates in the command line runner (for its download)"
+run = [
+    "cargo fetch --locked",
+    "cargo about generate --locked --offline --fail --manifest-path crates/ac_cli/Cargo.toml --config about.toml --output-file target/third-party-cli.txt about.hbs",
+]
+
 [tasks.install]
 description = "Windows: release build, copy to dist and create a desktop shortcut"
 depends = ["release"]
