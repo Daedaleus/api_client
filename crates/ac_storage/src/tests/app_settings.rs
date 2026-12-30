@@ -106,3 +106,25 @@ fn client_certificates_are_tables_and_checked() {
         assert!(store.load().is_err(), "{wrong}");
     }
 }
+
+#[test]
+fn settings_of_a_newer_version_are_used_and_kept_when_saving() {
+    let temp = tempfile::tempdir().unwrap();
+    let store = FileSettings::new(temp.path());
+    let file = temp.path().join(SETTINGS_FILE);
+    let newer =
+        "format = \"cdog/settings\"\nversion = 2\nfuture = \"kept\"\n\n[proxy]\nmode = \"none\"\n";
+    std::fs::write(&file, newer).unwrap();
+    let settings = store.load().unwrap();
+    assert_eq!(settings.network.proxy, ProxySetting::None);
+
+    store.save(&settings).unwrap();
+    let backups: Vec<String> = std::fs::read_dir(temp.path())
+        .unwrap()
+        .filter_map(Result::ok)
+        .filter(|entry| entry.path() != file)
+        .map(|entry| std::fs::read_to_string(entry.path()).unwrap())
+        .collect();
+    assert_eq!(backups, [newer]);
+    assert_eq!(store.load().unwrap(), settings);
+}

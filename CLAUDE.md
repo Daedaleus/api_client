@@ -112,6 +112,10 @@ language only determines how they are implemented idiomatically.
 - **Never lose user data:** back up damaged files instead of overwriting them,
   never overwrite unreadable ones. Caches may be discarded, user data not.
 - Version stored formats (field `version`) so later changes can be migrated.
+  Every newer version opens what an older one wrote, without an end date. Before
+  changing a stored format, name or folder read
+  [docs/compatibility.md](docs/compatibility.md); files in `fixtures/released`
+  are never edited.
 - **Secrets** (tokens, passwords, API keys in environments) never in plain text
   in files meant for git and masked in the UI and in logs. They are encrypted
   with **[age](https://age-encryption.org/)** (Rust crate `age`), so a

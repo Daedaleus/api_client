@@ -144,6 +144,7 @@ name = "ac_secrets"
 version = "0.5.0"
 dependencies = [
  "ac_app",
+ "ac_domain",
  "age",
  "tempfile",
  "toml_edit",

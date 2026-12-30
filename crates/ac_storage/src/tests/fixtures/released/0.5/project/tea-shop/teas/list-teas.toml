@@ -1,0 +1,7 @@
+format = "api-client/request"
+version = 1
+name = "List teas"
+
+[request]
+method = "GET"
+url = "{{baseUrl}}/teas?origin=Japan"

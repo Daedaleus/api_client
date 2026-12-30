@@ -9,6 +9,7 @@ publish.workspace = true
 
 [dependencies]
 ac_app.workspace = true
+ac_domain.workspace = true
 age.workspace = true
 toml_edit.workspace = true
 

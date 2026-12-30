@@ -1,0 +1,7 @@
+format = "api-client/project"
+version = 1
+id = "01a2c747-f0f7-75d9-ac68-6e327afdfb6e"
+name = "Tea"
+collections = [
+    "tea-shop",
+]

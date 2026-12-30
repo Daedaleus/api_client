@@ -8,6 +8,7 @@
 //! ```
 
 use ac_app::ports::{SecretError, SecretValues};
+use ac_domain::product::is_format;
 use toml_edit::{DocumentMut, Item, Table};
 
 const FORMAT: &str = "api-client/secrets";
@@ -34,7 +35,8 @@ pub(crate) fn encode(values: &SecretValues) -> String {
 pub(crate) fn decode(text: &str) -> Result<SecretValues, SecretError> {
     let damaged = |detail: &str| SecretError::Damaged(detail.to_owned());
     let doc: DocumentMut = text.parse().map_err(|_| damaged("not valid TOML"))?;
-    if doc.get("format").and_then(Item::as_str) != Some(FORMAT) {
+    let format = doc.get("format").and_then(Item::as_str);
+    if !format.is_some_and(|found| is_format(found, FORMAT)) {
         return Err(damaged("not a secrets document"));
     }
     match doc.get("version").and_then(Item::as_integer) {
@@ -58,3 +60,7 @@ pub(crate) fn decode(text: &str) -> Result<SecretValues, SecretError> {
         })
         .collect()
 }
+
+#[cfg(test)]
+#[path = "tests/payload.rs"]
+mod tests;
