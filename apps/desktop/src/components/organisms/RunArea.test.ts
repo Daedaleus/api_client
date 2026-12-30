@@ -31,7 +31,7 @@ async function setup() {
   const workspace = new Workspace(api, storage);
   workspace.collections.apply(shop());
   await workspace.connect();
-  render(RunArea, { runner: workspace.runner });
+  render(RunArea, { workspace });
   return { api, workspace };
 }
 
@@ -48,6 +48,18 @@ function progress(api: FakeApi, collectionRunId: number, runId: number, result: 
 
 describe('RunArea', () => {
   beforeEach(() => i18n.setLocale('en'));
+
+  it('changes the collection if there are several', async () => {
+    const { workspace } = await setup();
+    workspace.openRunner('c1', 'c1', 'Shop');
+    await screen.findByRole('heading', { name: 'Run “Shop”' });
+    expect(screen.queryByRole('combobox', { name: 'Switch collection' })).toBeNull();
+    workspace.collections.apply({ ...shop(), id: 'c2', name: 'Bank' });
+    const picker = await screen.findByRole('combobox', { name: 'Switch collection' });
+    await userEvent.selectOptions(picker, 'Bank');
+    expect(await screen.findByRole('heading', { name: 'Run “Bank”' })).toBeInTheDocument();
+    expect(workspace.navigation.current?.id).toBe('c2');
+  });
 
   it('runs with the settings, shows results as they come and can stop', async () => {
     const { api, workspace } = await setup();

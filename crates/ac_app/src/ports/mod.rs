@@ -21,6 +21,7 @@ pub mod grpc;
 pub mod history;
 pub mod http;
 pub mod login;
+pub mod project;
 pub mod script;
 pub mod secrets;
 pub mod settings;
@@ -39,6 +40,7 @@ pub use grpc::GrpcMethod;
 pub use history::{HistoryError, HistoryStore, NoHistory};
 pub use http::{HttpSender, SharedCookieJar, TransportError};
 pub use login::{BrowserLogin, LoginError, PendingLogin};
+pub use project::{OpenedProject, ProjectChange};
 pub use script::{
     ScriptError, ScriptJob, ScriptOutcome, ScriptRequest, ScriptResponse, ScriptRunner, TestResult,
 };

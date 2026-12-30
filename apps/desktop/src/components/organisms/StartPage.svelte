@@ -19,6 +19,7 @@
   let address = $derived(input.trim());
 
   let open = $derived(workspace.collections.collections);
+  let projects = $derived(workspace.projects.known);
   let closed = $derived(
     workspace.collections.recent.filter(({ root }) => !open.some((other) => other.root === root)),
   );
@@ -91,22 +92,31 @@
     <div class="start-page__columns">
       <section aria-labelledby="start-page-recent">
         <h2 class="start-page__heading" id="start-page-recent">{i18n.t('start.recent')}</h2>
-        {#if open.length + closed.length === 0}
+        {#if open.length + closed.length + projects.length === 0}
           <p class="start-page__note">{i18n.t('start.no_recent')}</p>
         {/if}
         <ul class="start-page__recent">
-          {#each open as collection (collection.id)}
+          {#each projects as { root, name } (root)}
             <li class="start-page__collection">
               <button
                 type="button"
                 class="start-page__open"
-                onclick={() => void workspace.chooseCollection(collection.id)}
+                onclick={() => void workspace.chooseProject(root)}
               >
+                <span class="start-page__name">{name}</span>
+                <span class="start-page__detail" title={root}>{root}</span>
+              </button>
+              <span class="start-page__badge">{i18n.t('project.badge')}</span>
+            </li>
+          {/each}
+          {#each open as collection (collection.id)}
+            <li class="start-page__collection">
+              <div class="start-page__row">
                 <span class="start-page__name">{collection.name}</span>
                 <span class="start-page__detail">
                   {i18n.t('start.requests', { count: String(requestIds(collection).size) })}
                 </span>
-              </button>
+              </div>
               <span
                 class="start-page__badge"
                 class:start-page__badge--unsaved={collection.temporary}
@@ -120,8 +130,7 @@
               <button
                 type="button"
                 class="start-page__open"
-                onclick={() =>
-                  void workspace.collections.run({ type: 'openCollection', path: root })}
+                onclick={() => void workspace.openFolder(root)}
               >
                 <span class="start-page__name">{name || baseName(root)}</span>
                 <span class="start-page__detail" title={root}>{root}</span>
@@ -141,6 +150,7 @@
           <Button onclick={() => void workspace.createCollection()}>
             {i18n.t('menu.new_collection')}
           </Button>
+          <Button onclick={() => void workspace.createProject()}>{i18n.t('project.new')}</Button>
         </div>
       </section>
 
@@ -286,7 +296,15 @@
     cursor: pointer;
   }
 
-  .start-page__open {
+  .start-page__row {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .start-page__open,
+  .start-page__row {
     flex: 1;
     padding: var(--space-s) 0;
   }

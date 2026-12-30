@@ -9,7 +9,7 @@
 
   let query = $state('');
 
-  let hits = $derived(searchRequests(workspace.collections.collections, query));
+  let hits = $derived(searchRequests(workspace.navigation.available, query));
 
   // A new search starts empty.
   $effect(() => {

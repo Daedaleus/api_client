@@ -718,8 +718,31 @@
   "nav.update": { "de": "Update", "en": "Update" },
   "nav.runs": { "de": "Läufe", "en": "Runs" },
   "nav.needs_collection": { "de": "Dafür zuerst eine Collection öffnen", "en": "Open a collection first" },
+  "project.none": { "de": "Kein Projekt", "en": "No project" },
+  "project.choose": { "de": "Projekt wählen", "en": "Choose a project" },
+  "project.badge": { "de": "Projekt", "en": "project" },
+  "project.all": { "de": "Kein Projekt (alle Collections)", "en": "No project (all collections)" },
+  "project.new": { "de": "Neues Projekt …", "en": "New project …" },
+  "project.open": { "de": "Projekt öffnen …", "en": "Open project …" },
+  "project.rename": { "de": "Projekt umbenennen …", "en": "Rename project …" },
+  "project.forget": { "de": "Projekt aus der Liste nehmen", "en": "Take project off the list" },
+  "project.add_collection": { "de": "Collection hinzufügen", "en": "Add collection" },
+  "project.into": { "de": "Zu Projekt hinzufügen", "en": "Add to project" },
+  "project.remove_collection": { "de": "Aus „{name}“ entfernen", "en": "Remove from “{name}”" },
+  "project.empty": {
+    "de": "Dieses Projekt hat noch keine Collections. Lege eine an, öffne eine oder füge eine über das Projektmenü oben hinzu.",
+    "en": "This project has no collections yet. Create one, open one or add one from the project menu above."
+  },
+  "project.add_title": { "de": "Zu „{name}“ hinzufügen?", "en": "Add to “{name}”?" },
+  "project.add_message": {
+    "de": "Die Collection wird in die Projektdatei eingetragen. Ohne Eintrag zeigt die App wieder alle Collections.",
+    "en": "The collection is entered in the project file. Otherwise the app shows all collections again."
+  },
+  "project.not_opened": {
+    "de": "Diese Collections des Projekts ließen sich nicht öffnen: {paths}",
+    "en": "These collections of the project could not be opened: {paths}"
+  },
   "header.collection": { "de": "Collection wechseln", "en": "Switch collection" },
-  "header.all_collections": { "de": "Alle Collections", "en": "All collections" },
   "settings.appearance": { "de": "Darstellung", "en": "Appearance" },
   "settings.theme": { "de": "Hell oder dunkel", "en": "Light or dark" },
   "settings.theme_system": { "de": "Wie im System eingestellt", "en": "As set in the system" },
@@ -1258,6 +1281,18 @@
   "error.collection_exists": {
     "de": "In „{path}“ gibt es schon eine Collection.",
     "en": "“{path}” already contains a collection."
+  },
+  "error.not_a_project": {
+    "de": "„{path}“ ist kein Projekt (project.toml fehlt).",
+    "en": "“{path}” is not a project (project.toml is missing)."
+  },
+  "error.project_exists": {
+    "de": "In „{path}“ gibt es schon ein Projekt.",
+    "en": "“{path}” already contains a project."
+  },
+  "error.other_drive": {
+    "de": "„{path}“ liegt auf einem anderen Laufwerk als das Projekt und kann nicht aufgenommen werden.",
+    "en": "“{path}” is on another drive than the project and cannot be added."
   },
   "error.unknown_collection": {
     "de": "Diese Collection ist nicht mehr geöffnet.",

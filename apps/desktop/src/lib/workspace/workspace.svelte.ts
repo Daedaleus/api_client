@@ -34,6 +34,7 @@ import {
   targetOptions,
 } from './import-source';
 import { withLogin } from './login';
+import { ProjectsState, isInside } from './projects.svelte';
 import { RecipientsState } from './recipients.svelte';
 import { RunnerState } from './runner.svelte';
 import { SourceUpdate } from './source-update.svelte';
@@ -63,6 +64,8 @@ const SESSION_KEY = 'openTabs';
 export class Workspace {
   readonly collections: CollectionsState;
   readonly tabs: TabsState;
+  /** Collections that belong together. */
+  readonly projects: ProjectsState;
   /** The area and the collection the user is in. */
   readonly navigation: Navigation;
   readonly dialogs = new Dialogs();
@@ -119,7 +122,8 @@ export class Workspace {
     this.#storage = storage;
     this.collections = new CollectionsState(api, storage);
     this.tabs = new TabsState(api);
-    this.navigation = new Navigation(this.collections, this.tabs);
+    this.projects = new ProjectsState(api, storage, this.collections);
+    this.navigation = new Navigation(this.collections, this.projects, this.tabs);
     this.tabs.onopened = () => {
       if (this.navigation.besideRequests) this.go('requests');
     };
@@ -174,12 +178,14 @@ export class Workspace {
 
   /** Shows the runs of a collection or folder. */
   openRunner(collectionId: string, itemId: string, name: string): void {
+    this.navigation.choose(collectionId);
     this.runner.open({ collectionId, itemId, name });
     this.go('runs');
   }
 
   /** Shows the flows of a collection. */
   async openFlows(collectionId: string): Promise<void> {
+    this.navigation.choose(collectionId);
     this.go('flows');
     await this.flows.open(collectionId);
   }
@@ -188,18 +194,87 @@ export class Workspace {
   async showArea(area: 'flows' | 'runs'): Promise<void> {
     const { chosen, current } = this.navigation;
     const last = area === 'flows' ? this.flows.shown : (this.runner.shown?.collectionId ?? null);
-    const open = this.collections.find(chosen ?? last ?? '') ?? current;
-    if (!open) return;
+    const open = this.navigation.find(chosen ?? last) ?? current;
+    if (!open) {
+      // An empty project: there is nothing to run.
+      this.go('requests');
+      return;
+    }
     if (area === 'flows') await this.openFlows(open.id);
     else if (last === open.id) this.go('runs');
     else this.openRunner(open.id, open.id, open.name);
   }
 
-  /** Chooses one collection (`null`: all); flows and runs change with it. */
-  async chooseCollection(collectionId: string | null): Promise<void> {
+  /** Shows the current area for another collection. */
+  async chooseCollection(collectionId: string): Promise<void> {
     this.navigation.choose(collectionId);
     const { area } = this.navigation;
-    if (collectionId !== null && (area === 'flows' || area === 'runs')) await this.showArea(area);
+    if (area === 'flows' || area === 'runs') await this.showArea(area);
+  }
+
+  /** Chooses a project (`null`: none); flows and runs change with it. */
+  async chooseProject(root: string | null): Promise<void> {
+    if (root === null) this.projects.leave();
+    else if (!(await this.projects.open(root))) return;
+    this.#projectChosen();
+  }
+
+  #projectChosen(): void {
+    this.navigation.choose(null);
+    const { area } = this.navigation;
+    if (area === 'flows' || area === 'runs') void this.showArea(area);
+  }
+
+  /** Lets the user pick the folder of a project. */
+  async openProject(): Promise<void> {
+    const path = await this.#api.pickFolder();
+    if (path) await this.chooseProject(path);
+  }
+
+  /**
+   * Creates a project in a folder the user picks: with `collection`, or with
+   * the open collections in that folder.
+   */
+  async createProject(collection?: CollectionView): Promise<void> {
+    const path = await this.#api.pickFolder(targetOptions());
+    if (!path) return;
+    const name = await this.dialogs.askName({ key: 'project.new', args: {} }, baseName(path));
+    if (!name || !(await this.projects.create(path, name))) return;
+    const members = collection
+      ? [collection]
+      : this.collections.collections.filter(
+          ({ root, temporary }) => !temporary && isInside(root, path),
+        );
+    for (const { root } of members) {
+      if (!(await this.projects.add(path, root))) break;
+    }
+    this.#projectChosen();
+  }
+
+  async renameProject(): Promise<void> {
+    const before = this.projects.current?.name;
+    if (before === undefined) return;
+    const name = await this.dialogs.askName({ key: 'project.rename', args: {} }, before);
+    if (name && name !== before) await this.projects.rename(name);
+  }
+
+  /**
+   * Puts a collection into the chosen project. With `ask` the user decides
+   * (the file is shared with others). What stays outside would be hidden, so
+   * then all collections are shown again.
+   */
+  async #intoProject({ root }: CollectionView, ask: boolean): Promise<void> {
+    const project = this.projects.current;
+    if (!project || this.projects.lists(root)) return;
+    const wanted =
+      !project.readOnly &&
+      (!ask ||
+        (await this.dialogs.confirm(
+          { key: 'project.add_title', args: { name: project.name } },
+          { key: 'project.add_message', args: {} },
+        )));
+    if (wanted && (await this.projects.add(project.root, root))) return;
+    this.projects.leave();
   }
 
   /** The collection whose environment applies to what is shown (none for an unsaved request). */
@@ -229,6 +304,7 @@ export class Workspace {
   /** Opens the collections and then the tabs of the last session. */
   async restore(): Promise<void> {
     await this.collections.restore();
+    await this.projects.restore();
     // Settings that could not be applied at start are pointed out.
     const problem = await this.settings.startupProblem();
     if (problem) this.collections.error = problem;
@@ -252,7 +328,20 @@ export class Workspace {
 
   async openCollection(): Promise<void> {
     const path = await this.#api.pickFolder();
-    if (path) await this.collections.run({ type: 'openCollection', path });
+    if (path) await this.openFolder(path);
+  }
+
+  /** Opens the collection in a folder, or the project if there is no collection. */
+  async openFolder(path: string): Promise<void> {
+    const opened = await this.collections.run({ type: 'openCollection', path });
+    if (opened) {
+      await this.#intoProject(opened.collection, true);
+      return;
+    }
+    const { error } = this.collections;
+    if (error?.key !== 'error.not_a_collection') return;
+    await this.chooseProject(path);
+    if (this.collections.error?.key === 'error.not_a_project') this.collections.error = error;
   }
 
   /** Takes over what changed on disk in a collection and its open tabs. */
@@ -269,6 +358,7 @@ export class Workspace {
     try {
       while (this.#reloadWanted) {
         this.#reloadWanted = false;
+        await this.projects.reload();
         for (const { id } of [...this.collections.collections]) await this.reloadCollection(id);
       }
     } finally {
@@ -283,7 +373,9 @@ export class Workspace {
       { key: 'dialog.new_collection', args: {} },
       baseName(path),
     );
-    if (name) await this.collections.run({ type: 'createCollection', path, name });
+    if (!name) return;
+    const created = await this.collections.run({ type: 'createCollection', path, name });
+    if (created) await this.#intoProject(created.collection, false);
   }
 
   /**
@@ -394,7 +486,8 @@ export class Workspace {
   async saveCollectionAs(collectionId: string): Promise<void> {
     const path = await this.#api.pickFolder(targetOptions());
     if (!path) return;
-    await this.collections.run({ type: 'saveCollectionAs', collectionId, path });
+    const saved = await this.collections.run({ type: 'saveCollectionAs', collectionId, path });
+    if (saved) await this.#intoProject(saved.collection, false);
   }
 
   async closeCollection(collectionId: string): Promise<void> {

@@ -4,7 +4,8 @@
 use std::path::{Path, PathBuf};
 
 use ac_app::ports::{
-    CollectionStore, Location, OpenedCollection, StoreError, StoreErrorKind, TextFile,
+    CollectionStore, Location, OpenedCollection, OpenedProject, ProjectChange, StoreError,
+    StoreErrorKind, TextFile,
 };
 use ac_domain::collection::{Collection, ItemId, Request, RequestDefaults};
 use ac_domain::environment::Environment;
@@ -15,7 +16,8 @@ use crate::error::StorageError;
 use crate::format::ENVIRONMENTS_FOLDER;
 use crate::load::{LoadedCollection, load_collection};
 use crate::{
-    arrange, create, environment_file, remove, request_file, secrets_file, settings, temporary,
+    arrange, create, environment_file, project_file, remove, request_file, secrets_file, settings,
+    temporary,
 };
 
 /// How removed items are discarded.
@@ -218,6 +220,22 @@ impl CollectionStore for FileStore {
         crate::import_source_file::write_import_source(root, source).map_err(store_error)
     }
 
+    fn open_project(&self, root: &Path) -> Result<OpenedProject, StoreError> {
+        project_file::load_project(root).map_err(store_error)
+    }
+
+    fn create_project(&self, root: &Path, name: &str) -> Result<OpenedProject, StoreError> {
+        project_file::create_project(root, name).map_err(store_error)
+    }
+
+    fn change_project(
+        &self,
+        root: &Path,
+        change: &ProjectChange,
+    ) -> Result<OpenedProject, StoreError> {
+        project_file::change_project(root, change).map_err(store_error)
+    }
+
     fn temporary_root(&self) -> Result<PathBuf, StoreError> {
         Ok(temporary::temporary_root(&self.temporary_base))
     }
@@ -307,6 +325,17 @@ fn store_error(error: StorageError) -> StoreError {
             path,
             "collection exists".into(),
         ),
+        StorageError::NotAProject { path } => (
+            StoreErrorKind::NotAProject,
+            path,
+            "project.toml missing".into(),
+        ),
+        StorageError::ProjectExists { path } => {
+            (StoreErrorKind::ProjectExists, path, "project exists".into())
+        }
+        StorageError::NoRelativePath { path } => {
+            (StoreErrorKind::OtherDrive, path, "on another drive".into())
+        }
     };
     StoreError { kind, path, detail }
 }

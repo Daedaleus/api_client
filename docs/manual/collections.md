@@ -29,6 +29,29 @@ collections again when its window gets the focus, or with *Reload* in the
 collection's menu. Open requests follow, except those with unsaved changes.
 Files from a newer version of the format are shown read-only.
 
+## Projects: collections that belong together
+
+A project groups collections, e.g. all APIs of one customer. Choose it at the
+top left: the app opens its collections and shows only them. *No project (all
+collections)* shows everything that is open.
+
+- **New project …** asks for a folder and writes a `project.toml` into it.
+  Open collections inside this folder are added right away.
+- **Add collection** in the project menu, or *Add to project* in the menu of a
+  collection, adds others. *Remove from …* takes one out; its files stay.
+- What you create or save while a project is chosen is added to it. When you
+  open another collection, the app asks first, because the file is shared.
+- Unsaved imports are shown in every project until you save them.
+
+Commit `project.toml` ([format](../format/project-v1.md)) and your team can use
+it: **Open folder** on it opens the project. The app reads the file again when
+its window gets the focus and opens collections that were added. Collections
+are listed relative to the file, so they need the same place on every machine;
+the simplest way is to keep them in the same repository. The app says which
+ones it cannot find.
+
+Environments and variables still belong to each collection.
+
 ## Organising
 
 From the menu ⋯ of a collection, folder or request (or a right click):

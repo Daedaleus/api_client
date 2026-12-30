@@ -2,6 +2,7 @@
   // All environments of a collection on one page: the table of values, what
   // is missing, who can read the secrets and which value wins.
   import Button from '../atoms/Button.svelte';
+  import CollectionPicker from '../molecules/CollectionPicker.svelte';
   import Icon from '../atoms/Icon.svelte';
   import VariableTable from '../molecules/VariableTable.svelte';
   import { i18n } from '../../lib/i18n/i18n.svelte';
@@ -60,6 +61,11 @@
         </h2>
         <p class="environment-area__note">{i18n.t('variables.intro')}</p>
       </div>
+      <CollectionPicker
+        collections={workspace.navigation.available}
+        chosen={id}
+        onchoose={(other) => void workspace.chooseCollection(other)}
+      />
       <Button onclick={() => void workspace.newEnvironment(id)}>{i18n.t('env.new')}</Button>
       <Button onclick={() => void addVariable()}>{i18n.t('variables.new')}</Button>
       {#if table.dirty}

@@ -367,6 +367,7 @@ pub(crate) fn entry_names(dir: &Path, is_root: bool) -> Result<Vec<String>, Stor
         } else {
             name != settings
                 && !crate::examples_file::is_examples_file(&name)
+                && !(is_root && crate::project_file::is_project(&path))
                 && path
                     .extension()
                     .is_some_and(|extension| extension == EXTENSION)

@@ -4,19 +4,17 @@
   import { tick } from 'svelte';
 
   import Button from '../atoms/Button.svelte';
+  import CollectionPicker from '../molecules/CollectionPicker.svelte';
   import FlowResults from '../molecules/FlowResults.svelte';
   import ScriptEditor from '../molecules/ScriptEditor.svelte';
   import { i18n } from '../../lib/i18n/i18n.svelte';
-  import type { ScriptAssist } from '../../lib/script-assist';
-  import type { FlowsState } from '../../lib/workspace/flows.svelte';
+  import type { Workspace } from '../../lib/workspace/workspace.svelte';
 
-  interface Props {
-    flows: FlowsState;
-    /** Checker and completion with the API of flows. */
-    assist?: ScriptAssist | undefined;
-  }
+  let { workspace }: { workspace: Workspace } = $props();
 
-  let { flows, assist }: Props = $props();
+  let flows = $derived(workspace.flows);
+  /** Checker and completion with the API of flows. */
+  let assist = $derived(workspace.flowAssist);
 
   let editor = $state<ScriptEditor>();
   let busy = $derived(flows.running !== null);
@@ -61,6 +59,13 @@
 
   <header class="flow-area__header">
     <h2 class="flow-area__title">{flows.selected ?? flows.collection?.name ?? ''}</h2>
+    {#if flows.shown !== null}
+      <CollectionPicker
+        collections={workspace.navigation.available}
+        chosen={flows.shown}
+        onchoose={(id) => void workspace.chooseCollection(id)}
+      />
+    {/if}
     {#if flows.selected !== null}
       <Button onclick={() => void flows.remove()}>{i18n.t('flows.delete')}</Button>
       <Button disabled={!flows.dirty} onclick={() => void flows.save()}>

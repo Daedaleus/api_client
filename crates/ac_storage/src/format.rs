@@ -12,6 +12,8 @@ pub const REQUEST_FORMAT: &str = "api-client/request";
 pub const EXAMPLES_FORMAT: &str = "api-client/examples";
 /// `format` of the record of what a collection was imported from.
 pub const SOURCE_FORMAT: &str = "api-client/source";
+/// `format` of `project.toml`.
+pub const PROJECT_FORMAT: &str = "api-client/project";
 /// Added to a request's file stem for its examples file
 /// (`login.toml` → `login.examples.toml`).
 pub const EXAMPLES_SUFFIX: &str = ".examples";
@@ -25,6 +27,8 @@ use ac_app::ports::PROTOS_FOLDER;
 pub const COLLECTION_FILE: &str = "collection.toml";
 /// Optional settings file in a folder of the collection.
 pub const FOLDER_FILE: &str = "folder.toml";
+/// File that groups collections to a project.
+pub const PROJECT_FILE: &str = "project.toml";
 /// Extension of collection files.
 pub const EXTENSION: &str = "toml";
 

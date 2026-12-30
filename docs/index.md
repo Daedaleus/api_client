@@ -11,6 +11,7 @@ account, no cloud, no premium tier – everything stays on your machine.
 - [Scripts and tests](scripting.md) – TypeScript before and after a request.
 - [Command line runner](cli.md) – running a collection in CI.
 - [Collection file format](format/v1.md) – the TOML files on disk.
+- [Project file format](format/project-v1.md) – which collections belong together.
 
 ## For contributors
 

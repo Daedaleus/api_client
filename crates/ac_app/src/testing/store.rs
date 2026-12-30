@@ -14,7 +14,8 @@ use ac_domain::source::ImportSource;
 
 use super::lock;
 use crate::ports::{
-    CollectionStore, FlowFile, Location, OpenedCollection, StoreError, StoreErrorKind, TextFile,
+    CollectionStore, FlowFile, Location, OpenedCollection, OpenedProject, ProjectChange,
+    StoreError, StoreErrorKind, TextFile,
 };
 
 /// The made-up folder of a collection's flows.
@@ -31,6 +32,8 @@ pub struct MemoryStore {
     recipients: Mutex<HashMap<PathBuf, Vec<String>>>,
     /// What collections were imported from, by root.
     sources: Mutex<HashMap<PathBuf, ImportSource>>,
+    /// Projects by folder.
+    projects: Mutex<HashMap<PathBuf, OpenedProject>>,
     /// Text files to import, by path.
     files: Mutex<HashMap<PathBuf, String>>,
     /// What `write_file` wrote, byte for byte.
@@ -515,6 +518,48 @@ impl CollectionStore for MemoryStore {
     fn temporary_root(&self) -> Result<PathBuf, StoreError> {
         self.check_failure()?;
         Ok(Path::new(TEMPORARY).join(ItemId::new().to_string()))
+    }
+
+    fn open_project(&self, root: &Path) -> Result<OpenedProject, StoreError> {
+        self.check_failure()?;
+        lock(&self.projects)
+            .get(root)
+            .cloned()
+            .ok_or_else(|| StoreError {
+                kind: StoreErrorKind::NotAProject,
+                path: root.to_owned(),
+                detail: "no project".into(),
+            })
+    }
+
+    fn create_project(&self, root: &Path, name: &str) -> Result<OpenedProject, StoreError> {
+        self.check_failure()?;
+        let project = OpenedProject {
+            root: root.to_owned(),
+            id: ItemId::new(),
+            name: name.to_owned(),
+            collections: Vec::new(),
+            read_only: false,
+        };
+        lock(&self.projects).insert(root.to_owned(), project.clone());
+        Ok(project)
+    }
+
+    fn change_project(
+        &self,
+        root: &Path,
+        change: &ProjectChange,
+    ) -> Result<OpenedProject, StoreError> {
+        let mut project = self.open_project(root)?;
+        match change {
+            ProjectChange::Rename(name) => project.name.clone_from(name),
+            ProjectChange::Add(collection) => project.collections.push(collection.clone()),
+            ProjectChange::Remove(collection) => {
+                project.collections.retain(|other| other != collection);
+            }
+        }
+        lock(&self.projects).insert(root.to_owned(), project.clone());
+        Ok(project)
     }
 
     fn move_collection(&self, from: &Path, to: &Path) -> Result<(), StoreError> {

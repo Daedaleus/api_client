@@ -74,7 +74,7 @@ async function setup(...flows: string[]) {
   await workspace.connect();
   api.queryAnswers.push({ type: 'collection', collection: withFlows(...flows) });
   if (flows.length > 0) api.queryAnswers.push(source('source of a'));
-  render(FlowArea, { flows: workspace.flows, assist: workspace.flowAssist });
+  render(FlowArea, { workspace });
   await workspace.openFlows('c1');
   return { api, workspace, storage, flows: workspace.flows };
 }

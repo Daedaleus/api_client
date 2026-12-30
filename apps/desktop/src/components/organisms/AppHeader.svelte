@@ -1,13 +1,14 @@
 <script lang="ts">
-  import CollectionPicker from '../molecules/CollectionPicker.svelte';
   import EnvironmentPicker from '../molecules/EnvironmentPicker.svelte';
+  import MenuButton from '../molecules/MenuButton.svelte';
   import Icon from '../atoms/Icon.svelte';
   import { i18n } from '../../lib/i18n/i18n.svelte';
+  import { projectMenu } from '../../lib/workspace/menus';
   import type { Workspace } from '../../lib/workspace/workspace.svelte';
 
   let { workspace }: { workspace: Workspace } = $props();
 
-  let collections = $derived(workspace.collections.collections);
+  let project = $derived(workspace.projects.current);
   // An unsaved request belongs to no collection: no environment applies to it.
   let collection = $derived(workspace.environmentCollection);
 </script>
@@ -15,13 +16,11 @@
 <header class="app-header">
   <!-- CDog is short for Courierdog: the full name shows on hover. -->
   <span class="app-header__title" title={i18n.t('app.full_name')}>{i18n.t('app.title')}</span>
-  {#if collections.length > 0}
-    <CollectionPicker
-      {collections}
-      chosen={workspace.navigation.chosen}
-      onchoose={(id) => void workspace.chooseCollection(id)}
-    />
-  {/if}
+  <MenuButton
+    text={project?.name ?? i18n.t('project.none')}
+    label={project?.root ?? i18n.t('project.choose')}
+    items={projectMenu(workspace)}
+  />
   <button type="button" class="app-header__search" onclick={() => (workspace.searching = true)}>
     <Icon name="search" />
     <span>{i18n.t('search.title')}</span>

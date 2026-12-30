@@ -34,6 +34,8 @@ early development, but usable.
 
 - **Collections as plain files:** one readable TOML file per request, made to be
   versioned in git next to your code
+- **Projects** group collections; the file goes into git, so the whole team opens the
+  same ones
 - **HTTP, GraphQL, WebSocket and gRPC**, with the gRPC schema from `.proto` files
   or from the server
 - **Authentication:** Basic, Bearer, API key, Digest, AWS Signature v4, OAuth 2
