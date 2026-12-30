@@ -1,7 +1,7 @@
 # ADR S3: Tauri reality check
 
-Status: proposed (2026-11-21), go for Tauri on Windows and Linux
-(X11); Wayland and macOS still to be checked at runtime. Issue #11.
+Status: proposed (2026-11-21), go for Tauri. All releases since v0.1.0 use it;
+still to be checked by hand: Wayland and a real Mac. Issue #11.
 
 ## Context
 
@@ -38,7 +38,11 @@ between two frames (a frozen window shows as a long gap).
 - **Size:** release executable 17.4 MB (no installer yet).
 - **Linux and macOS:** CI compiles, lints and tests the desktop crate on
   `ubuntu-latest` (WebKitGTK 4.1) and `macos-latest` on every PR, so the
-  program builds there. On macOS it has **not been started** yet.
+  program builds there.
+- **Bundles:** the release pipeline (#8) builds MSI, NSIS, AppImage, deb and
+  dmg.
+- **macOS at runtime:** the release pipeline starts the app from the disk
+  image; it has to keep running for 15 s. Nobody has used it on a real Mac yet.
 - **Linux at runtime** (2026-12-26): the whole end-to-end test passes in CI
   on Ubuntu 26.04 with WebKitGTK under X11 (Xvfb). The 0.9 MB response
   appeared after ~0.06 s, the 10 MB one after ~0.25 s, both without a longer
@@ -47,11 +51,8 @@ between two frames (a frozen window shows as a long gap).
 
 ## Not checked yet
 
-- **Wayland** and **macOS** (WKWebView) at runtime: manually; there is no
-  official WebDriver for macOS yet.
-- **Bundles** (MSI/NSIS, AppImage/deb, dmg): `tauri build` without
-  `--no-bundle`. On Windows it downloads WiX and NSIS on first use; on
-  Linux and macOS it belongs in CI. Part of the release pipeline (#8).
+- **Wayland** at runtime and **using the app on macOS** (WKWebView): manually;
+  there is no official WebDriver for macOS yet.
 - **Older WebView2 versions** and Windows 10 without WebView2 (the installer
   can bundle the bootstrapper).
 
@@ -67,9 +68,10 @@ between two frames (a frozen window shows as a long gap).
    ~0.5 s frozen). Bodies with a line longer than 20 000 characters (minified
    JSON) stay plain text: the viewer draws whole lines, and such a line
    would freeze it.
-3. **Confirm Linux and macOS at runtime** before the first release: the
-   end-to-end test on Linux in CI (done, #24) and a manual start on macOS. If
-   WebKitGTK turns out unusable, this ADR is reopened.
+3. **Confirm Linux and macOS at runtime:** the end-to-end test on Linux in CI
+   (done, #24), the start on macOS in the release pipeline (done), and a check
+   by hand under Wayland and on a Mac (open, #11). If the web view turns out
+   unusable there, this ADR is reopened.
 4. Step 14 of the end-to-end test stays as a regression check: a body that
    takes more than 5 s to appear or freezes the window for more than 2 s
    fails it.
