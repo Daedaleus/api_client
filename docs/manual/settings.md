@@ -5,7 +5,18 @@
 *Settings* in the navigation on the left opens the app's settings. They belong to
 this computer, not to a collection, and apply to every request of every
 collection. They are kept in `settings.toml` in the app's configuration
-folder – never in a collection, so they do not end up in git.
+folder – never in a collection, so they do not end up in git. Your key for
+[secrets](secrets.md) lies next to it. The folder is called
+`io.github.daedaleus.cdog`:
+
+| System | Where |
+|---|---|
+| Windows | `%APPDATA%` |
+| Linux | `~/.config` |
+| macOS | `~/Library/Application Support` |
+
+Up to version 0.5 it was called `io.github.daedaleus.apiclient`; CDog renames it
+at the first start and keeps everything in it.
 
 ## Language
 

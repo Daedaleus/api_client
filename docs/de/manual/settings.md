@@ -6,7 +6,17 @@
 gehören zu diesem Rechner, nicht zu einer Collection, und gelten für jeden Request
 jeder Collection. Gespeichert werden sie in `settings.toml` im
 Konfigurationsordner der App, nie in einer Collection. Sie landen also nicht im
-Git.
+Git. Daneben liegt dein Schlüssel für [Secrets](secrets.md). Der Ordner heißt
+`io.github.daedaleus.cdog`:
+
+| System | Wo |
+|---|---|
+| Windows | `%APPDATA%` |
+| Linux | `~/.config` |
+| macOS | `~/Library/Application Support` |
+
+Bis Version 0.5 hieß er `io.github.daedaleus.apiclient`. CDog benennt ihn beim ersten
+Start um und behält alles, was darin liegt.
 
 ## Sprache
 

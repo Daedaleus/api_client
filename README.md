@@ -42,7 +42,8 @@ early development, but usable.
 - **Authentication:** Basic, Bearer, API key, Digest, AWS Signature v4, OAuth 2
   and client certificates
 - **Variables and environments:** `{{variable}}` in every field, all environments
-  side by side in a table, and a colour for each, e.g. red for production
+  side by side in a table, a colour for each, e.g. red for production, and
+  sub-environments, e.g. the roles *Customer* and *Admin* of `DEV`
 - **Encrypted secrets**, shared safely through git with your team and CI
   ([how it works](https://daedaleus.github.io/api_client/manual/secrets.html))
 - **Scripts and tests in TypeScript**, sandboxed, with type checking and
@@ -72,7 +73,7 @@ Download the file for your system from the
 
 | System | File | Note |
 |---|---|---|
-| Windows | `…-setup.exe` or `….msi` | Not code-signed. If SmartScreen warns: *More info* > *Run anyway* |
+| Windows | `…-setup.exe` (for you alone) or `….msi` (for all users of the computer) | Not code-signed. If SmartScreen warns: *More info* > *Run anyway* |
 | Linux | `….AppImage` or `….deb` | Make the AppImage executable with `chmod +x`; the `.deb` is for Debian and Ubuntu |
 | macOS 13.3 or later | `….dmg` | Apple Silicon and Intel. Not signed by a registered developer: allow the first start under *System Settings* > *Privacy & Security* > *Open Anyway* |
 
