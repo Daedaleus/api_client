@@ -45,8 +45,11 @@ fn requests(items: &[Item]) -> Vec<&Request> {
     found
 }
 
-/// The collection of 0.5, checked to be complete.
-fn shop_of_0_5(root: &Path) -> LoadedCollection {
+/// The versions that wrote the example files, all with the same content.
+const VERSIONS: [&str; 2] = ["0.5", "0.6"];
+
+/// The example collection, checked to be complete.
+fn shop(root: &Path) -> LoadedCollection {
     let loaded = load_collection(root).unwrap();
     assert!(loaded.problems.is_empty(), "{:?}", loaded.problems);
     assert!(loaded.entries.values().all(|entry| !entry.read_only));
@@ -61,13 +64,18 @@ fn shop_of_0_5(root: &Path) -> LoadedCollection {
 }
 
 #[test]
-fn a_project_of_0_5_opens_and_survives_saving() {
-    let temp = released("0.5");
+fn projects_of_every_version_open_and_survive_saving() {
+    for version in VERSIONS {
+        opens_and_survives_saving(&released(version));
+    }
+}
+
+fn opens_and_survives_saving(temp: &tempfile::TempDir) {
     let project = crate::project_file::load_project(&temp.path().join("project")).unwrap();
     assert_eq!(project.name, "Tea");
     assert!(!project.read_only);
     let root: &PathBuf = &project.collections[0];
-    let before = shop_of_0_5(root);
+    let before = shop(root);
 
     for request in requests(&before.collection.items) {
         let path = &before.entries[&request.id].path;
@@ -77,7 +85,7 @@ fn a_project_of_0_5_opens_and_survives_saving() {
         let path = &before.entries[&environment.id].path;
         environment_file::save_environment(path, environment).unwrap();
     }
-    let after = shop_of_0_5(root);
+    let after = shop(root);
     assert_eq!(after.collection, before.collection);
     assert_eq!(after.environments, before.environments);
 
@@ -91,14 +99,27 @@ fn a_project_of_0_5_opens_and_survives_saving() {
 }
 
 #[test]
-fn settings_and_history_of_0_5_are_read() {
-    let temp = released("0.5");
-    let app = temp.path().join("app");
-    let settings = FileSettings::new(&app).load().unwrap();
-    assert!(matches!(
-        settings.network.proxy,
-        ProxySetting::Manual { .. }
-    ));
-    assert_eq!(settings.network.client_certificates.len(), 2);
-    assert_eq!(FileHistory::new(&app).entries().unwrap().len(), 1);
+fn settings_and_history_of_every_version_are_read() {
+    for version in VERSIONS {
+        let temp = released(version);
+        let app = temp.path().join("app");
+        let settings = FileSettings::new(&app).load().unwrap();
+        assert!(matches!(
+            settings.network.proxy,
+            ProxySetting::Manual { .. }
+        ));
+        assert_eq!(settings.network.client_certificates.len(), 2);
+        assert_eq!(FileHistory::new(&app).entries().unwrap().len(), 1);
+    }
+}
+
+#[test]
+fn every_folder_of_example_files_is_checked() {
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/tests/fixtures/released");
+    let mut found: Vec<_> = std::fs::read_dir(folder)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .collect();
+    found.sort();
+    assert_eq!(found, VERSIONS);
 }

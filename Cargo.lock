@@ -673,7 +673,7 @@ dependencies = [
 
 [[package]]
 name = "cdog_app"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "base64 0.22.1",
  "cdog_domain",
@@ -692,7 +692,7 @@ dependencies = [
 
 [[package]]
 name = "cdog_cli"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "cdog_app",
  "cdog_domain",
@@ -709,7 +709,7 @@ dependencies = [
 
 [[package]]
 name = "cdog_desktop"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "cdog_app",
  "cdog_http",
@@ -731,7 +731,7 @@ dependencies = [
 
 [[package]]
 name = "cdog_domain"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "thiserror 2.0.21",
  "url",
@@ -740,7 +740,7 @@ dependencies = [
 
 [[package]]
 name = "cdog_http"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "cdog_app",
  "cdog_domain",
@@ -768,7 +768,7 @@ dependencies = [
 
 [[package]]
 name = "cdog_interchange"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "base64 0.22.1",
  "cdog_domain",
@@ -787,7 +787,7 @@ dependencies = [
 
 [[package]]
 name = "cdog_scripting"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "cdog_app",
  "cdog_domain",
@@ -806,7 +806,7 @@ dependencies = [
 
 [[package]]
 name = "cdog_secrets"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "age",
  "cdog_app",
@@ -817,7 +817,7 @@ dependencies = [
 
 [[package]]
 name = "cdog_storage"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "cdog_app",
  "cdog_domain",
