@@ -178,3 +178,31 @@ fn rejects_payloads_it_does_not_know() {
         SecretValues::new()
     );
 }
+
+#[test]
+fn the_former_variable_names_count_unless_the_current_ones_are_set() {
+    let config = |set: &[(&str, &str)]| {
+        KeyConfig::from_variables(PathBuf::from("default"), |name| {
+            set.iter()
+                .find(|(key, _)| *key == name)
+                .map(|(_, value)| (*value).into())
+        })
+    };
+    assert_eq!(config(&[]).identity_file, PathBuf::from("default"));
+    assert_eq!(config(&[]).ci_identity, None);
+
+    let old = [
+        ("API_CLIENT_IDENTITY", "old key"),
+        ("API_CLIENT_IDENTITY_FILE", "old file"),
+    ];
+    assert_eq!(config(&old).identity_file, PathBuf::from("old file"));
+    assert_eq!(config(&old).ci_identity.as_deref(), Some("old key"));
+
+    let both = [
+        &old[..],
+        &[("CDOG_IDENTITY", "key"), ("CDOG_IDENTITY_FILE", "file")],
+    ]
+    .concat();
+    assert_eq!(config(&both).identity_file, PathBuf::from("file"));
+    assert_eq!(config(&both).ci_identity.as_deref(), Some("key"));
+}

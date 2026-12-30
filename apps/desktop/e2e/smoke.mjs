@@ -104,8 +104,7 @@ if (!(process.platform in DRIVERS)) {
 }
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const program =
-  process.argv[2] ??
-  path.join(ROOT, 'target', 'release', WINDOWS ? 'cdog.exe' : 'cdog');
+  process.argv[2] ?? path.join(ROOT, 'target', 'release', WINDOWS ? 'cdog.exe' : 'cdog');
 
 const steps = [];
 /** stdout and stderr of the program, shown when the test fails. */
@@ -490,9 +489,10 @@ writeFileSync(devFile, readFileSync(devFile, 'utf8').replace('http://localhost:8
 const projectDir = path.join(path.dirname(collectionDir), 'depot-project');
 const projectFile = path.join(projectDir, 'project.toml');
 mkdirSync(path.join(projectDir, 'stock'), { recursive: true });
+// Both files as they were written before 0.6.
 writeFileSync(
   path.join(projectDir, 'stock', 'collection.toml'),
-  `format = "cdog/collection"
+  `format = "api-client/collection"
 version = 1
 id = "0193a8f2-7c1e-7b40-9d3a-5f2c8e1b4b01"
 name = "Stock API"
@@ -500,7 +500,7 @@ name = "Stock API"
 );
 writeFileSync(
   projectFile,
-  `format = "cdog/project"
+  `format = "api-client/project"
 version = 1
 id = "0193a8f2-7c1e-7b40-9d3a-5f2c8e1b4b02"
 name = "Depot"
@@ -1252,7 +1252,10 @@ check(
     ),
   'Swagger 2.0 description imported',
 );
-const brunoFile = path.join(ROOT, 'crates/cdog_interchange/src/tests/fixtures/bruno-shop/bruno.json');
+const brunoFile = path.join(
+  ROOT,
+  'crates/cdog_interchange/src/tests/fixtures/bruno-shop/bruno.json',
+);
 const fromBruno = path.join(collections, 'imported-from-bruno');
 const brunoAck = await evaluate(`window.__TAURI_INTERNALS__.invoke('execute', {
   command: {

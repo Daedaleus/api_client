@@ -75,6 +75,8 @@ specta-typescript = "=0.0.15"
 tauri = "2"
 tauri-build = "2"
 tauri-plugin-dialog = "2"
+# rfd: as the dialog plugin sets it up, no features of its own.
+rfd = { version = "0.18", default-features = false }
 tauri-specta = { version = "=2.0.0-rc.29", features = ["derive"] }
 thiserror = "2"
 # yaml-rust2: reading OpenAPI descriptions written in YAML (pure Rust,

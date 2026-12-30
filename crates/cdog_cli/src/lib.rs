@@ -35,7 +35,7 @@ use cdog_app::{App, Command, CommandAck, Ports, RunPlan};
 use cdog_http::{DEFAULT_TIMEOUT, LoopbackLogin, ReqwestSender};
 use cdog_scripting::QuickJsRunner;
 use cdog_secrets::{AgeVault, KeyConfig};
-use cdog_storage::FileStore;
+use cdog_storage::{FileStore, app_folders};
 use clap::Parser;
 
 pub use args::{Args, FlowsArgs, Format, RunArgs};
@@ -89,21 +89,9 @@ pub fn main(arguments: impl IntoIterator<Item = std::ffi::OsString>) -> ExitCode
 
 /// The user's key file name in the app's config folder (as the desktop app).
 const IDENTITY_FILE: &str = "identity.txt";
-/// The desktop app's identifier, which names its config folder.
-const APP_ID: &str = "io.github.daedaleus.cdog";
-
 /// The app's config folder, where the desktop app keeps the user's key.
 fn config_dir() -> PathBuf {
-    let base = if cfg!(windows) {
-        std::env::var_os("APPDATA").map(PathBuf::from)
-    } else if cfg!(target_os = "macos") {
-        std::env::home_dir().map(|home| home.join("Library/Application Support"))
-    } else {
-        std::env::var_os("XDG_CONFIG_HOME")
-            .map(PathBuf::from)
-            .or_else(|| std::env::home_dir().map(|home| home.join(".config")))
-    };
-    base.unwrap_or_default().join(APP_ID)
+    app_folders::in_use(&app_folders::config_base().unwrap_or_default())
 }
 
 /// The app as the command line wires it.

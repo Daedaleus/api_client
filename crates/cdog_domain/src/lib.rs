@@ -14,9 +14,10 @@
 //!   does.
 //! - [`dynamic`]: values made anew for every request (`{{$uuid}}`).
 //! - [`environment`]: environments, variables and `{{name}}` placeholders.
+//! - [`environment_tree`]: environments that belong to other ones.
 //! - [`params`]: path variables (`/users/:id`) and switched-off query
 //!   parameters.
-//! - [`product`]: the names files say what they are with.
+//! - [`product`]: the names of the app and its files, former ones included.
 //! - [`scope`]: which value wins when variables are defined in several
 //!   places (collection, environment, folders, request).
 //! - [`tls`]: whether server certificates are checked (inherited).

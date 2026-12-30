@@ -1,4 +1,4 @@
-format = "cdog/request"
+format = "api-client/request"
 version = 1
 name = "List teas"
 

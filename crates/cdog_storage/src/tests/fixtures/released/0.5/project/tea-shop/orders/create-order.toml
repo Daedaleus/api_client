@@ -1,4 +1,4 @@
-format = "cdog/request"
+format = "api-client/request"
 version = 1
 name = "Create order"
 id = "141426d3-8f15-56dd-8c49-57c8fa9725f5"

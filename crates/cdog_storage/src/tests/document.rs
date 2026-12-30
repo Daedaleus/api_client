@@ -49,9 +49,9 @@ fn order_must_be_an_array_of_strings() {
 }
 
 #[test]
-fn files_with_the_next_format_name_are_read() {
+fn files_from_before_the_rename_are_still_read() {
     let path = PathBuf::from("a.toml");
-    let text = "format = \"cdog/request\"\nversion = 1\n";
+    let text = "format = \"api-client/request\"\nversion = 1\n";
     let parsed = parse(&path, text, crate::format::REQUEST_FORMAT).unwrap();
     // Opening changes nothing.
     assert_eq!(parsed.doc.to_string(), text);

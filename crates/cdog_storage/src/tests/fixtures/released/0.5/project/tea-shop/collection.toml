@@ -1,4 +1,4 @@
-format = "cdog/collection"
+format = "api-client/collection"
 version = 1
 name = "Tea Shop API"
 order = ["account", "teas", "orders"]

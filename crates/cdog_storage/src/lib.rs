@@ -33,11 +33,13 @@
 //! - [`store`]: [`FileStore`], the `CollectionStore` port of `cdog_app`.
 //! - [`history`]: [`FileHistory`], the `HistoryStore` port (request history).
 //! - [`cookies`]: [`FileCookies`], the `CookieStore` port (cookies between two starts).
+//! - [`app_folders`]: where the app keeps its own files, also under its former name.
 //! - [`app_settings`]: [`FileSettings`], the `SettingsStore` port (the app's own settings).
 //! - [`names`]: file and folder names from display names.
 //! - `order`: keeping `order` lists in step with their folder.
 //! - `document`: reading and updating TOML values in place, atomic writes.
 
+pub mod app_folders;
 pub mod app_settings;
 pub mod arrange;
 mod auth;

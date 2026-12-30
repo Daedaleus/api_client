@@ -317,13 +317,13 @@ language only determines how they are implemented idiomatically.
   in QuickJS inside `cdog_scripting` behind the `ScriptAssist` port (below the
   replaceable UI); oxc gives instant syntax errors until it is ready
   ([ADR S2](docs/adr/s2-script-assist.md)).
-- **Open decisions** *(open)*: final UI framework and final product name.
+- **Open decisions** *(open)*: final UI framework.
 - **Name caution:** "Bruno" and "Postman" are third-party names – use them only
   to describe compatibility/import, not as or in the project name or branding.
 - **Repository and branch:** <https://github.com/Daedaleus/api_client>
   (public), branch `main`. "api_client" is the repository name.
-- **Product name (provisional):** CDog, short for Courierdog (#13). It is used
-  for everything the user sees. Technical names stay until the name is final:
-  binaries (`cdog`), app identifier, `CDOG_*` variables, the file
-  format (`cdog/…`) and the crate prefix `ac_`. Changing the identifier or
-  the format needs a migration, or users lose settings, keys and collections.
+- **Product name (decided):** CDog, short for Courierdog. The app's program is
+  `cdog`, the command line `clidog`, crates are `cdog_*`, variables `CDOG_*`, the
+  file format `cdog/…`, the app identifier `io.github.daedaleus.cdog`. Before 0.6
+  they were called `api-client…`; the former names of files, folders and
+  variables stay readable (`cdog_domain::product`), keep it that way.

@@ -16,10 +16,12 @@ Decisions with lasting impact are recorded as ADRs in [`docs/adr/`](https://gith
 
 ## Workspace and dependency direction
 
-Local crates use the neutral prefix `ac_` until the product name is chosen.
+Local crates are called after the product, `cdog_…`; the command line program
+is `clidog`. Before 0.6 both had other names: `cdog_domain::product` knows the
+former ones, so that files, folders and variables from then still work.
 
 ```
-       apps/desktop (cdog_desktop, Tauri)   crates/cdog_cli   [ac_egui, fallback]
+       apps/desktop (cdog_desktop, Tauri)   crates/cdog_cli   [egui, fallback]
                           \                        |                   /
                            +---- composition roots: wire adapters into cdog_app ----+
                                        |                     |

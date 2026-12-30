@@ -1,4 +1,4 @@
-format = "cdog/examples"
+format = "api-client/examples"
 version = 1
 
 [[example]]

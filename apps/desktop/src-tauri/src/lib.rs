@@ -22,7 +22,7 @@ use cdog_app::{App, AppEvent, Command, CommandAck, Ports, Query, QueryResult, Us
 use cdog_http::{BrowserOpener, DEFAULT_TIMEOUT, LoopbackLogin, ReqwestSender, SystemBrowser};
 use cdog_scripting::{QuickJsRunner, TsAssist, TypeScriptFiles};
 use cdog_secrets::{AgeVault, KeyConfig};
-use cdog_storage::{FileCookies, FileHistory, FileSettings, FileStore};
+use cdog_storage::{FileCookies, FileHistory, FileSettings, FileStore, app_folders};
 use serde::Serialize;
 #[cfg(feature = "bindings")]
 use specta_typescript::Typescript;
@@ -44,6 +44,11 @@ type DesktopApp = App<
 /// The TypeScript compiler and libraries for the script checker, packed by
 /// `build.rs`; unpacked when the first script editor asks.
 const TYPESCRIPT: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/typescript.deflate"));
+
+/// The translation file, for a message before the window exists.
+const MESSAGES: &str = include_str!("../../../../locales/app.json");
+/// Text: the folders of the former version cannot be taken over.
+const FOLDERS_IN_USE: &str = "error.folders_in_use";
 
 /// The user's own key for secrets, in the app's config folder (ADR S4).
 const IDENTITY_FILE: &str = "identity.txt";
@@ -204,11 +209,46 @@ pub fn export_bindings(path: &Path) -> Result<(), specta_typescript::Error> {
         .export(Typescript::default().header(BINDINGS_HEADER), path)
 }
 
+/// The app's folders get its current name before anything opens them (the web
+/// view keeps files in one). Not with folders of a test: the user's are none
+/// of its business then.
+///
+/// `false` if that is not possible: starting anyway would look as if
+/// settings, key and open collections were lost.
+fn folders_ready() -> bool {
+    let isolated = [CONFIG_DIR_VARIABLE, DATA_DIR_VARIABLE]
+        .iter()
+        .any(|name| std::env::var_os(name).is_some());
+    if isolated {
+        return true;
+    }
+    let Err(error) = app_folders::adopt_legacy(&app_folders::bases()) else {
+        return true;
+    };
+    rfd::MessageDialog::new()
+        .set_level(rfd::MessageLevel::Error)
+        .set_title("CDog")
+        .set_description(format!("{}\n\n{error}", in_every_language(FOLDERS_IN_USE)))
+        .show();
+    false
+}
+
+/// The text `key` in all languages: the user's choice is not known yet.
+fn in_every_language(key: &str) -> String {
+    let texts: serde_json::Value = serde_json::from_str(MESSAGES).unwrap_or_default();
+    let texts = texts[key].as_object().into_iter().flatten();
+    let texts: Vec<&str> = texts.filter_map(|(_, text)| text.as_str()).collect();
+    texts.join("\n\n")
+}
+
 /// Runs the desktop app until the window is closed.
 ///
 /// # Panics
 /// If the window system or the web view cannot be started.
 pub fn run() {
+    if !folders_ready() {
+        return;
+    }
     let builder = specta_builder();
     tauri::Builder::default()
         // Native folder picker for opening and creating collections.

@@ -2,6 +2,7 @@ use std::path::Path;
 
 use cdog_domain::collection::Request;
 use cdog_domain::environment::{Environment, Variable};
+use cdog_domain::product::{APP_ID, LEGACY_APP_ID};
 use wiremock::matchers::{method, path};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
@@ -193,5 +194,7 @@ fn the_program_parses_its_command_line() {
     );
     assert_eq!(ExitCode::from(Outcome::Passed), ExitCode::SUCCESS);
     assert_eq!(ExitCode::from(Outcome::Failed), ExitCode::from(1));
-    assert!(config_dir().ends_with(APP_ID));
+    // Under its former name as long as the desktop app has not renamed it.
+    let folder = config_dir();
+    assert!(folder.ends_with(APP_ID) || folder.ends_with(LEGACY_APP_ID));
 }

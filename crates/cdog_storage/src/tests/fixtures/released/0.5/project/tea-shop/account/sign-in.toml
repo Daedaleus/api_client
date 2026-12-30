@@ -1,4 +1,4 @@
-format = "cdog/request"
+format = "api-client/request"
 version = 1
 name = "Sign in"
 id = "c86d4b9c-38a8-5350-b225-a4ca9669c615"

@@ -1,4 +1,4 @@
-format = "cdog/settings"
+format = "api-client/settings"
 version = 1
 
 [proxy]

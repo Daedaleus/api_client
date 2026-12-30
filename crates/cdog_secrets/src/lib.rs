@@ -11,6 +11,7 @@ mod keys;
 mod payload;
 mod recipients;
 
+use std::ffi::OsString;
 use std::io::{Read, Write};
 use std::path::PathBuf;
 
@@ -39,10 +40,20 @@ impl KeyConfig {
     #[must_use]
     pub fn from_environment(default_file: PathBuf) -> Self {
         Self {
-            identity_file: std::env::var_os(IDENTITY_FILE_VARIABLE)
-                .map_or(default_file, PathBuf::from),
-            ci_identity: std::env::var(CI_VARIABLE).ok(),
             ssh_dir: std::env::home_dir().map(|home| home.join(".ssh")),
+            ..Self::from_variables(default_file, |name| std::env::var_os(name))
+        }
+    }
+
+    /// The variables' former names count if the current ones are not set.
+    fn from_variables(default_file: PathBuf, variable: impl Fn(&str) -> Option<OsString>) -> Self {
+        let either = |name, legacy| variable(name).or_else(|| variable(legacy));
+        Self {
+            identity_file: either(IDENTITY_FILE_VARIABLE, keys::LEGACY_IDENTITY_FILE_VARIABLE)
+                .map_or(default_file, PathBuf::from),
+            ci_identity: either(CI_VARIABLE, keys::LEGACY_CI_VARIABLE)
+                .and_then(|text| text.into_string().ok()),
+            ssh_dir: None,
         }
     }
 }

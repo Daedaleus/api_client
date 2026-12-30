@@ -25,7 +25,7 @@ curl -fsSL https://github.com/Daedaleus/api_client/releases/latest/download/clid
 ```
 
 For the same result every time, use a fixed version: replace `latest/download`
-with `download/v0.5.0`. macOS blocks a program downloaded with the browser;
+with `download/v0.6.0`. macOS blocks a program downloaded with the browser;
 downloaded with `curl` as above it runs. From source:
 `cargo build --release -p cdog_cli`.
 
@@ -76,7 +76,9 @@ response, or a status of 400 or more), `2` when the run could not start
 **Secrets** are decrypted with the user's own key (the same as the desktop
 app's). In CI, put the content of an age key file into the environment
 variable `CDOG_IDENTITY` and add its public key to the collection's
-recipients ([ADR S4](adr/s4-age-keys.md)).
+recipients ([ADR S4](adr/s4-age-keys.md)). Before 0.6 the variable was called
+`API_CLIENT_IDENTITY` and the program `api-client-cli`; the variable still works
+under that name.
 
 **OAuth 2:** client credentials work as in the app. The authorization code
 opens the browser for signing in, so it is meant for runs on a developer's

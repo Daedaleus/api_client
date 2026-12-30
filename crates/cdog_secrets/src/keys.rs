@@ -16,6 +16,11 @@ pub const CI_VARIABLE: &str = "CDOG_IDENTITY";
 /// location, isolated tests).
 pub const IDENTITY_FILE_VARIABLE: &str = "CDOG_IDENTITY_FILE";
 
+/// [`CI_VARIABLE`] before 0.6; pipelines may still set it.
+pub(crate) const LEGACY_CI_VARIABLE: &str = "API_CLIENT_IDENTITY";
+/// [`IDENTITY_FILE_VARIABLE`] before 0.6.
+pub(crate) const LEGACY_IDENTITY_FILE_VARIABLE: &str = "API_CLIENT_IDENTITY_FILE";
+
 /// SSH keys tried for decrypting, in `~/.ssh`.
 const SSH_KEYS: [&str; 2] = ["id_ed25519", "id_rsa"];
 

@@ -24,7 +24,7 @@ curl -fsSL https://github.com/Daedaleus/api_client/releases/latest/download/clid
 ./clidog-linux-x64/clidog run ./my-api --env Staging
 ```
 
-Soll jeder Lauf dieselbe Version nehmen, ersetze `latest/download` durch `download/v0.5.0`.
+Soll jeder Lauf dieselbe Version nehmen, ersetze `latest/download` durch `download/v0.6.0`.
 macOS blockiert ein mit dem Browser geladenes Programm; mit `curl` wie oben geladen startet
 es. Aus dem Quellcode baust du es mit `cargo build --release -p cdog_cli`.
 
@@ -72,7 +72,9 @@ unbekannte Umgebung, nichts passt zu `--only`).
 **Secrets** werden mit dem eigenen Schlüssel entschlüsselt (demselben wie in der App). In der CI
 legst du den Inhalt einer age-Schlüsseldatei in die Umgebungsvariable `CDOG_IDENTITY` und
 trägst ihren öffentlichen Schlüssel als Empfänger der Collection ein
-([Secrets einfach erklärt](manual/secrets.md#secrets-in-der-ci)).
+([Secrets einfach erklärt](manual/secrets.md#secrets-in-der-ci)). Vor 0.6 hieß die Variable
+`API_CLIENT_IDENTITY` und das Programm `api-client-cli`. Der alte Name der Variable funktioniert
+weiterhin.
 
 **OAuth 2:** Client Credentials funktionieren wie in der App. Der Authorization Code öffnet den
 Browser zur Anmeldung, ist also für Läufe auf dem eigenen Rechner gedacht, nicht für die CI.

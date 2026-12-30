@@ -1,4 +1,4 @@
-format = "cdog/source"
+format = "api-client/source"
 version = 1
 url = "https://api.teashop.example/openapi.json"
 

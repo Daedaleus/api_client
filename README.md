@@ -28,7 +28,7 @@ A fast desktop app for Windows, Linux and macOS, written in Rust – an
 alternative to tools like Bruno or Postman. **No premium tier, no account, no
 cloud:** every feature is available to everyone.
 
-CDog is short for *Courierdog*. The name is provisional, and the app is still in
+CDog is short for *Courierdog*. The app is still in
 early development, but usable.
 
 ## Features
