@@ -124,7 +124,7 @@ jobs:
           extension=
           if [ "$RUNNER_OS" = Windows ]; then extension=.exe; fi
           cp "apps/desktop/src-tauri/binaries/clidog-$TARGET$extension" "cli/$NAME/clidog$extension"
-          cp LICENSE-MIT LICENSE-APACHE target/third-party-cli.txt "cli/$NAME/licenses/"
+          cp LICENSE-MIT LICENSE-APACHE apps/desktop/src-tauri/third-party-cli.txt "cli/$NAME/licenses/"
           cd cli
           if [ "$RUNNER_OS" = Windows ]; then
             7z a "../installers/$NAME.zip" "$NAME"

@@ -104,7 +104,7 @@ run = [
 description = "Collect the license texts of all Rust crates in the command line runner (for its download and the installers)"
 run = [
     "cargo fetch --locked",
-    "cargo about generate --locked --offline --fail --manifest-path crates/cdog_cli/Cargo.toml --config about.toml --output-file target/third-party-cli.txt about.hbs",
+    "cargo about generate --locked --offline --fail --manifest-path crates/cdog_cli/Cargo.toml --config about.toml --output-file apps/desktop/src-tauri/third-party-cli.txt about.hbs",
 ]
 
 [tasks.install]
