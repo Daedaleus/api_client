@@ -137,6 +137,28 @@ answer if in doubt. With OAuth 2 and signing in in the browser each environment
 has a sign-in of its own, but the browser may silently use the account that is
 already signed in there. Sign out in between.
 
+## Trying values
+
+What does the API answer for the ids 1 to 200? *Try values …* in the menu of a
+request, or the switch at the top of *Runs*, sends a saved request once per value:
+
+- **Place**: where the values go – a path variable, a query parameter, a value in
+  a JSON body, a form field, a header or any variable the request uses. Everything
+  else stays as saved, scripts and authentication included.
+- **Values**: a **range of numbers** (`001` keeps its zeros) or a **list** with one
+  value per line, at most 1000. In a JSON body text stays text, and a number stays
+  a number if the value is one.
+- **Pause between requests** is 100 ms at first, so that no server is flooded.
+  **Stop** ends it after the current request.
+
+The table shows status, size and time per value. From five answers on, a dot marks
+what is unlike the others: a rarer status, an unusual size among answers with the same
+status, or a far slower answer. **Only notable ones** hides the rest. That is a hint,
+not a verdict – click a value to see its answer.
+
+These requests are not added to the history. Requests that create, change or delete
+something do so once per value. Only test servers you are allowed to test.
+
 ## Flows: tests over several requests
 
 <picture>

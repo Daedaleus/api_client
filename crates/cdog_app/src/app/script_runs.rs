@@ -153,6 +153,24 @@ where
         steps: &[ScriptStep],
         prepared: Option<Prepared>,
     ) -> Execution {
+        self.execute_steps(outgoing, steps, prepared, true).await
+    }
+
+    /// Like [`Self::run_with_scripts`], but not added to the history.
+    pub(super) async fn run_unrecorded(&self, outgoing: &OutgoingRequest) -> Execution {
+        match self.script_steps(outgoing) {
+            Ok(steps) => self.execute_steps(outgoing, &steps, None, false).await,
+            Err(error) => Execution::failed(error.user_text(), Vec::new(), Vec::new()),
+        }
+    }
+
+    async fn execute_steps(
+        &self,
+        outgoing: &OutgoingRequest,
+        steps: &[ScriptStep],
+        prepared: Option<Prepared>,
+        record: bool,
+    ) -> Execution {
         let mut logs = Vec::new();
         let mut tests = Vec::new();
         let mut outgoing = outgoing.clone();
@@ -188,7 +206,9 @@ where
         if uses_cookies {
             self.keep_cookies(collection_of(&outgoing).as_deref());
         }
-        self.record_history(&outgoing, &sent, &response, &masking);
+        if record {
+            self.record_history(&outgoing, &sent, &response, &masking);
+        }
         let mut script_error = None;
         if let Ok(received) = &response {
             for step in steps.iter().rev() {

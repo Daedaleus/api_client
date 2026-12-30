@@ -74,6 +74,8 @@ export type {
   SchemaFindingView,
   TestResultView,
   TransportDraft,
+  TryPlace,
+  TryPlaceView,
   UserText,
   VariableUseView,
 } from './bindings';

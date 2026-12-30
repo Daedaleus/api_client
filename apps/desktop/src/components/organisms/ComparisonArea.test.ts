@@ -196,9 +196,9 @@ describe('ComparisonArea', () => {
     expect(await screen.findByText(/Stopped\./)).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'One by one' }));
-    expect(workspace.comparing).toBe(false);
+    expect(workspace.runMode).toBe('run');
     expect(workspace.runner.shown?.itemId).toBe('c1');
-    await workspace.chooseRunMode(true);
+    await workspace.chooseRunMode('compare');
     expect(workspace.comparison.entries).toHaveLength(1);
   });
 

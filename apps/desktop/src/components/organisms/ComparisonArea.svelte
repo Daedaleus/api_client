@@ -32,7 +32,7 @@
       <h2 class="comparison-area__title">
         {i18n.t('comparison.title', { name: comparison.shown.name })}
       </h2>
-      <RunModes comparing onchoose={(comparing) => void workspace.chooseRunMode(comparing)} />
+      <RunModes chosen="compare" onchoose={(mode) => void workspace.chooseRunMode(mode)} />
       <CollectionPicker
         collections={workspace.navigation.available}
         chosen={comparison.shown.collectionId}

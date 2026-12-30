@@ -97,6 +97,12 @@ pub enum AppError {
     /// The request that should be sent first with every role is gone.
     #[error("the request to send first is gone")]
     AccessBeforeGone,
+    /// No values to try, or more than [`crate::view::MAX_TRIED_VALUES`].
+    #[error("no values to try, or too many")]
+    ValuesToTry,
+    /// The request does not have the place for tried values any more.
+    #[error("the request does not have this place any more")]
+    TryPlaceGone,
     /// The collection has no flow to run, or none of this name.
     #[error("no flow {0:?}")]
     NoFlow(Option<String>),
@@ -257,6 +263,9 @@ impl AppError {
             Self::EnvironmentTree(error) => error.user_text(),
             Self::NothingExpected => UserText::new(keys::NOTHING_EXPECTED),
             Self::AccessBeforeGone => UserText::new(keys::ACCESS_BEFORE_GONE),
+            Self::ValuesToTry => UserText::new(keys::VALUES_TO_TRY)
+                .with("max", crate::view::MAX_TRIED_VALUES.to_string()),
+            Self::TryPlaceGone => UserText::new(keys::TRY_PLACE_GONE),
             Self::NothingToRun(path) => {
                 UserText::new(keys::NOTHING_TO_RUN).with("path", path.clone())
             }
@@ -283,13 +292,18 @@ impl AppError {
             Self::EmptyName => UserText::new(keys::NAME_EMPTY),
             Self::ResponseGone => UserText::new(keys::RESPONSE_GONE),
             Self::ExampleNotText => UserText::new(keys::EXAMPLE_NOT_TEXT),
-            Self::Cookie(problem) => UserText::new(match problem {
-                cdog_domain::cookie::CookieProblem::Name => keys::COOKIE_NAME,
-                cdog_domain::cookie::CookieProblem::Value => keys::COOKIE_VALUE,
-                cdog_domain::cookie::CookieProblem::Domain => keys::COOKIE_DOMAIN,
-                cdog_domain::cookie::CookieProblem::Path => keys::COOKIE_PATH,
-            }),
+            Self::Cookie(problem) => cookie_text(*problem),
             Self::Store(error) => error.user_text(),
         }
     }
+}
+
+fn cookie_text(problem: cdog_domain::cookie::CookieProblem) -> UserText {
+    use cdog_domain::cookie::CookieProblem;
+    UserText::new(match problem {
+        CookieProblem::Name => keys::COOKIE_NAME,
+        CookieProblem::Value => keys::COOKIE_VALUE,
+        CookieProblem::Domain => keys::COOKIE_DOMAIN,
+        CookieProblem::Path => keys::COOKIE_PATH,
+    })
 }

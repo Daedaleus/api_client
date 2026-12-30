@@ -43,6 +43,8 @@ early development, but usable.
   and client certificates
 - **Compare roles:** send the same requests as several users and see who may do
   what; record it and check it in CI
+- **Try values:** send a request with a range of ids or a list of values and see which
+  answers stand out
 - **Checks responses against the OpenAPI description:** missing fields, wrong types and
   fields nobody documented, without a script
 - **Variables and environments:** `{{variable}}` in every field, all environments

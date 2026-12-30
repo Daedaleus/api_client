@@ -47,7 +47,7 @@ import { ProjectsState, isInside } from './projects.svelte';
 import { KeysState } from './keys.svelte';
 import { RecipientsState } from './recipients.svelte';
 import { ComparisonState } from './comparison.svelte';
-import { RunnerState, type RunTarget } from './runner.svelte';
+import { type RunMode, RunnerState, type RunTarget } from './runner.svelte';
 import { SourceUpdate } from './source-update.svelte';
 import type { RequestTab } from './request-tab.svelte';
 import { type AnyTab, TabsState } from './tabs.svelte';
@@ -61,6 +61,7 @@ import { GrpcMethodsState } from './grpc-methods.svelte';
 import { HistoryState } from './history.svelte';
 import { type Area, Navigation } from './navigation.svelte';
 import { SettingsState } from './settings.svelte';
+import { TriesState } from './tries.svelte';
 import { VersionCheck } from './version-check.svelte';
 import { isGrpcUrl, isHubUrl, isSocketUrl } from './socket.svelte';
 import { CurlState } from './curl.svelte';
@@ -103,8 +104,10 @@ export class Workspace {
   /** Running a collection or folder (dialog). */
   readonly runner: RunnerState;
   readonly comparison: ComparisonState;
-  /** The runs area compares roles instead of running. */
-  comparing = $state(false);
+  /** Trying values at a place of a request. */
+  readonly tries: TriesState;
+  /** What the runs area shows. */
+  runMode = $state<RunMode>('run');
   /** An update of a collection from its source, to look at first. */
   readonly sourceUpdate: SourceUpdate;
   /** Tests over several requests (dialog). */
@@ -177,6 +180,7 @@ export class Workspace {
     this.version = new VersionCheck(api, storage);
     this.runner = new RunnerState(api, this.collections, this.tabs, this.environments);
     this.comparison = new ComparisonState(api, this.collections, this.tabs, this.environments);
+    this.tries = new TriesState(api, this.collections, this.tabs, this.environments);
     this.sourceUpdate = new SourceUpdate({
       api,
       dialogs: this.dialogs,
@@ -219,34 +223,50 @@ export class Workspace {
   openRunner(collectionId: string, itemId: string, name: string): void {
     this.navigation.choose(collectionId);
     this.runner.open({ collectionId, itemId, name });
-    this.comparing = false;
+    this.runMode = 'run';
     this.go('runs');
   }
 
   /** Shows the comparison of roles for a collection or folder. */
   async openComparison(collectionId: string, itemId: string, name: string): Promise<void> {
     this.navigation.choose(collectionId);
-    this.comparing = true;
+    this.runMode = 'compare';
     this.go('runs');
     await this.comparison.open({ collectionId, itemId, name });
   }
 
+  /** Shows trying values for a request, or to choose one of a collection. */
+  async openTries(collectionId: string, itemId: string, name: string): Promise<void> {
+    this.navigation.choose(collectionId);
+    this.runMode = 'try';
+    this.go('runs');
+    await this.tries.open({ collectionId, itemId, name });
+  }
+
+  /** The state behind what the runs area shows. */
+  get #runs(): RunnerState | ComparisonState | TriesState {
+    return { run: this.runner, compare: this.comparison, try: this.tries }[this.runMode];
+  }
+
   /** What the runs area is about. */
   get #runTarget(): RunTarget | null {
-    return this.comparing ? this.comparison.shown : this.runner.shown;
+    return this.#runs.shown;
   }
 
   /** Starts what the runs area is set to. */
   startRun(): Promise<void> {
-    return this.comparing ? this.comparison.start() : this.runner.start();
+    return this.#runs.start();
   }
 
-  /** Switches the runs area between running and comparing roles. */
-  async chooseRunMode(comparing: boolean): Promise<void> {
+  /** Switches what the runs area does. */
+  async chooseRunMode(mode: RunMode): Promise<void> {
     const target = this.#runTarget;
-    if (!target || comparing === this.comparing) return;
-    const { collectionId, itemId, name } = target;
-    if (comparing) await this.openComparison(collectionId, itemId, name);
+    if (target && mode !== this.runMode) await this.#openRuns(mode, target);
+  }
+
+  async #openRuns(mode: RunMode, { collectionId, itemId, name }: RunTarget): Promise<void> {
+    if (mode === 'compare') await this.openComparison(collectionId, itemId, name);
+    else if (mode === 'try') await this.openTries(collectionId, itemId, name);
     else this.openRunner(collectionId, itemId, name);
   }
 
@@ -269,8 +289,10 @@ export class Workspace {
     }
     if (area === 'flows') await this.openFlows(open.id);
     else if (last === open.id) this.go('runs');
-    else if (this.comparing) await this.openComparison(open.id, open.id, open.name);
-    else this.openRunner(open.id, open.id, open.name);
+    else {
+      const target = { collectionId: open.id, itemId: open.id, name: open.name };
+      await this.#openRuns(this.runMode, target);
+    }
   }
 
   /** Shows the current area for another collection. */
@@ -365,6 +387,7 @@ export class Workspace {
         // Runs of requests and of flows; each takes only its own.
         this.runner.handle(event);
         this.comparison.handle(event);
+        this.tries.handle(event);
         this.flows.handle(event);
       }
     });

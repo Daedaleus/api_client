@@ -1,26 +1,27 @@
 <script lang="ts">
-  // What the runs area does: send one after another, or compare roles.
+  // What the runs area does: send one after another, compare roles or try values.
   import { i18n } from '../../lib/i18n/i18n.svelte';
+  import type { RunMode } from '../../lib/workspace/runner.svelte';
 
-  let { comparing, onchoose }: { comparing: boolean; onchoose: (comparing: boolean) => void } =
-    $props();
+  let { chosen, onchoose }: { chosen: RunMode; onchoose: (mode: RunMode) => void } = $props();
 
-  const modes = [
-    { comparing: false, label: 'runner.mode_run' },
-    { comparing: true, label: 'runner.mode_compare' },
+  const modes: { mode: RunMode; label: string }[] = [
+    { mode: 'run', label: 'runner.mode_run' },
+    { mode: 'compare', label: 'runner.mode_compare' },
+    { mode: 'try', label: 'runner.mode_try' },
   ];
 </script>
 
 <div class="run-modes" role="group" aria-label={i18n.t('runner.mode')}>
-  {#each modes as mode (mode.label)}
+  {#each modes as { mode, label } (mode)}
     <button
       type="button"
       class="run-modes__mode"
-      class:run-modes__mode--active={mode.comparing === comparing}
-      aria-pressed={mode.comparing === comparing}
-      onclick={() => onchoose(mode.comparing)}
+      class:run-modes__mode--active={mode === chosen}
+      aria-pressed={mode === chosen}
+      onclick={() => onchoose(mode)}
     >
-      {i18n.t(mode.label)}
+      {i18n.t(label)}
     </button>
   {/each}
 </div>

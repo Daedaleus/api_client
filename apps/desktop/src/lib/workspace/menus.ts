@@ -202,7 +202,15 @@ export function treeItemMenu(
     separator,
     entry('delete', i18n.t('collection.delete'), () => workspace.remove(collectionId, item)),
   ];
-  if (item.kind !== 'folder') return common;
+  if (item.kind !== 'folder') {
+    return [
+      entry('try', i18n.t('collection.try_values'), () =>
+        workspace.openTries(collectionId, item.id, item.name),
+      ),
+      separator,
+      ...common,
+    ];
+  }
   return [
     entry('new-request', i18n.t('collection.new_request'), () =>
       workspace.newRequest(collectionId, item.id),

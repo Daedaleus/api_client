@@ -19,6 +19,9 @@ import type { EnvironmentChoice } from './environments.svelte';
 import type { TabsState } from './tabs.svelte';
 
 /** What a run covers: a collection (its own id as `itemId`) or a folder. */
+/** What the runs area does. */
+export type RunMode = 'run' | 'compare' | 'try';
+
 export interface RunTarget {
   collectionId: string;
   itemId: string;

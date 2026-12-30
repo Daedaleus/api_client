@@ -52,6 +52,7 @@ mod script_runs;
 mod secrets;
 mod settings;
 mod sockets;
+mod tries;
 mod update;
 mod version_check;
 
@@ -404,6 +405,10 @@ impl<
                 collection_id,
                 settings,
             } => self.start_comparison(&collection_id, &settings),
+            Command::StartTries {
+                collection_id,
+                settings,
+            } => self.start_tries(&collection_id, &settings),
             Command::ExpectAccess {
                 collection_id,
                 before_id,
@@ -425,6 +430,10 @@ impl<
                 request_id,
             } => self.query_request(&collection_id, &request_id),
             Query::ExpectedAccess { collection_id } => self.query_expected_access(&collection_id),
+            Query::TryPlaces {
+                collection_id,
+                request_id,
+            } => self.query_try_places(&collection_id, &request_id),
             Query::Keys => self.query_keys(),
             Query::Recipients { collection_id } => self.query_recipients(&collection_id),
             Query::VariableUses { collection_id } => self.query_variable_uses(&collection_id),

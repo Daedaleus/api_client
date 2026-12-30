@@ -97,6 +97,16 @@ before: boolean;
 result: RunResult_Deserialize; 
 /**  The response as a tab shows it. */
 outcome: RunOutcomeView_Deserialize } | 
+/**  A value was tried; the result's iteration is its number, from 1. */
+{ type: "valueTried"; 
+/**  The run from [`crate::CommandAck::CollectionRunStarted`]. */
+collectionRunId: CollectionRunId; 
+/**  This request's sending, e.g. to save its response body. */
+runId: RunId; 
+/**  The result. */
+result: RunResult_Deserialize; 
+/**  The response as a tab shows it, long bodies cut off. */
+outcome: RunOutcomeView_Deserialize } | 
 /**  A flow of a run sent a request. */
 { type: "flowRequestSent"; 
 /**  The run from [`crate::CommandAck::CollectionRunStarted`]. */
@@ -189,6 +199,16 @@ before: boolean;
 /**  The result. */
 result: RunResult_Serialize; 
 /**  The response as a tab shows it. */
+outcome: RunOutcomeView_Serialize } | 
+/**  A value was tried; the result's iteration is its number, from 1. */
+{ type: "valueTried"; 
+/**  The run from [`crate::CommandAck::CollectionRunStarted`]. */
+collectionRunId: CollectionRunId; 
+/**  This request's sending, e.g. to save its response body. */
+runId: RunId; 
+/**  The result. */
+result: RunResult_Serialize; 
+/**  The response as a tab shows it, long bodies cut off. */
 outcome: RunOutcomeView_Serialize } | 
 /**  A flow of a run sent a request. */
 { type: "flowRequestSent"; 
@@ -1159,6 +1179,16 @@ name: string }) & { auth?: never; beforeId?: never; certificateCheck?: never; co
 collectionId: string; 
 /**  What to send, and as whom. */
 settings: ComparisonSettings_Deserialize }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
+/**
+ *  Send a saved request once per value; each result arrives as
+ *  [`crate::AppEvent::ValueTried`], the end as
+ *  [`crate::AppEvent::CollectionRunFinished`].
+ */
+({ type: "startTries"; 
+/**  The collection. */
+collectionId: string; 
+/**  What to try, and where. */
+settings: TrySettings_Deserialize }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Record or forget the statuses expected per role; others stay. */
 ({ type: "expectAccess"; 
 /**  The collection. */
@@ -1530,6 +1560,16 @@ name: string }) & { auth?: never; beforeId?: never; certificateCheck?: never; co
 collectionId: string; 
 /**  What to send, and as whom. */
 settings: ComparisonSettings_Serialize }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
+/**
+ *  Send a saved request once per value; each result arrives as
+ *  [`crate::AppEvent::ValueTried`], the end as
+ *  [`crate::AppEvent::CollectionRunFinished`].
+ */
+({ type: "startTries"; 
+/**  The collection. */
+collectionId: string; 
+/**  What to try, and where. */
+settings: TrySettings_Serialize }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Record or forget the statuses expected per role; others stay. */
 ({ type: "expectAccess"; 
 /**  The collection. */
@@ -2315,6 +2355,10 @@ export type QueryResult = QueryResult_Serialize | QueryResult_Deserialize;
 
 /**  Answer to a [`Query`]. */
 export type QueryResult_Deserialize = 
+/**  The places that can take a tried value. */
+{ type: "tryPlaces"; 
+/**  In the order of the editor. */
+places: TryPlaceView[] } | 
 /**  The statuses expected per role. */
 { type: "expectedAccess"; 
 /**  All of them. */
@@ -2394,6 +2438,10 @@ examples: ExampleView_Deserialize[] };
 
 /**  Answer to a [`Query`]. */
 export type QueryResult_Serialize = 
+/**  The places that can take a tried value. */
+{ type: "tryPlaces"; 
+/**  In the order of the editor. */
+places: TryPlaceView[] } | 
 /**  The statuses expected per role. */
 { type: "expectedAccess"; 
 /**  All of them. */
@@ -2473,6 +2521,12 @@ examples: ExampleView_Serialize[] };
 
 /**  Something the UI wants to read. */
 export type Query_Deserialize = 
+/**  The places of a saved request that can take a tried value. */
+({ type: "tryPlaces"; 
+/**  The collection. */
+collectionId: string; 
+/**  The request. */
+requestId: string }) & { id?: never; name?: never; text?: never } | 
 /**  The statuses expected per role of a collection. */
 ({ type: "expectedAccess"; 
 /**  The collection. */
@@ -2559,6 +2613,12 @@ collectionId?: string | null }) & { id?: never; name?: never; requestId?: never;
 
 /**  Something the UI wants to read. */
 export type Query_Serialize = 
+/**  The places of a saved request that can take a tried value. */
+({ type: "tryPlaces"; 
+/**  The collection. */
+collectionId: string; 
+/**  The request. */
+requestId: string }) & { id?: never; name?: never; text?: never } | 
 /**  The statuses expected per role of a collection. */
 ({ type: "expectedAccess"; 
 /**  The collection. */
@@ -3248,6 +3308,77 @@ method: string;
 url: string; 
 /**  The file is never written. */
 readOnly: boolean };
+
+/**
+ *  A place in a request that takes a value. Rows are numbered from 0 as in
+ *  the editor, switched-off ones included.
+ */
+export type TryPlace = 
+/**  A variable, wherever the request uses it. */
+{ kind: "variable"; 
+/**  Its name. */
+name: string } | 
+/**  A path variable (`:name`). */
+{ kind: "path"; 
+/**  Its name, without the colon. */
+name: string } | 
+/**  A parameter in the URL's query. */
+{ kind: "query"; 
+/**  Which one. */
+index: number } | 
+/**  The value of a header. */
+{ kind: "header"; 
+/**  Which row. */
+index: number } | 
+/**  The value of a form field. */
+{ kind: "field"; 
+/**  Which row. */
+index: number } | 
+/**  A value in the JSON body. */
+{ kind: "json"; 
+/**  JSON pointer to it, e.g. `/items/0/id`. */
+pointer: string };
+
+/**  A place to choose from. */
+export type TryPlaceView = {
+	/**  The place. */
+	place: TryPlace,
+	/**  Its name for people: of the variable, header …, or the pointer. */
+	name: string,
+	/**  What is there now, as entered; empty for variables. */
+	current: string,
+};
+
+/**  What to try, and how. */
+export type TrySettings = TrySettings_Serialize | TrySettings_Deserialize;
+
+/**  What to try, and how. */
+export type TrySettings_Deserialize = {
+	/**  The saved request. */
+	requestId: string,
+	/**  The chosen environment, if any. */
+	environmentId?: string | null,
+	/**  Where the values go. */
+	place: TryPlace,
+	/**  The values in order, at most [`MAX_TRIED_VALUES`]. */
+	values: string[],
+	/**  Pause between two requests, in milliseconds. */
+	delayMs?: number,
+};
+
+/**  What to try, and how. */
+export type TrySettings_Serialize = {
+	/**  The saved request. */
+	requestId: string,
+	/**  The chosen environment, if any. */
+	environmentId: string | null,
+	/**  Where the values go. */
+	place: TryPlace,
+	/**  The values in order, at most [`MAX_TRIED_VALUES`]. */
+	values: string[],
+	/**  Pause between two requests, in milliseconds. */
+	delayMs: number,
+};
 
 /**  What an update means for a request or variable. */
 export type UpdateKindView = 

@@ -24,6 +24,7 @@
   import Sidebar from '../components/organisms/Sidebar.svelte';
   import SocketPanel from '../components/organisms/SocketPanel.svelte';
   import TabBar from '../components/organisms/TabBar.svelte';
+  import TriesArea from '../components/organisms/TriesArea.svelte';
   import UpdateArea from '../components/organisms/UpdateArea.svelte';
   import Splitter from '../components/atoms/Splitter.svelte';
   import VersionNotice from '../components/molecules/VersionNotice.svelte';
@@ -186,8 +187,10 @@
       {#if workspace.navigation.area === 'flows'}
         <FlowArea {workspace} />
       {:else if workspace.navigation.area === 'runs'}
-        {#if workspace.comparing}
+        {#if workspace.runMode === 'compare'}
           <ComparisonArea {workspace} />
+        {:else if workspace.runMode === 'try'}
+          <TriesArea {workspace} />
         {:else}
           <RunArea {workspace} />
         {/if}

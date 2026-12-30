@@ -236,6 +236,10 @@ pub mod keys {
     pub const NOTHING_EXPECTED: &str = "error.nothing_expected";
     /// The request to send first with every role is gone.
     pub const ACCESS_BEFORE_GONE: &str = "error.access_before_gone";
+    /// No values to try, or too many.
+    pub const VALUES_TO_TRY: &str = "error.values_to_try";
+    /// The place for tried values is gone.
+    pub const TRY_PLACE_GONE: &str = "error.try_place_gone";
     /// The collection has no flows.
     pub const NO_FLOWS: &str = "error.no_flows";
     /// No flow of this name. Argument: `name`.
@@ -294,7 +298,7 @@ pub mod keys {
 
     /// All keys with the names of their placeholders, checked against the
     /// translation file by a test.
-    pub const ALL: [(&str, &[&str]); 117] = [
+    pub const ALL: [(&str, &[&str]); 119] = [
         (SCHEMA_STATUS, &["status"]),
         (SCHEMA_NO_BODY, &[]),
         (SCHEMA_NOT_JSON, &[]),
@@ -397,6 +401,8 @@ pub mod keys {
         (NOTHING_TO_RUN, &["path"]),
         (NOTHING_EXPECTED, &[]),
         (ACCESS_BEFORE_GONE, &[]),
+        (VALUES_TO_TRY, &["max"]),
+        (TRY_PLACE_GONE, &[]),
         (NO_FLOWS, &[]),
         (UNKNOWN_FLOW, &["name"]),
         (FLOW, &["detail"]),
