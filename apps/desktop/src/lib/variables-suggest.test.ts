@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   complete,
   placeholdersIn,
+  preview,
   scopeInfo,
   suggestionAt,
   suggestionsFor,
@@ -56,6 +57,20 @@ describe('variable suggestions', () => {
     expect(complete('{{ba}}/x', 4, { start: 2, typed: 'ba' }, 'baseUrl')).toEqual({
       text: '{{baseUrl}}/x',
       caret: 11,
+    });
+  });
+
+  it('offers dynamic values after the own variables', () => {
+    const known = new Map<string, VariableInfo>([
+      ['$uuid', { value: 'random UUID', source: 'dynamic' }],
+      ['user', { value: 'ada', source: 'request' }],
+    ]);
+    expect(suggestionsFor(known, 'u')).toEqual(['user', '$uuid']);
+    expect(suggestionsFor(known, '$')).toEqual(['$uuid']);
+    expect(placeholdersIn('{{$guid}}', known)[0]?.info?.source).toBe('dynamic');
+    expect(preview('{{$guid}} {{$timestamp}} {{$other}}', new Map())).toEqual({
+      text: '{{$guid}} {{$timestamp}} {{$other}}',
+      missing: ['$other'],
     });
   });
 

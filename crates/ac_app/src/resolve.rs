@@ -2,10 +2,12 @@
 
 use std::collections::HashMap;
 use std::path::Path;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use ac_domain::auth::{Auth, KeyPlacement};
 use ac_domain::collection::{Body, HeaderEntry};
-use ac_domain::environment::{UnresolvedVariable, interpolate};
+use ac_domain::dynamic::{self, DynamicValue};
+use ac_domain::environment::UnresolvedVariable;
 use ac_domain::exchange::{Header, ResolvedRequest};
 use ac_domain::params::{PathParam, fill_path_params};
 use ac_domain::protocol::{HttpMethod, auth_scheme, grpc, header, is_token};
@@ -85,11 +87,32 @@ pub(crate) struct Prepared {
     pub cookies: Option<SharedCookieJar>,
 }
 
+/// `text` with every `{{name}}` replaced: by its variable, else by a new
+/// dynamic value.
+pub(crate) fn fill_in(
+    text: &str,
+    variables: &HashMap<&str, &str>,
+) -> Result<String, UnresolvedVariable> {
+    dynamic::fill(text, |name| variables.get(name).copied(), new_value)
+}
+
+/// A dynamic value for this moment.
+fn new_value(value: DynamicValue) -> String {
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |elapsed| {
+            i64::try_from(elapsed.as_millis()).unwrap_or(i64::MAX)
+        });
+    let mut random = [0; 16];
+    getrandom::fill(&mut random).expect("the operating system's random source works");
+    value.value(now, random)
+}
+
 /// Validates method, URL and headers as entered and prepares the body.
 ///
 /// Path variables (`:name`) in the URL are replaced by their values, then
 /// every `{{name}}` in the URL, header names and values, the body and the
-/// authentication is replaced from `variables`. Disabled headers and
+/// authentication is replaced from `variables` or by a dynamic value. Disabled headers and
 /// rows without a name are left out. A JSON or text body gets a matching
 /// `Content-Type` unless the request sets one itself; likewise the
 /// authentication adds its header or query parameter unless the request
@@ -98,7 +121,7 @@ pub(crate) fn resolve_request(
     entered: &Entered<'_>,
     variables: &HashMap<&str, &str>,
 ) -> Result<Prepared, AppError> {
-    let fill = |text: &str| interpolate(text, |name| variables.get(name).copied());
+    let fill = |text: &str| fill_in(text, variables);
     let method: HttpMethod = entered.method.trim().parse()?;
     let with_path = fill_path_params(entered.url, |name| {
         entered

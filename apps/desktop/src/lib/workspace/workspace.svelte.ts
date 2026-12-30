@@ -18,7 +18,13 @@ import type {
   VariableDraft,
 } from '../types';
 import { apiAssist, type ScriptAssist } from '../script-assist';
-import { scopeInfo, scopeValues, type VariableInfo, type VariableSource } from '../variables';
+import {
+  scopeInfo,
+  scopeValues,
+  withDynamicValues,
+  type VariableInfo,
+  type VariableSource,
+} from '../variables';
 import { CollectionsState } from './collections.svelte';
 import { Dialogs } from './dialogs.svelte';
 import { CookiesState } from './cookies.svelte';
@@ -744,7 +750,9 @@ export class Workspace {
       }
     }
     layers.push({ source: 'request', variables: tab.draft.variables });
-    return scopeInfo(layers);
+    return withDynamicValues(scopeInfo(layers), (name) =>
+      i18n.t(`variables.dynamic_${name.slice(1)}`),
+    );
   }
 
   /** Names of the variables for the script being edited: of the collection or folder, or of the request in front. */
@@ -757,7 +765,11 @@ export class Workspace {
       return [...scopeValues(lists.map((list) => list ?? [])).keys()].filter(Boolean);
     }
     const tab = this.tabs.active;
-    return tab ? [...this.variableInfo(tab).keys()] : [];
+    if (!tab) return [];
+    // Dynamic values are made when sending; scripts cannot read them.
+    return [...this.variableInfo(tab)]
+      .filter(([, { source }]) => source !== 'dynamic')
+      .map(([name]) => name);
   }
 
   /**

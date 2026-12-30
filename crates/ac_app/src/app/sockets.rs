@@ -6,7 +6,6 @@ use std::collections::HashMap;
 use std::sync::atomic::Ordering;
 use std::sync::{MutexGuard, PoisonError};
 
-use ac_domain::environment::interpolate;
 use ac_domain::exchange::RequestBody;
 use tokio::sync::mpsc;
 
@@ -21,7 +20,7 @@ use crate::history::Masking;
 use crate::ports::{BrowserLogin, CollectionStore, HttpSender, ScriptRunner, SecretVault};
 use crate::ports::{HistoryStore, ScriptAssist, SettingsStore};
 use crate::ports::{SocketEvent, SocketIncoming, SocketOutgoing};
-use crate::resolve::Prepared;
+use crate::resolve::{Prepared, fill_in};
 use crate::resolve_body::resolve_body;
 use crate::signing::{Signer, aws, unix_now};
 use crate::text::UserText;
@@ -105,7 +104,7 @@ impl<
             &outgoing.body.to_body(),
             &mut Vec::new(),
             context.as_ref().map(Context::root),
-            &|text: &str| interpolate(text, |name| variables.get(name).copied()),
+            &|text: &str| fill_in(text, &variables),
         )
         .map_err(|error| explain(error, context.as_ref(), &own))?;
         let Some(RequestBody::Bytes(bytes)) = body else {

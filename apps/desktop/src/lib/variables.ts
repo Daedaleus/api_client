@@ -53,6 +53,7 @@ export function preview(text: string, values: ReadonlyMap<string, string>): Prev
     const name = raw.trim();
     const value = values.get(name);
     if (value !== undefined) return value;
+    if (isDynamic(name)) return placeholder;
     if (!missing.includes(name)) missing.push(name);
     return placeholder;
   });
@@ -60,7 +61,17 @@ export function preview(text: string, values: ReadonlyMap<string, string>): Prev
 }
 
 /** Where a variable's value comes from (the strongest place that has it). */
-export type VariableSource = 'collection' | 'environment' | 'folder' | 'request';
+export type VariableSource = 'dynamic' | 'collection' | 'environment' | 'folder' | 'request';
+
+/**
+ * Values made anew for every request (ac_domain::dynamic); variables of the
+ * same name win. Other clients' names for `$uuid` work, but are not suggested.
+ */
+export const DYNAMIC_VALUES = ['$uuid', '$timestamp', '$isoTimestamp', '$randomInt'] as const;
+const DYNAMIC_ALIASES = ['$guid', '$randomUUID'];
+
+const isDynamic = (name: string) =>
+  DYNAMIC_ALIASES.includes(name) || DYNAMIC_VALUES.some((value) => value === name);
 
 /** A variable as the editor suggests and explains it. */
 export interface VariableInfo {
@@ -80,6 +91,18 @@ export function scopeInfo(
     }
   }
   return info;
+}
+
+/** `variables` with the dynamic values, described by `describe`; own variables win. */
+export function withDynamicValues(
+  variables: ReadonlyMap<string, VariableInfo>,
+  describe: (name: string) => string,
+): Map<string, VariableInfo> {
+  const dynamic = DYNAMIC_VALUES.map((name): [string, VariableInfo] => [
+    name,
+    { value: describe(name), source: 'dynamic' },
+  ]);
+  return new Map([...dynamic, ...variables]);
 }
 
 /** An unfinished `{{name` right before the caret: where the name starts and what is typed of it. */
@@ -104,7 +127,9 @@ export function suggestionsFor(
   typed: string,
 ): string[] {
   const wanted = typed.toLowerCase();
-  const names = [...variables.keys()].sort((a, b) => a.localeCompare(b));
+  // Dynamic values after the user's own variables.
+  const last = (name: string) => Number(variables.get(name)?.source === 'dynamic');
+  const names = [...variables.keys()].sort((a, b) => last(a) - last(b) || a.localeCompare(b));
   const starting = names.filter((name) => name.toLowerCase().startsWith(wanted));
   const containing = names.filter(
     (name) => !starting.includes(name) && name.toLowerCase().includes(wanted),
@@ -134,7 +159,8 @@ export function placeholdersIn(
   for (const match of text.matchAll(PLACEHOLDER)) {
     const name = match[1]!.trim();
     if (found.some((entry) => entry.name === name)) continue;
-    found.push({ name, info: variables.get(name) ?? null });
+    const alias = DYNAMIC_ALIASES.includes(name) ? variables.get('$uuid') : undefined;
+    found.push({ name, info: variables.get(name) ?? alias ?? null });
   }
   return found;
 }

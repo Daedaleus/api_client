@@ -171,9 +171,9 @@ const CLOSE: &str = "}}";
 ///
 /// # Errors
 /// [`UnresolvedVariable`] for the first name `lookup` does not know.
-pub fn interpolate<'a>(
+pub fn interpolate<V: AsRef<str>>(
     text: &str,
-    lookup: impl Fn(&str) -> Option<&'a str>,
+    lookup: impl Fn(&str) -> Option<V>,
 ) -> Result<String, UnresolvedVariable> {
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
@@ -184,7 +184,8 @@ pub fn interpolate<'a>(
         };
         let name = after_open[..end].trim();
         out.push_str(&rest[..start]);
-        out.push_str(lookup(name).ok_or_else(|| UnresolvedVariable(name.to_owned()))?);
+        let value = lookup(name).ok_or_else(|| UnresolvedVariable(name.to_owned()))?;
+        out.push_str(value.as_ref());
         rest = &after_open[end + CLOSE.len()..];
     }
     out.push_str(rest);
