@@ -37,6 +37,23 @@ pub enum AppEvent {
         /// The response as a tab shows it.
         outcome: RunOutcomeView,
     },
+    /// A request of a comparison of roles is done.
+    ComparisonProgress {
+        /// The run from [`crate::CommandAck::CollectionRunStarted`].
+        collection_run_id: CollectionRunId,
+        /// This request's sending, e.g. to save its response body.
+        run_id: RunId,
+        /// The saved request that was sent.
+        request_id: String,
+        /// The environment it was sent with.
+        environment_id: String,
+        /// It was sent first, e.g. a login.
+        before: bool,
+        /// The result.
+        result: RunResult,
+        /// The response as a tab shows it.
+        outcome: RunOutcomeView,
+    },
     /// A flow of a run sent a request.
     FlowRequestSent {
         /// The run from [`crate::CommandAck::CollectionRunStarted`].

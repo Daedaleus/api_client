@@ -192,6 +192,7 @@ impl<
                     break 'iterations;
                 }
                 let context = SendContext {
+                    session: None,
                     collection_id: run.collection_id.clone(),
                     request_id: Some(request.id.to_string()),
                     environment_id: run.environment_id.clone(),
@@ -212,7 +213,7 @@ impl<
     }
 
     /// Sends one request of a run, with the variables of its data row.
-    async fn run_one(
+    pub(super) async fn run_one(
         &self,
         path: &[String],
         request: &Request,
@@ -306,7 +307,7 @@ pub(super) fn request_at<'a>(items: &'a [Item], path: &str) -> Option<&'a Reques
 /// The requests of `items` to run, each with its path of names: all, or
 /// those in the folder or request `plan.only_item`, or at the path
 /// `plan.only`.
-fn selected<'a>(
+pub(super) fn selected<'a>(
     items: &'a [Item],
     plan: &RunPlan,
 ) -> Result<Vec<(Vec<String>, &'a Request)>, AppError> {
@@ -331,6 +332,11 @@ fn selected<'a>(
         }
     }
     Ok(requests)
+}
+
+/// The path of names to the item `id`, its own name last.
+pub(super) fn path_of(items: &[Item], id: ItemId) -> Option<Vec<String>> {
+    find(items, id, &mut Vec::new()).map(|(_, path)| path)
 }
 
 /// The item `id` in `items` with its path of names (its own name last).
@@ -399,7 +405,7 @@ fn with_data(variables: &mut Vec<VariableDraft>, row: &DataRow) {
 }
 
 /// Waits `delay`; false if the run was cancelled meanwhile.
-async fn pause(delay: Duration, cancel: &AtomicBool) -> bool {
+pub(super) async fn pause(delay: Duration, cancel: &AtomicBool) -> bool {
     let mut left = delay;
     while !left.is_zero() {
         if cancel.load(Ordering::Relaxed) {

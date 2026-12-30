@@ -30,7 +30,8 @@ use crate::ports::{
 use crate::resolve::Prepared;
 use crate::text::UserText;
 use crate::view::{
-    BodyDraft, HeaderDraft, OutgoingRequest, ResponseView, RunOutcomeView, TestResultView,
+    BodyDraft, HeaderDraft, OutgoingRequest, ResponseView, RunOutcomeView, SendContext,
+    TestResultView,
 };
 
 /// Variables set by scripts, per open collection (`None`: requests outside
@@ -180,7 +181,7 @@ where
         let uses_cookies = prepared.cookies.is_some();
         let response = self.inner.send(prepared).await;
         if uses_cookies {
-            self.keep_cookies(outgoing.context.as_ref().map(|c| c.collection_id.as_str()));
+            self.keep_cookies(collection_of(&outgoing).as_deref());
         }
         self.record_history(&outgoing, &sent, &response, &masking);
         let mut script_error = None;
@@ -294,21 +295,19 @@ where
         all.entry(collection_of(outgoing)).or_default().extend(set);
     }
 
-    /// Forgets what scripts set for a collection (when it is closed).
-    pub(super) fn forget_runtime_variables(&self, collection_id: &str) {
+    /// Forgets what scripts set for a collection (when it is closed) or a
+    /// session, by its [`SendContext::state_key`].
+    pub(super) fn forget_runtime_variables(&self, state_key: &str) {
         self.inner
             .runtime_variables
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
-            .remove(&Some(collection_id.to_owned()));
+            .remove(&Some(state_key.to_owned()));
     }
 }
 
 fn collection_of(outgoing: &OutgoingRequest) -> Option<String> {
-    outgoing
-        .context
-        .as_ref()
-        .map(|context| context.collection_id.clone())
+    outgoing.context.as_ref().map(SendContext::state_key)
 }
 
 /// The request as entered, for the pre-request script.

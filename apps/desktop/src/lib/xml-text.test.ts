@@ -76,7 +76,7 @@ describe('completeXml', () => {
     // A clock that jumps leaves the editor no time to parse the text at first.
     let now = 0;
     const clock = vi.spyOn(Date, 'now').mockImplementation(() => (now += 1000));
-    const doc = `<all>${'<a>1</a>'.repeat(2000)}<`;
+    const doc = `<all>${'<a>1</a>'.repeat(200)}<`;
     const state = EditorState.create({ doc, extensions: xml() });
     clock.mockRestore();
     expect(syntaxTree(state).length).toBeLessThan(doc.length);

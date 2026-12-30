@@ -12,6 +12,7 @@ async fn run(fixture: &Fixture) -> RunId {
     let mut events = fixture.app.subscribe();
     let mut request = OutgoingRequest::get("https://x.example/login");
     request.context = Some(SendContext {
+        session: None,
         collection_id: fixture.collection.clone(),
         request_id: Some(fixture.login.clone()),
         environment_id: None,

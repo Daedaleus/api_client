@@ -43,6 +43,9 @@ pub(crate) struct OAuthClient {
     pub client_id: String,
     pub client_secret: String,
     pub scope: String,
+    /// The environment it is used with. Whoever signs in in the browser is
+    /// not part of the settings, so roles must not share a token.
+    pub role: Option<String>,
 }
 
 /// How the token is obtained.
@@ -109,6 +112,7 @@ impl OAuthClient {
             client_id: fill(&oauth.client_id)?.trim().to_owned(),
             client_secret: fill(&oauth.client_secret)?,
             scope: fill(&oauth.scope)?.trim().to_owned(),
+            role: None,
         })
     }
 

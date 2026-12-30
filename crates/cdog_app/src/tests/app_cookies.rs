@@ -47,6 +47,7 @@ async fn logged_in() -> Fixture {
     let mut events = fixture.app.subscribe();
     let mut request = crate::view::OutgoingRequest::get("https://x.example/login");
     request.context = Some(SendContext {
+        session: None,
         collection_id: fixture.collection.clone(),
         request_id: None,
         environment_id: None,

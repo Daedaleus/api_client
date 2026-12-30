@@ -6,6 +6,7 @@
 //! Modules:
 //! - [`protocol`]: values from the HTTP protocol (methods, status codes,
 //!   header names) as types.
+//! - [`access`]: the status every role is expected to get.
 //! - [`auth`]: how requests authenticate, inherited from folders and the
 //!   collection.
 //! - [`collection`]: collections, folders and saved requests as the user
@@ -28,6 +29,7 @@
 //! - [`exchange`]: one HTTP exchange – the request as sent and the response
 //!   as received.
 
+pub mod access;
 pub mod auth;
 pub mod collection;
 pub mod cookie;

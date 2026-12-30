@@ -41,6 +41,8 @@ early development, but usable.
   `.proto` files or from the server and SOAP requests from the WSDL
 - **Authentication:** Basic, Bearer, API key, Digest, AWS Signature v4, OAuth 2
   and client certificates
+- **Compare roles:** send the same requests as several users and see who may do
+  what; record it and check it in CI
 - **Variables and environments:** `{{variable}}` in every field, all environments
   side by side in a table, a colour for each, e.g. red for production, and
   sub-environments, e.g. the roles *Customer* and *Admin* of `DEV`

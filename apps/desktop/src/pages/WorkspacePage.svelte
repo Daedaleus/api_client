@@ -10,6 +10,7 @@
   import EnvironmentArea from '../components/organisms/EnvironmentArea.svelte';
   import FlowArea from '../components/organisms/FlowArea.svelte';
   import RunArea from '../components/organisms/RunArea.svelte';
+  import ComparisonArea from '../components/organisms/ComparisonArea.svelte';
   import CurlImportDialog from '../components/organisms/CurlImportDialog.svelte';
   import SignalRDialog from '../components/organisms/SignalRDialog.svelte';
   import DefaultsPage from '../components/organisms/DefaultsPage.svelte';
@@ -124,7 +125,7 @@
         break;
       case 'send':
         if (area === 'flows' || area === 'runs') {
-          void (area === 'flows' ? workspace.flows.run('selected') : workspace.runner.start());
+          void (area === 'flows' ? workspace.flows.run('selected') : workspace.startRun());
           break;
         }
         if (area === 'environments' || area === 'update' || !tab || tab.sending) return;
@@ -185,7 +186,11 @@
       {#if workspace.navigation.area === 'flows'}
         <FlowArea {workspace} />
       {:else if workspace.navigation.area === 'runs'}
-        <RunArea {workspace} />
+        {#if workspace.comparing}
+          <ComparisonArea {workspace} />
+        {:else}
+          <RunArea {workspace} />
+        {/if}
       {:else if workspace.navigation.area === 'environments'}
         <EnvironmentArea {workspace} />
       {:else if workspace.navigation.area === 'update'}

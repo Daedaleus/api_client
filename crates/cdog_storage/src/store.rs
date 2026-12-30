@@ -7,6 +7,7 @@ use cdog_app::ports::{
     CollectionStore, Location, OpenedCollection, OpenedProject, ProjectChange, SecretsOf,
     StoreError, StoreErrorKind, TextFile,
 };
+use cdog_domain::access::ExpectedAccess;
 use cdog_domain::collection::{Collection, ItemId, Request, RequestDefaults};
 use cdog_domain::environment::Environment;
 use cdog_domain::example::ResponseExample;
@@ -210,6 +211,18 @@ impl CollectionStore for FileStore {
 
     fn write_recipients(&self, root: &Path, recipients: &[String]) -> Result<(), StoreError> {
         secrets_file::write_recipients(root, recipients).map_err(store_error)
+    }
+
+    fn expected_access(&self, root: &Path) -> Result<ExpectedAccess, StoreError> {
+        crate::access_file::read_expected_access(root).map_err(store_error)
+    }
+
+    fn write_expected_access(
+        &self,
+        root: &Path,
+        access: &ExpectedAccess,
+    ) -> Result<(), StoreError> {
+        crate::access_file::write_expected_access(root, access).map_err(store_error)
     }
 
     fn import_source(&self, root: &Path) -> Result<Option<ImportSource>, StoreError> {

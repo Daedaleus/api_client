@@ -33,9 +33,12 @@ pub(crate) mod keys {
     /// A failed test of a flow begins again. Argument: `number`.
     pub const FLOW_ATTEMPT: &str = "flows.attempt";
 
+    /// A role got another status. Argument: `status`.
+    pub const EXPECTED_STATUS: &str = "cli.expected_status";
+
     /// All of them with their placeholders (checked by a test).
     #[cfg(test)]
-    pub const ALL: [(&str, &[&str]); 9] = [
+    pub const ALL: [(&str, &[&str]); 10] = [
         (HEADING, &["collection"]),
         (HEADING_ENVIRONMENT, &["collection", "environment"]),
         (SUMMARY, &["total", "passed", "failed"]),
@@ -45,6 +48,7 @@ pub(crate) mod keys {
         (STOPPED, &[]),
         (FLOW_RETRIED, &["count"]),
         (FLOW_ATTEMPT, &["number"]),
+        (EXPECTED_STATUS, &["status"]),
     ];
 }
 

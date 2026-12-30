@@ -62,6 +62,7 @@
 //      manager and kept encrypted for the next start,
 //  33. a value is added in the table of environments and saved to its file;
 //      an environment below "Dev" takes over its variables when sending,
+//      two roles get the same requests compared, the statuses are recorded,
 //  34. a value clicked in a response becomes a test that passes on the next send,
 //  35. a newer version is pointed out and its page opens in the browser,
 // and the program is still running after each send.
@@ -213,6 +214,11 @@ server = http.createServer((request, response) => {
     return;
   }
   if (request.url === '/releases/tag/v99.0.0') releasePageOpened = true;
+  if (request.url.startsWith('/admin?as=')) {
+    response.writeHead(request.url.endsWith('=admin') ? 200 : 403);
+    response.end('{}');
+    return;
+  }
   if (request.url === '/xml') {
     response.setHeader('Content-Type', 'text/xml; charset=utf-8');
     response.end('<s:Order xmlns:s="urn:e2e"><s:price>4.20</s:price></s:Order>');
@@ -2498,6 +2504,74 @@ check(
   readFileSync(customerFile, 'utf8').includes(`parent = "${devId}"`),
   'the file names the environment it belongs to',
 );
+
+// --- 33b. Comparing roles ------------------------------------------------------------
+
+// "Dev" may read /admin, its customer may not. Both are sent from a folder of
+// their own; the recorded statuses end up in a file for the team.
+const rolesFolder = path.join(collectionDir, 'roles');
+mkdirSync(rolesFolder);
+writeFileSync(
+  path.join(rolesFolder, 'admin.toml'),
+  `format = "cdog/request"
+version = 1
+id = "0193a8f2-7c1e-7b40-9d3a-5f2c8e1b4aee"
+name = "Admin only"
+
+[request]
+method = "GET"
+url = "{{baseUrl}}/admin?as={{role}}"
+`,
+);
+const addRole = (file, role) =>
+  writeFileSync(
+    file,
+    `${readFileSync(file, 'utf8')}\n[[variables]]\nname = "role"\nvalue = "${role}"\n`,
+  );
+addRole(devFile, 'admin');
+addRole(customerFile, 'customer');
+await evaluate(goTo('requests'));
+await chooseFromMenu(
+  '.sidebar__collection[aria-label="Shop API"] .sidebar__collection-header .menu-button',
+  'reload',
+);
+await waitFor(
+  `[...document.querySelectorAll('.tree-node__name')].some((name) => name.textContent === 'roles')`,
+  'folder added on disk',
+);
+await chooseFromItemMenu('roles', 'compare');
+await waitFor(`!!document.querySelector('.comparison-area')`, 'comparison of roles');
+await waitFor(
+  `document.querySelectorAll('.comparison-area__roles input:checked').length > 0`,
+  'roles of the chosen stage',
+);
+await evaluate(`document.querySelectorAll('.comparison-area__roles input:not(:checked)')
+  .forEach((box) => box.click())`);
+await evaluate(`document.querySelector('.comparison-area [type=submit]').click()`);
+/** The cells of the only row, without their sizes. */
+const ROLE_CELLS = `(() => {
+  const cells = [...document.querySelectorAll('.comparison-table__result')];
+  return document.querySelector('.comparison-area [type=submit]') && cells.length > 1
+    ? cells.map((cell) => cell.textContent.replace(/\\s+/g, ' ').trim())
+    : null;
+})()`;
+const roleCells = await waitFor(ROLE_CELLS, 'answers per role');
+check(
+  roleCells.some((cell) => cell.startsWith('200')) &&
+    roleCells.some((cell) => cell.startsWith('403')),
+  `roles got different answers (${roleCells.join(' | ')})`,
+);
+await evaluate(`[...document.querySelectorAll('.comparison-area__header .button')].at(-1).click()`);
+await waitFor(
+  `[...document.querySelectorAll('.comparison-table__result')].every((cell) => cell.textContent.includes('✓'))`,
+  'statuses recorded',
+);
+const accessFile = readFileSync(path.join(collectionDir, '.access.toml'), 'utf8');
+check(
+  accessFile.includes('name = "Dev/Customer", status = 403'),
+  'the expected statuses are in the collection',
+);
+check(driver.running(), 'program still running after comparing roles');
 
 // --- 34. A test from a value of the response -----------------------------------------
 

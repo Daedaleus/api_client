@@ -81,6 +81,22 @@ requestId: string;
 result: RunResult_Deserialize; 
 /**  The response as a tab shows it. */
 outcome: RunOutcomeView_Deserialize } | 
+/**  A request of a comparison of roles is done. */
+{ type: "comparisonProgress"; 
+/**  The run from [`crate::CommandAck::CollectionRunStarted`]. */
+collectionRunId: CollectionRunId; 
+/**  This request's sending, e.g. to save its response body. */
+runId: RunId; 
+/**  The saved request that was sent. */
+requestId: string; 
+/**  The environment it was sent with. */
+environmentId: string; 
+/**  It was sent first, e.g. a login. */
+before: boolean; 
+/**  The result. */
+result: RunResult_Deserialize; 
+/**  The response as a tab shows it. */
+outcome: RunOutcomeView_Deserialize } | 
 /**  A flow of a run sent a request. */
 { type: "flowRequestSent"; 
 /**  The run from [`crate::CommandAck::CollectionRunStarted`]. */
@@ -155,6 +171,22 @@ runId: RunId;
 /**  The saved request that was sent. */
 requestId: string; 
 /**  The result as the run counts it. */
+result: RunResult_Serialize; 
+/**  The response as a tab shows it. */
+outcome: RunOutcomeView_Serialize } | 
+/**  A request of a comparison of roles is done. */
+{ type: "comparisonProgress"; 
+/**  The run from [`crate::CommandAck::CollectionRunStarted`]. */
+collectionRunId: CollectionRunId; 
+/**  This request's sending, e.g. to save its response body. */
+runId: RunId; 
+/**  The saved request that was sent. */
+requestId: string; 
+/**  The environment it was sent with. */
+environmentId: string; 
+/**  It was sent first, e.g. a login. */
+before: boolean; 
+/**  The result. */
 result: RunResult_Serialize; 
 /**  The response as a tab shows it. */
 outcome: RunOutcomeView_Serialize } | 
@@ -675,6 +707,10 @@ total: number } |
 { type: "historyCleared" } | 
 /**  The app's settings were applied and saved. */
 { type: "settingsSaved" } | 
+/**  The statuses expected per role changed. */
+{ type: "accessExpected"; 
+/**  All of them now. */
+access: ExpectedAccessView_Deserialize } | 
 /**  The user's keys changed. */
 { type: "keysChanged"; 
 /**  All of them now. */
@@ -755,6 +791,10 @@ total: number } |
 { type: "historyCleared" } | 
 /**  The app's settings were applied and saved. */
 { type: "settingsSaved" } | 
+/**  The statuses expected per role changed. */
+{ type: "accessExpected"; 
+/**  All of them now. */
+access: ExpectedAccessView_Serialize } | 
 /**  The user's keys changed. */
 { type: "keysChanged"; 
 /**  All of them now. */
@@ -775,65 +815,65 @@ export type Command_Deserialize =
  *  The request with the URL (`ws` or `wss`), headers and
  *  authentication; its body is not sent yet.
  */
-request: OutgoingRequest_Deserialize }) & { auth?: never; certificateCheck?: never; collection?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+request: OutgoingRequest_Deserialize }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Send the body of a request as a text message. */
 ({ type: "sendSocketMessage"; 
 /**  The connection. */
 socketId: SocketId; 
 /**  The request as entered. */
-request: OutgoingRequest_Deserialize }) & { auth?: never; certificateCheck?: never; collection?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+request: OutgoingRequest_Deserialize }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Close a WebSocket connection. */
 ({ type: "closeSocket"; 
 /**  The connection. */
-socketId: SocketId }) & { auth?: never; certificateCheck?: never; collection?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+socketId: SocketId }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Open the collection in a folder. */
 ({ type: "openCollection"; 
 /**  The collection folder. */
-path: string }) & { auth?: never; certificateCheck?: never; collection?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+path: string }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Create a new collection in a folder and open it. */
 ({ type: "createCollection"; 
 /**  The folder (created if needed). */
 path: string; 
 /**  Display name. */
-name: string }) & { auth?: never; certificateCheck?: never; collection?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; original?: never; parentId?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+name: string }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; original?: never; parentId?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Close an open collection (nothing is written). */
 ({ type: "closeCollection"; 
 /**  The collection. */
-collectionId: string }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+collectionId: string }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Open the project in a folder (its collections are opened one by one). */
 ({ type: "openProject"; 
 /**  The folder with the project file. */
-path: string }) & { auth?: never; certificateCheck?: never; collection?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+path: string }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Create an empty project in a folder. */
 ({ type: "createProject"; 
 /**  The folder (created if needed). */
 path: string; 
 /**  Display name. */
-name: string }) & { auth?: never; certificateCheck?: never; collection?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; original?: never; parentId?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+name: string }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; original?: never; parentId?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Give a project another name. */
 ({ type: "renameProject"; 
 /**  The project's folder. */
 path: string; 
 /**  New display name. */
-name: string }) & { auth?: never; certificateCheck?: never; collection?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; original?: never; parentId?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+name: string }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; original?: never; parentId?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Add a collection to a project. */
 ({ type: "addToProject"; 
 /**  The project's folder. */
 path: string; 
 /**  The collection's folder. */
-collection: string }) & { auth?: never; certificateCheck?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+collection: string }) & { auth?: never; beforeId?: never; certificateCheck?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Take a collection out of a project; its files stay. */
 ({ type: "removeFromProject"; 
 /**  The project's folder. */
 path: string; 
 /**  The collection's folder. */
-collection: string }) & { auth?: never; certificateCheck?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+collection: string }) & { auth?: never; beforeId?: never; certificateCheck?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Save a request edited in the editor. */
 ({ type: "saveRequest"; 
 /**  The collection it belongs to. */
 collectionId: string; 
 /**  The edited request (identified by its id). */
-request: RequestDraft_Deserialize }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+request: RequestDraft_Deserialize }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Create a new, empty request. */
 ({ type: "createRequest"; 
 /**  The collection. */
@@ -841,7 +881,7 @@ collectionId: string;
 /**  The collection itself or a folder in it. */
 parentId: string; 
 /**  Display name. */
-name: string }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; original?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+name: string }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; original?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Create a new folder. */
 ({ type: "createFolder"; 
 /**  The collection. */
@@ -849,7 +889,7 @@ collectionId: string;
 /**  The collection itself or a folder in it. */
 parentId: string; 
 /**  Display name. */
-name: string }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; original?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+name: string }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; original?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**
  *  Copy a folder (with everything in it) or request as `name`, placed
  *  right after it; the copy gets new ids.
@@ -860,7 +900,7 @@ collectionId: string;
 /**  The folder or request. */
 itemId: string; 
 /**  Name of the copy. */
-name: string }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; key?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+name: string }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; key?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**
  *  Move a folder or request into the collection or one of its folders,
  *  or to another place in the same folder.
@@ -873,7 +913,7 @@ itemId: string;
 /**  The collection or folder it goes into. */
 parentId: string; 
 /**  Its position there among the other items (0 = first). */
-index: number }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; key?: never; name?: never; original?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+index: number }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; key?: never; name?: never; original?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Rename the collection, a folder or a request (files keep their names). */
 ({ type: "renameItem"; 
 /**  The collection. */
@@ -881,13 +921,13 @@ collectionId: string;
 /**  The collection itself, a folder or a request. */
 itemId: string; 
 /**  New display name. */
-name: string }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; key?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+name: string }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; key?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Move a folder, request or environment to the trash. */
 ({ type: "deleteItem"; 
 /**  The collection. */
 collectionId: string; 
 /**  The folder, request or environment. */
-itemId: string }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+itemId: string }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Create a new, empty environment. */
 ({ type: "createEnvironment"; 
 /**  The collection. */
@@ -895,13 +935,13 @@ collectionId: string;
 /**  Display name. */
 name: string; 
 /**  The environment it belongs to, if any. */
-parentId?: string | null }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; original?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+parentId?: string | null }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; original?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Save an environment edited in the editor (name and variables). */
 ({ type: "saveEnvironment"; 
 /**  The collection. */
 collectionId: string; 
 /**  The edited environment (identified by its id). */
-environment: EnvironmentDraft_Deserialize }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+environment: EnvironmentDraft_Deserialize }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**
  *  Save what the collection or one of its folders passes on to its
  *  requests: variables and authentication.
@@ -925,7 +965,7 @@ docs?: string;
  *  Redirects and time limit (`inherit` on the collection means the
  *  defaults).
  */
-transport?: TransportDraft_Deserialize }) & { collection?: never; collectionRunId?: never; cookie?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; settings?: never; socketId?: never; source?: never; taken?: never } | 
+transport?: TransportDraft_Deserialize }) & { beforeId?: never; collection?: never; collectionRunId?: never; cookie?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never } | 
 /**
  *  Import another tool's collection as a new collection and open it:
  *  a Postman collection (v2.1, v2.0) or an `OpenAPI` 3 description (JSON
@@ -938,7 +978,7 @@ file: string;
  *  The folder for the new collection (created if needed); without
  *  one the collection stays unsaved until `SaveCollectionAs`.
  */
-path?: string | null }) & { auth?: never; certificateCheck?: never; collection?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+path?: string | null }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**
  *  Compare a collection with a newer version of what it was imported
  *  from (any format `ImportCollection` reads). Nothing is written yet.
@@ -947,7 +987,7 @@ path?: string | null }) & { auth?: never; certificateCheck?: never; collection?:
 /**  The collection. */
 collectionId: string; 
 /**  The file with the newer version. */
-file: string }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+file: string }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**
  *  Carry out the update that was checked last. What the user changed
  *  stays, nothing is deleted.
@@ -956,7 +996,7 @@ file: string }) & { auth?: never; certificateCheck?: never; collection?: never; 
 /**  The collection. */
 collectionId: string; 
 /**  Fields to take from the source although the user changed them. */
-taken: TakenFieldView[] }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; transport?: never; variables?: never } | 
+taken: TakenFieldView[] }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; transport?: never; variables?: never } | 
 /**
  *  Write a collection in another tool's format to `file` (replacing
  *  it); what the format has no place for is listed.
@@ -972,7 +1012,7 @@ file: string;
  *  The environment whose variables go into the export (Playwright
  *  only); none if not given.
  */
-environmentId?: string | null }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+environmentId?: string | null }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**
  *  Save an unsaved collection: move it to `path` (which must not exist
  *  or be an empty folder).
@@ -981,7 +1021,7 @@ environmentId?: string | null }) & { auth?: never; certificateCheck?: never; col
 /**  The collection. */
 collectionId: string; 
 /**  Where it goes. */
-path: string }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+path: string }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**
  *  Set who the collection's secrets are encrypted for and re-encrypt
  *  all secrets. Nothing changes if any of them cannot be decrypted.
@@ -990,26 +1030,26 @@ path: string }) & { auth?: never; certificateCheck?: never; collection?: never; 
 /**  The collection. */
 collectionId: string; 
 /**  Public keys (`age1…`, `ssh-ed25519 …`, `ssh-rsa …`). */
-recipients: string[] }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+recipients: string[] }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Add a private key (age or SSH) to the user's keys. */
 ({ type: "importKey"; 
 /**  The key. */
-key: KeyDraft_Deserialize }) & { auth?: never; certificateCheck?: never; collection?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+key: KeyDraft_Deserialize }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Make an added age key the user's own one. */
 ({ type: "useKey"; 
 /**  Its public key. */
-public: string }) & { auth?: never; certificateCheck?: never; collection?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+public: string }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Remove an added key. */
 ({ type: "removeKey"; 
 /**  Its public key. */
-public: string }) & { auth?: never; certificateCheck?: never; collection?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+public: string }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**
  *  Forget the remembered login of the server the collection was imported
  *  from.
  */
 ({ type: "forgetSourceLogin"; 
 /**  The collection. */
-collectionId: string }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+collectionId: string }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Add a cookie to a jar, or replace `original` with it. */
 ({ type: "saveCookie"; 
 /**  The collection; `null` for requests outside a collection. */
@@ -1017,17 +1057,17 @@ collectionId?: string | null;
 /**  The cookie being edited; `null` to add one. */
 original?: CookieKeyView | null; 
 /**  The cookie. */
-cookie: CookieView_Deserialize }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+cookie: CookieView_Deserialize }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Remove one cookie from a jar. */
 ({ type: "deleteCookie"; 
 /**  The collection; `null` for requests outside a collection. */
 collectionId?: string | null; 
 /**  The cookie. */
-cookie: CookieKeyView }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+cookie: CookieKeyView }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Remove all cookies of a jar. */
 ({ type: "clearCookies"; 
 /**  The collection; `null` for requests outside a collection. */
-collectionId?: string | null }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+collectionId?: string | null }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**
  *  Write the body of a run's response, byte for byte, to `file`
  *  (replacing it). Kept for the last runs only.
@@ -1036,7 +1076,7 @@ collectionId?: string | null }) & { auth?: never; certificateCheck?: never; coll
 /**  The run. */
 runId: RunId; 
 /**  The file to write. */
-file: string }) & { auth?: never; certificateCheck?: never; collection?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+file: string }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Keep the response of a run as an example of a saved request. */
 ({ type: "saveExample"; 
 /**  The collection. */
@@ -1046,7 +1086,7 @@ requestId: string;
 /**  The run whose response is kept. */
 runId: RunId; 
 /**  The example's name. */
-name: string }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+name: string }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Remove an example of a saved request. */
 ({ type: "deleteExample"; 
 /**  The collection. */
@@ -1054,7 +1094,7 @@ collectionId: string;
 /**  The request. */
 requestId: string; 
 /**  Its position in the list. */
-index: number }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+index: number }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**
  *  Run the requests of a collection or folder one after another; each
  *  result arrives as [`crate::AppEvent::CollectionRunProgress`], the end
@@ -1064,7 +1104,7 @@ index: number }) & { auth?: never; certificateCheck?: never; collection?: never;
 /**  The collection. */
 collectionId: string; 
 /**  What to run, and how. */
-settings: CollectionRunSettings_Deserialize }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+settings: CollectionRunSettings_Deserialize }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**
  *  Run flows one after another; each result arrives as
  *  [`crate::AppEvent::FlowFinished`], the end as
@@ -1076,7 +1116,7 @@ collectionId: string;
 /**  The chosen environment, if any. */
 environmentId?: string | null; 
 /**  Only the flow of this name; all if `null`. */
-name?: string | null }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+name?: string | null }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Create a flow; the answer's created id is its name. */
 ({ type: "createFlow"; 
 /**  The collection. */
@@ -1084,7 +1124,7 @@ collectionId: string;
 /**  The wanted name; the file name follows from it. */
 name: string; 
 /**  TypeScript. */
-source: string }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; taken?: never; transport?: never; variables?: never } | 
+source: string }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Save a flow edited in the editor. */
 ({ type: "saveFlow"; 
 /**  The collection. */
@@ -1092,26 +1132,44 @@ collectionId: string;
 /**  The flow. */
 name: string; 
 /**  TypeScript. */
-source: string }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; taken?: never; transport?: never; variables?: never } | 
+source: string }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Move a flow to the trash. */
 ({ type: "deleteFlow"; 
 /**  The collection. */
 collectionId: string; 
 /**  The flow. */
-name: string }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+name: string }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
+/**
+ *  Send requests with several environments, one role after the other;
+ *  each result arrives as [`crate::AppEvent::ComparisonProgress`], the
+ *  end as [`crate::AppEvent::CollectionRunFinished`].
+ */
+({ type: "startComparison"; 
+/**  The collection. */
+collectionId: string; 
+/**  What to send, and as whom. */
+settings: ComparisonSettings_Deserialize }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
+/**  Record or forget the statuses expected per role; others stay. */
+({ type: "expectAccess"; 
+/**  The collection. */
+collectionId: string; 
+/**  The request or folder to send first with every role. */
+beforeId?: string | null; 
+/**  What to expect. */
+statuses: ExpectedStatusView_Deserialize[] }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Stop a run of a collection or of flows after the request on its way. */
 ({ type: "cancelCollectionRun"; 
 /**  The run from [`CommandAck::CollectionRunStarted`]. */
-collectionRunId: CollectionRunId }) & { auth?: never; certificateCheck?: never; collection?: never; collectionId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+collectionRunId: CollectionRunId }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Remove every entry of the request history. */
-({ type: "clearHistory" }) & { auth?: never; certificateCheck?: never; collection?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+({ type: "clearHistory" }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**
  *  Apply and save the app's settings (checked first: nothing is saved
  *  if they cannot be applied).
  */
 ({ type: "saveSettings"; 
 /**  The settings. */
-settings: SettingsView_Deserialize }) & { auth?: never; certificateCheck?: never; collection?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never };
+settings: SettingsView_Deserialize }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never };
 
 /**  Something the user wants the application to do. */
 export type Command_Serialize = 
@@ -1128,65 +1186,65 @@ export type Command_Serialize =
  *  The request with the URL (`ws` or `wss`), headers and
  *  authentication; its body is not sent yet.
  */
-request: OutgoingRequest_Serialize }) & { auth?: never; certificateCheck?: never; collection?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+request: OutgoingRequest_Serialize }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Send the body of a request as a text message. */
 ({ type: "sendSocketMessage"; 
 /**  The connection. */
 socketId: SocketId; 
 /**  The request as entered. */
-request: OutgoingRequest_Serialize }) & { auth?: never; certificateCheck?: never; collection?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+request: OutgoingRequest_Serialize }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Close a WebSocket connection. */
 ({ type: "closeSocket"; 
 /**  The connection. */
-socketId: SocketId }) & { auth?: never; certificateCheck?: never; collection?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+socketId: SocketId }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Open the collection in a folder. */
 ({ type: "openCollection"; 
 /**  The collection folder. */
-path: string }) & { auth?: never; certificateCheck?: never; collection?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+path: string }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Create a new collection in a folder and open it. */
 ({ type: "createCollection"; 
 /**  The folder (created if needed). */
 path: string; 
 /**  Display name. */
-name: string }) & { auth?: never; certificateCheck?: never; collection?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; original?: never; parentId?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+name: string }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; original?: never; parentId?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Close an open collection (nothing is written). */
 ({ type: "closeCollection"; 
 /**  The collection. */
-collectionId: string }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+collectionId: string }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Open the project in a folder (its collections are opened one by one). */
 ({ type: "openProject"; 
 /**  The folder with the project file. */
-path: string }) & { auth?: never; certificateCheck?: never; collection?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+path: string }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Create an empty project in a folder. */
 ({ type: "createProject"; 
 /**  The folder (created if needed). */
 path: string; 
 /**  Display name. */
-name: string }) & { auth?: never; certificateCheck?: never; collection?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; original?: never; parentId?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+name: string }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; original?: never; parentId?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Give a project another name. */
 ({ type: "renameProject"; 
 /**  The project's folder. */
 path: string; 
 /**  New display name. */
-name: string }) & { auth?: never; certificateCheck?: never; collection?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; original?: never; parentId?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+name: string }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; original?: never; parentId?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Add a collection to a project. */
 ({ type: "addToProject"; 
 /**  The project's folder. */
 path: string; 
 /**  The collection's folder. */
-collection: string }) & { auth?: never; certificateCheck?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+collection: string }) & { auth?: never; beforeId?: never; certificateCheck?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Take a collection out of a project; its files stay. */
 ({ type: "removeFromProject"; 
 /**  The project's folder. */
 path: string; 
 /**  The collection's folder. */
-collection: string }) & { auth?: never; certificateCheck?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+collection: string }) & { auth?: never; beforeId?: never; certificateCheck?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Save a request edited in the editor. */
 ({ type: "saveRequest"; 
 /**  The collection it belongs to. */
 collectionId: string; 
 /**  The edited request (identified by its id). */
-request: RequestDraft_Serialize }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+request: RequestDraft_Serialize }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Create a new, empty request. */
 ({ type: "createRequest"; 
 /**  The collection. */
@@ -1194,7 +1252,7 @@ collectionId: string;
 /**  The collection itself or a folder in it. */
 parentId: string; 
 /**  Display name. */
-name: string }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; original?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+name: string }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; original?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Create a new folder. */
 ({ type: "createFolder"; 
 /**  The collection. */
@@ -1202,7 +1260,7 @@ collectionId: string;
 /**  The collection itself or a folder in it. */
 parentId: string; 
 /**  Display name. */
-name: string }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; original?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+name: string }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; original?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**
  *  Copy a folder (with everything in it) or request as `name`, placed
  *  right after it; the copy gets new ids.
@@ -1213,7 +1271,7 @@ collectionId: string;
 /**  The folder or request. */
 itemId: string; 
 /**  Name of the copy. */
-name: string }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; key?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+name: string }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; key?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**
  *  Move a folder or request into the collection or one of its folders,
  *  or to another place in the same folder.
@@ -1226,7 +1284,7 @@ itemId: string;
 /**  The collection or folder it goes into. */
 parentId: string; 
 /**  Its position there among the other items (0 = first). */
-index: number }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; key?: never; name?: never; original?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+index: number }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; key?: never; name?: never; original?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Rename the collection, a folder or a request (files keep their names). */
 ({ type: "renameItem"; 
 /**  The collection. */
@@ -1234,13 +1292,13 @@ collectionId: string;
 /**  The collection itself, a folder or a request. */
 itemId: string; 
 /**  New display name. */
-name: string }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; key?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+name: string }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; key?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Move a folder, request or environment to the trash. */
 ({ type: "deleteItem"; 
 /**  The collection. */
 collectionId: string; 
 /**  The folder, request or environment. */
-itemId: string }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+itemId: string }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Create a new, empty environment. */
 ({ type: "createEnvironment"; 
 /**  The collection. */
@@ -1248,13 +1306,13 @@ collectionId: string;
 /**  Display name. */
 name: string; 
 /**  The environment it belongs to, if any. */
-parentId: string | null }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; original?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+parentId: string | null }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; original?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Save an environment edited in the editor (name and variables). */
 ({ type: "saveEnvironment"; 
 /**  The collection. */
 collectionId: string; 
 /**  The edited environment (identified by its id). */
-environment: EnvironmentDraft_Serialize }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+environment: EnvironmentDraft_Serialize }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**
  *  Save what the collection or one of its folders passes on to its
  *  requests: variables and authentication.
@@ -1278,7 +1336,7 @@ docs: string;
  *  Redirects and time limit (`inherit` on the collection means the
  *  defaults).
  */
-transport: TransportDraft_Serialize }) & { collection?: never; collectionRunId?: never; cookie?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; settings?: never; socketId?: never; source?: never; taken?: never } | 
+transport: TransportDraft_Serialize }) & { beforeId?: never; collection?: never; collectionRunId?: never; cookie?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never } | 
 /**
  *  Import another tool's collection as a new collection and open it:
  *  a Postman collection (v2.1, v2.0) or an `OpenAPI` 3 description (JSON
@@ -1291,7 +1349,7 @@ file: string;
  *  The folder for the new collection (created if needed); without
  *  one the collection stays unsaved until `SaveCollectionAs`.
  */
-path: string | null }) & { auth?: never; certificateCheck?: never; collection?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+path: string | null }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**
  *  Compare a collection with a newer version of what it was imported
  *  from (any format `ImportCollection` reads). Nothing is written yet.
@@ -1300,7 +1358,7 @@ path: string | null }) & { auth?: never; certificateCheck?: never; collection?: 
 /**  The collection. */
 collectionId: string; 
 /**  The file with the newer version. */
-file: string }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+file: string }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**
  *  Carry out the update that was checked last. What the user changed
  *  stays, nothing is deleted.
@@ -1309,7 +1367,7 @@ file: string }) & { auth?: never; certificateCheck?: never; collection?: never; 
 /**  The collection. */
 collectionId: string; 
 /**  Fields to take from the source although the user changed them. */
-taken: TakenFieldView[] }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; transport?: never; variables?: never } | 
+taken: TakenFieldView[] }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; transport?: never; variables?: never } | 
 /**
  *  Write a collection in another tool's format to `file` (replacing
  *  it); what the format has no place for is listed.
@@ -1325,7 +1383,7 @@ file: string;
  *  The environment whose variables go into the export (Playwright
  *  only); none if not given.
  */
-environmentId: string | null }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+environmentId: string | null }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**
  *  Save an unsaved collection: move it to `path` (which must not exist
  *  or be an empty folder).
@@ -1334,7 +1392,7 @@ environmentId: string | null }) & { auth?: never; certificateCheck?: never; coll
 /**  The collection. */
 collectionId: string; 
 /**  Where it goes. */
-path: string }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+path: string }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**
  *  Set who the collection's secrets are encrypted for and re-encrypt
  *  all secrets. Nothing changes if any of them cannot be decrypted.
@@ -1343,26 +1401,26 @@ path: string }) & { auth?: never; certificateCheck?: never; collection?: never; 
 /**  The collection. */
 collectionId: string; 
 /**  Public keys (`age1…`, `ssh-ed25519 …`, `ssh-rsa …`). */
-recipients: string[] }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+recipients: string[] }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Add a private key (age or SSH) to the user's keys. */
 ({ type: "importKey"; 
 /**  The key. */
-key: KeyDraft_Serialize }) & { auth?: never; certificateCheck?: never; collection?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+key: KeyDraft_Serialize }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Make an added age key the user's own one. */
 ({ type: "useKey"; 
 /**  Its public key. */
-public: string }) & { auth?: never; certificateCheck?: never; collection?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+public: string }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Remove an added key. */
 ({ type: "removeKey"; 
 /**  Its public key. */
-public: string }) & { auth?: never; certificateCheck?: never; collection?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+public: string }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**
  *  Forget the remembered login of the server the collection was imported
  *  from.
  */
 ({ type: "forgetSourceLogin"; 
 /**  The collection. */
-collectionId: string }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+collectionId: string }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Add a cookie to a jar, or replace `original` with it. */
 ({ type: "saveCookie"; 
 /**  The collection; `null` for requests outside a collection. */
@@ -1370,17 +1428,17 @@ collectionId: string | null;
 /**  The cookie being edited; `null` to add one. */
 original: CookieKeyView | null; 
 /**  The cookie. */
-cookie: CookieView_Serialize }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+cookie: CookieView_Serialize }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Remove one cookie from a jar. */
 ({ type: "deleteCookie"; 
 /**  The collection; `null` for requests outside a collection. */
 collectionId: string | null; 
 /**  The cookie. */
-cookie: CookieKeyView }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+cookie: CookieKeyView }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Remove all cookies of a jar. */
 ({ type: "clearCookies"; 
 /**  The collection; `null` for requests outside a collection. */
-collectionId: string | null }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+collectionId: string | null }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**
  *  Write the body of a run's response, byte for byte, to `file`
  *  (replacing it). Kept for the last runs only.
@@ -1389,7 +1447,7 @@ collectionId: string | null }) & { auth?: never; certificateCheck?: never; colle
 /**  The run. */
 runId: RunId; 
 /**  The file to write. */
-file: string }) & { auth?: never; certificateCheck?: never; collection?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+file: string }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Keep the response of a run as an example of a saved request. */
 ({ type: "saveExample"; 
 /**  The collection. */
@@ -1399,7 +1457,7 @@ requestId: string;
 /**  The run whose response is kept. */
 runId: RunId; 
 /**  The example's name. */
-name: string }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+name: string }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Remove an example of a saved request. */
 ({ type: "deleteExample"; 
 /**  The collection. */
@@ -1407,7 +1465,7 @@ collectionId: string;
 /**  The request. */
 requestId: string; 
 /**  Its position in the list. */
-index: number }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+index: number }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**
  *  Run the requests of a collection or folder one after another; each
  *  result arrives as [`crate::AppEvent::CollectionRunProgress`], the end
@@ -1417,7 +1475,7 @@ index: number }) & { auth?: never; certificateCheck?: never; collection?: never;
 /**  The collection. */
 collectionId: string; 
 /**  What to run, and how. */
-settings: CollectionRunSettings_Serialize }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+settings: CollectionRunSettings_Serialize }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**
  *  Run flows one after another; each result arrives as
  *  [`crate::AppEvent::FlowFinished`], the end as
@@ -1429,7 +1487,7 @@ collectionId: string;
 /**  The chosen environment, if any. */
 environmentId: string | null; 
 /**  Only the flow of this name; all if `null`. */
-name: string | null }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+name: string | null }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Create a flow; the answer's created id is its name. */
 ({ type: "createFlow"; 
 /**  The collection. */
@@ -1437,7 +1495,7 @@ collectionId: string;
 /**  The wanted name; the file name follows from it. */
 name: string; 
 /**  TypeScript. */
-source: string }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; taken?: never; transport?: never; variables?: never } | 
+source: string }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Save a flow edited in the editor. */
 ({ type: "saveFlow"; 
 /**  The collection. */
@@ -1445,26 +1503,75 @@ collectionId: string;
 /**  The flow. */
 name: string; 
 /**  TypeScript. */
-source: string }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; taken?: never; transport?: never; variables?: never } | 
+source: string }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Move a flow to the trash. */
 ({ type: "deleteFlow"; 
 /**  The collection. */
 collectionId: string; 
 /**  The flow. */
-name: string }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+name: string }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
+/**
+ *  Send requests with several environments, one role after the other;
+ *  each result arrives as [`crate::AppEvent::ComparisonProgress`], the
+ *  end as [`crate::AppEvent::CollectionRunFinished`].
+ */
+({ type: "startComparison"; 
+/**  The collection. */
+collectionId: string; 
+/**  What to send, and as whom. */
+settings: ComparisonSettings_Serialize }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
+/**  Record or forget the statuses expected per role; others stay. */
+({ type: "expectAccess"; 
+/**  The collection. */
+collectionId: string; 
+/**  The request or folder to send first with every role. */
+beforeId: string | null; 
+/**  What to expect. */
+statuses: ExpectedStatusView_Serialize[] }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Stop a run of a collection or of flows after the request on its way. */
 ({ type: "cancelCollectionRun"; 
 /**  The run from [`CommandAck::CollectionRunStarted`]. */
-collectionRunId: CollectionRunId }) & { auth?: never; certificateCheck?: never; collection?: never; collectionId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+collectionRunId: CollectionRunId }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Remove every entry of the request history. */
-({ type: "clearHistory" }) & { auth?: never; certificateCheck?: never; collection?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+({ type: "clearHistory" }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never } | 
 /**
  *  Apply and save the app's settings (checked first: nothing is saved
  *  if they cannot be applied).
  */
 ({ type: "saveSettings"; 
 /**  The settings. */
-settings: SettingsView_Serialize }) & { auth?: never; certificateCheck?: never; collection?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never };
+settings: SettingsView_Serialize }) & { auth?: never; beforeId?: never; certificateCheck?: never; collection?: never; collectionId?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; key?: never; name?: never; original?: never; parentId?: never; path?: never; public?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; socketId?: never; source?: never; statuses?: never; taken?: never; transport?: never; variables?: never };
+
+/**  The settings of a comparison from the runs area. */
+export type ComparisonSettings = ComparisonSettings_Serialize | ComparisonSettings_Deserialize;
+
+/**  The settings of a comparison from the runs area. */
+export type ComparisonSettings_Deserialize = {
+	/**  The folder or request to send; the whole collection if `None`. */
+	itemId?: string | null,
+	/**  The environments, one per role. */
+	environmentIds: string[],
+	/**  The request or folder to send first with every role, e.g. a login. */
+	beforeId?: string | null,
+	/**  Only requests that read (`GET`, `HEAD`, `OPTIONS` without a body). */
+	readOnly?: boolean,
+	/**  Pause between two requests, in milliseconds. */
+	delayMs?: number,
+};
+
+/**  The settings of a comparison from the runs area. */
+export type ComparisonSettings_Serialize = {
+	/**  The folder or request to send; the whole collection if `None`. */
+	itemId: string | null,
+	/**  The environments, one per role. */
+	environmentIds: string[],
+	/**  The request or folder to send first with every role, e.g. a login. */
+	beforeId: string | null,
+	/**  Only requests that read (`GET`, `HEAD`, `OPTIONS` without a body). */
+	readOnly: boolean,
+	/**  Pause between two requests, in milliseconds. */
+	delayMs: number,
+};
 
 /**  What a suggestion is (`CodeMirror`'s completion types). */
 export type CompletionKindView = 
@@ -1644,6 +1751,48 @@ export type ExampleView_Serialize = {
 	name: string,
 	/**  Status, headers and body (no time: examples are not timed). */
 	response: ResponseView_Serialize,
+};
+
+/**  What is expected of the roles of a collection. */
+export type ExpectedAccessView = ExpectedAccessView_Serialize | ExpectedAccessView_Deserialize;
+
+/**  What is expected of the roles of a collection. */
+export type ExpectedAccessView_Deserialize = {
+	/**  The request or folder sent first with every role. */
+	beforeId?: string | null,
+	/**  Per request and environment. */
+	statuses: ExpectedStatusView_Deserialize[],
+};
+
+/**  What is expected of the roles of a collection. */
+export type ExpectedAccessView_Serialize = {
+	/**  The request or folder sent first with every role. */
+	beforeId: string | null,
+	/**  Per request and environment. */
+	statuses: ExpectedStatusView_Serialize[],
+};
+
+/**  The status expected of a request with an environment. */
+export type ExpectedStatusView = ExpectedStatusView_Serialize | ExpectedStatusView_Deserialize;
+
+/**  The status expected of a request with an environment. */
+export type ExpectedStatusView_Deserialize = {
+	/**  The request. */
+	requestId: string,
+	/**  The environment. */
+	environmentId: string,
+	/**  The status code; `None` when saving: expect nothing any more. */
+	status?: number | null,
+};
+
+/**  The status expected of a request with an environment. */
+export type ExpectedStatusView_Serialize = {
+	/**  The request. */
+	requestId: string,
+	/**  The environment. */
+	environmentId: string,
+	/**  The status code; `None` when saving: expect nothing any more. */
+	status: number | null,
 };
 
 /**  A format a collection can be exported to (serialized in camelCase). */
@@ -2156,6 +2305,10 @@ export type QueryResult = QueryResult_Serialize | QueryResult_Deserialize;
 
 /**  Answer to a [`Query`]. */
 export type QueryResult_Deserialize = 
+/**  The statuses expected per role. */
+{ type: "expectedAccess"; 
+/**  All of them. */
+access: ExpectedAccessView_Deserialize } | 
 /**  The user's keys, the own one first. */
 { type: "keys"; 
 /**  The keys, by their public ones. */
@@ -2231,6 +2384,10 @@ examples: ExampleView_Deserialize[] };
 
 /**  Answer to a [`Query`]. */
 export type QueryResult_Serialize = 
+/**  The statuses expected per role. */
+{ type: "expectedAccess"; 
+/**  All of them. */
+access: ExpectedAccessView_Serialize } | 
 /**  The user's keys, the own one first. */
 { type: "keys"; 
 /**  The keys, by their public ones. */
@@ -2306,6 +2463,10 @@ examples: ExampleView_Serialize[] };
 
 /**  Something the UI wants to read. */
 export type Query_Deserialize = 
+/**  The statuses expected per role of a collection. */
+({ type: "expectedAccess"; 
+/**  The collection. */
+collectionId: string }) & { id?: never; name?: never; requestId?: never; text?: never } | 
 /**  The user's keys for secrets. */
 ({ type: "keys" }) & { collectionId?: never; id?: never; name?: never; requestId?: never; text?: never } | 
 /**  The current tree of an open collection, read anew from disk. */
@@ -2388,6 +2549,10 @@ collectionId?: string | null }) & { id?: never; name?: never; requestId?: never;
 
 /**  Something the UI wants to read. */
 export type Query_Serialize = 
+/**  The statuses expected per role of a collection. */
+({ type: "expectedAccess"; 
+/**  The collection. */
+collectionId: string }) & { id?: never; name?: never; requestId?: never; text?: never } | 
 /**  The user's keys for secrets. */
 ({ type: "keys" }) & { collectionId?: never; id?: never; name?: never; requestId?: never; text?: never } | 
 /**  The current tree of an open collection, read anew from disk. */

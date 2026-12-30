@@ -53,6 +53,7 @@ where
     ) -> Result<FlowReport, AppError> {
         let opened = self.current(collection_id)?;
         let context = SendContext {
+            session: None,
             collection_id: collection_id.to_owned(),
             request_id: None,
             environment_id: super::runner::environment_id(&opened, plan.environment.as_deref())?,
@@ -77,6 +78,7 @@ where
     ) -> Result<CommandAck, AppError> {
         let flows = chosen(self.current(collection_id)?.flows, only)?;
         let context = SendContext {
+            session: None,
             collection_id: collection_id.to_owned(),
             request_id: None,
             environment_id,

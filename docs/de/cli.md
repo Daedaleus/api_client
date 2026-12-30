@@ -117,3 +117,25 @@ Der Textbericht zeigt nur bei gescheiterten Tests, was passiert ist: Schritte, R
 und Log, der Reihe nach. Der JSON-Bericht enthält es immer (`timeline`). Exit-Code: `0`, wenn alle
 Tests bestanden haben, `1`, wenn ein Test scheiterte oder ein Flow abbrach, `2`, wenn die Flows
 nicht starten konnten (keine Collection, unbekannte Umgebung, kein Flow vorhanden).
+
+## Zugriffe von Rollen
+
+`clidog access` prüft, ob jede Rolle noch die Status bekommt, die beim
+[Vergleichen der Rollen](manual/collections.md#rollen-vergleichen) in der App festgehalten wurden:
+
+```sh
+clidog access ./my-api
+clidog access ./my-api --env DEV/Gast --only Orders --format junit > report.xml
+```
+
+| Option | Bedeutung |
+|---|---|
+| `--env <name>` | Nur diese Umgebung; mehrfach möglich. Ohne Angabe alle mit festgehaltenem Status. |
+| `--only <pfad>` | Nur dieser Ordner oder Request nach seinen Namen, z. B. `Orders/List`. |
+| `--delay <ms>` | Pause zwischen zwei Requests. |
+| `--format text\|json\|junit` | Wie oben. JUnit hat einen Testfall pro Rolle und Request. |
+
+Gesendet werden nur Requests mit festgehaltenem Status, egal mit welcher Methode, nach der in der
+App gewählten Anmeldung. Exit-Code: `0`, wenn jeder Status stimmt, `1`, wenn einer abweicht, eine
+Anmeldung scheiterte oder ein Server nicht antwortete, `2`, wenn die Prüfung nicht starten konnte
+(keine Collection, unbekannte Umgebung, nichts festgehalten).

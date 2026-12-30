@@ -21,6 +21,7 @@ fn health(fixture: &Fixture) -> OutgoingRequest {
         token: "t0ken".into(),
     };
     request.context = Some(SendContext {
+        session: None,
         collection_id: fixture.collection.clone(),
         request_id: Some(fixture.health.clone()),
         environment_id: None,

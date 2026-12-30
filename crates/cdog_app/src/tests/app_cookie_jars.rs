@@ -26,6 +26,7 @@ fn login_server(count: usize) -> FakeHttpSender {
 fn request(collection: Option<&str>) -> OutgoingRequest {
     let mut request = OutgoingRequest::get("https://x.example/login");
     request.context = collection.map(|id| SendContext {
+        session: None,
         collection_id: id.to_owned(),
         request_id: None,
         environment_id: None,

@@ -232,6 +232,10 @@ pub mod keys {
     pub const ENVIRONMENT_IN_USE: &str = "error.environment_in_use";
     /// Nothing matches what should be run. Argument: `path`.
     pub const NOTHING_TO_RUN: &str = "error.nothing_to_run";
+    /// No expected statuses to check.
+    pub const NOTHING_EXPECTED: &str = "error.nothing_expected";
+    /// The request to send first with every role is gone.
+    pub const ACCESS_BEFORE_GONE: &str = "error.access_before_gone";
     /// The collection has no flows.
     pub const NO_FLOWS: &str = "error.no_flows";
     /// No flow of this name. Argument: `name`.
@@ -271,7 +275,7 @@ pub mod keys {
 
     /// All keys with the names of their placeholders, checked against the
     /// translation file by a test.
-    pub const ALL: [(&str, &[&str]); 106] = [
+    pub const ALL: [(&str, &[&str]); 108] = [
         (URL_EMPTY, &[]),
         (SOCKET_DIGEST, &[]),
         (SOCKET_MESSAGE_KIND, &[]),
@@ -363,6 +367,8 @@ pub mod keys {
         (ENVIRONMENT_CYCLE, &[]),
         (ENVIRONMENT_IN_USE, &["name"]),
         (NOTHING_TO_RUN, &["path"]),
+        (NOTHING_EXPECTED, &[]),
+        (ACCESS_BEFORE_GONE, &[]),
         (NO_FLOWS, &[]),
         (UNKNOWN_FLOW, &["name"]),
         (FLOW, &["detail"]),

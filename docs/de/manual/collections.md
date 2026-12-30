@@ -110,6 +110,34 @@ seine Tests; **Antwort öffnen** zeigt es als Tab, und **Nur diesen wiederholen*
 den Request noch einmal mit den Daten seines Durchlaufs. Dieselben Läufe gibt es in der
 CI mit der [Kommandozeile](../cli.md).
 
+## Rollen vergleichen
+
+Wer darf was? *Rollen vergleichen …* im Menü einer Collection oder eines Ordners oder
+der Schalter oben unter *Läufe* sendet dieselben Requests mit mehreren
+[Umgebungen](environments.md#stages-und-rollen-unter-umgebungen), z. B. *DEV / Kunde*
+und *DEV / Gast*. Die Tabelle hat eine Zeile pro Request und eine Spalte pro Rolle, mit
+Status und Größe jeder Antwort. Requests, bei denen die Rollen unterschiedliche Status
+bekamen, sind markiert.
+
+- **Zuerst senden**: ein Request oder Ordner, mit dem jede Rolle beginnt, meist ihre
+  Anmeldung. Cookies und Variablen aus Skripten bleiben innerhalb einer Rolle und werden
+  danach vergessen, niemand arbeitet also mit der Sitzung einer anderen Rolle.
+- **Nur lesende Requests** ist anfangs an und lässt alles außer GET, HEAD und OPTIONS
+  weg. Schalte es aus, um auch Requests zu senden, die etwas anlegen, ändern oder
+  löschen – **einmal pro Rolle**.
+- **Als erwartet festhalten** speichert die Status in `.access.toml` in der Collection.
+  Ab dann markiert ein Vergleich jede abweichende Antwort. Klick auf eine Antwort, um
+  ihren **erwarteten Status** zu ändern, z. B. auf `403`, wo ein Gast fälschlich `200`
+  bekam: Sie bleibt rot, bis der Server repariert ist.
+
+Committe `.access.toml` und prüfe sie in der CI mit
+[`clidog access`](../cli.md#zugriffe-von-rollen).
+
+Ein Status sagt wenig über den Inhalt: Vergleiche auch die Größen und öffne im Zweifel
+die Antwort. Bei OAuth 2 mit Anmeldung im Browser hat jede Umgebung ihre eigene
+Anmeldung, der Browser nimmt aber unter Umständen still das Konto, das dort schon
+angemeldet ist. Melde dich dazwischen ab.
+
 ## Flows: Tests über mehrere Requests
 
 <picture>

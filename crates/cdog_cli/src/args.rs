@@ -20,6 +20,8 @@ pub enum Command {
     Run(RunArgs),
     /// Run the flows of a collection: its tests over several requests.
     Flows(FlowsArgs),
+    /// Check that every role still gets the statuses recorded in the app.
+    Access(AccessArgs),
 }
 
 /// Arguments of `run`.
@@ -70,6 +72,26 @@ pub struct FlowsArgs {
     /// How to report.
     #[arg(long, value_enum, default_value_t = Format::Text)]
     pub format: Format,
+}
+
+/// Arguments of `access`.
+#[derive(Debug, Clone, PartialEq, Eq, clap::Args)]
+pub struct AccessArgs {
+    /// The collection folder.
+    pub collection: PathBuf,
+    /// Name of an environment to check, e.g. `DEV/Guest`; may be given
+    /// several times. By default all with recorded statuses.
+    #[arg(short, long)]
+    pub env: Vec<String>,
+    /// Only the folder or request at this path of names, e.g. `Orders`.
+    #[arg(long)]
+    pub only: Option<String>,
+    /// How to report.
+    #[arg(long, value_enum, default_value_t = Format::Text)]
+    pub format: Format,
+    /// Pause between two requests, in milliseconds.
+    #[arg(long, default_value_t = 0)]
+    pub delay: u64,
 }
 
 /// Report formats.

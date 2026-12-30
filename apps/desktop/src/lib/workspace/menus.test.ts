@@ -35,6 +35,7 @@ function workspace() {
     saveCollectionAs: vi.fn(),
     exportCollection: vi.fn(),
     openRunner: vi.fn(),
+    openComparison: vi.fn(),
     openFlows: vi.fn(),
   };
 }
@@ -92,6 +93,7 @@ describe('sidebar menus', () => {
       'new-request',
       'new-folder',
       'run',
+      'compare',
       'flows',
       'settings',
       'cookies',
@@ -110,6 +112,7 @@ describe('sidebar menus', () => {
     expect(fake.updateFromUrl).toHaveBeenCalledWith('c1');
     expect(fake.updateFromFile).toHaveBeenCalledWith('c1');
     expect(fake.openRunner).toHaveBeenCalledWith('c1', 'c1', 'Shop');
+    expect(fake.openComparison).toHaveBeenCalledWith('c1', 'c1', 'Shop');
     expect(fake.openFlows).toHaveBeenCalledWith('c1');
     expect(fake.newRequest).toHaveBeenCalledWith('c1', 'c1');
     expect(fake.newFolder).toHaveBeenCalledWith('c1', 'c1');
@@ -136,6 +139,7 @@ describe('sidebar menus', () => {
       'new-request',
       'new-folder',
       'run',
+      'compare',
       'settings',
       'rename',
       'duplicate',
@@ -148,6 +152,7 @@ describe('sidebar menus', () => {
     expect(fake.newRequest).toHaveBeenCalledWith('c1', folder.id);
     expect(fake.defaults.open).toHaveBeenCalledWith('c1', folder.id);
     expect(fake.openRunner).toHaveBeenCalledWith('c1', folder.id, folder.name);
+    expect(fake.openComparison).toHaveBeenCalledWith('c1', folder.id, folder.name);
     expect(chooseAll(treeItemMenu(ws, 'c1', request))).toEqual([
       'rename',
       'duplicate',

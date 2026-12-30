@@ -81,4 +81,27 @@ pub struct SendContext {
     /// The chosen environment, if any.
     #[serde(default)]
     pub environment_id: Option<String>,
+    /// Set by a comparison of roles: its cookies and the variables its
+    /// scripts set are its own, never seen by other requests.
+    #[serde(skip)]
+    pub session: Option<u64>,
+}
+
+/// Between a collection's id and a session in [`SendContext::state_key`].
+const SESSION: char = '#';
+
+impl SendContext {
+    /// Under which name cookies and variables set by scripts are kept.
+    #[must_use]
+    pub(crate) fn state_key(&self) -> String {
+        match self.session {
+            None => self.collection_id.clone(),
+            Some(session) => format!("{}{SESSION}{session}", self.collection_id),
+        }
+    }
+
+    /// Whether a [`Self::state_key`] is one of a session.
+    pub(crate) fn is_session(state_key: &str) -> bool {
+        state_key.contains(SESSION)
+    }
 }

@@ -58,6 +58,7 @@ async fn sent_url(
                 variables: own,
                 auth: AuthDraft::Inherit,
                 context: Some(SendContext {
+                    session: None,
                     collection_id: fixture.collection.clone(),
                     request_id: request_id.map(Into::into),
                     environment_id: environment.then(|| fixture.dev.clone()),
@@ -251,6 +252,7 @@ async fn requests_inherit_auth_from_folders_and_the_collection() {
                     variables: Vec::new(),
                     auth,
                     context: Some(SendContext {
+                        session: None,
                         collection_id: fixture.collection.clone(),
                         request_id: Some(request.into()),
                         environment_id: Some(fixture.dev.clone()),
@@ -300,6 +302,7 @@ async fn file_paths_are_relative_to_the_collection_folder() {
                 variables: Vec::new(),
                 auth: AuthDraft::Inherit,
                 context: Some(SendContext {
+                    session: None,
                     collection_id: fixture.collection.clone(),
                     request_id: Some(fixture.health.clone()),
                     environment_id: None,
@@ -338,6 +341,7 @@ async fn the_certificate_check_is_inherited_and_on_by_default() {
                     certificate_check: check,
                     scripts: crate::view::ScriptsDraft::default(),
                     context: Some(SendContext {
+                        session: None,
                         collection_id: fixture.collection.clone(),
                         request_id: Some(request.into()),
                         environment_id: None,

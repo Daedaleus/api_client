@@ -39,6 +39,7 @@
 //! - `order`: keeping `order` lists in step with their folder.
 //! - `document`: reading and updating TOML values in place, atomic writes.
 
+pub mod access_file;
 pub mod app_folders;
 pub mod app_settings;
 pub mod arrange;
@@ -78,6 +79,7 @@ mod transport;
 mod tree;
 mod variables;
 
+pub use access_file::{read_expected_access, write_expected_access};
 pub use app_settings::FileSettings;
 pub use cookies::FileCookies;
 pub use create::{create_collection, create_folder, create_request};

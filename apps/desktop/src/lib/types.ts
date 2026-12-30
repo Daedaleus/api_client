@@ -12,6 +12,8 @@ import type {
   Command_Deserialize,
   EnvironmentDraft_Deserialize,
   EnvironmentDraft_Serialize,
+  ExpectedAccessView_Serialize,
+  ExpectedStatusView_Serialize,
   HistoryItemView_Serialize,
   QueryResult_Serialize,
   RequestDraft_Deserialize,
@@ -82,6 +84,9 @@ export type CollectionView = CollectionView_Serialize;
 export type CookieView = CookieView_Serialize;
 export type ExampleView = ExampleView_Serialize;
 export type TreeItemView = TreeItemView_Serialize;
+/** The statuses recorded per role. */
+export type ExpectedAccessView = ExpectedAccessView_Serialize;
+export type ExpectedStatusView = ExpectedStatusView_Serialize;
 /** An environment as the app reports it. */
 export type EnvironmentDraft = EnvironmentDraft_Serialize;
 /** An environment as the editor sends it back. */

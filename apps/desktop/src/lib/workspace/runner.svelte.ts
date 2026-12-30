@@ -77,7 +77,7 @@ export function passed(result: RunResult, allowErrorStatus: boolean): boolean {
 }
 
 /** A whole number from `text` (empty: `null`), or `undefined` if it is none. */
-function wholeNumber(text: string): number | null | undefined {
+export function wholeNumber(text: string): number | null | undefined {
   const trimmed = text.trim();
   if (trimmed === '') return null;
   return /^\d{1,9}$/.test(trimmed) ? Number(trimmed) : undefined;
@@ -286,12 +286,7 @@ export class RunnerState {
     const target = this.#last;
     if (!target) return;
     try {
-      await this.#tabs.openSaved(target.collectionId, entry.requestId);
-      const tab = this.#tabs.active;
-      if (tab) {
-        tab.outcome = entry.outcome;
-        tab.outcomeRun = entry.runId;
-      }
+      await this.#tabs.openWithOutcome(target.collectionId, entry);
     } catch (error) {
       this.error = toUserText(error);
     }

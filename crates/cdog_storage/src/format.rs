@@ -12,6 +12,8 @@ pub const REQUEST_FORMAT: &str = "cdog/request";
 pub const EXAMPLES_FORMAT: &str = "cdog/examples";
 /// `format` of the record of what a collection was imported from.
 pub const SOURCE_FORMAT: &str = "cdog/source";
+/// `format` of the statuses expected per role.
+pub const ACCESS_FORMAT: &str = "cdog/access";
 /// `format` of `project.toml`.
 pub const PROJECT_FORMAT: &str = "cdog/project";
 /// Added to a request's file stem for its examples file
@@ -61,6 +63,8 @@ pub const RECIPIENTS_FILE: &str = ".age-recipients";
 
 /// File in the collection root recording what it was imported from.
 pub const SOURCE_FILE: &str = ".source.toml";
+/// File in the collection root with the statuses expected per role.
+pub const ACCESS_FILE: &str = ".access.toml";
 
 /// Body types in request files.
 pub mod body_type {

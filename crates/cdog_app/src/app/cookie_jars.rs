@@ -20,6 +20,7 @@ use crate::ports::{
 };
 use crate::signing::unix_now;
 use crate::text::UserText;
+use crate::view::SendContext;
 
 /// The name of the jar for requests outside a collection; a collection's
 /// jar is named by its id.
@@ -99,12 +100,12 @@ where
 
     /// Drops the jar of a closed collection from memory; its copy on disk
     /// stays for the next time the collection is opened.
-    pub(super) fn forget_cookies(&self, collection_id: &str) {
+    pub(super) fn forget_cookies(&self, state_key: &str) {
         self.inner
             .cookie_jars
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
-            .remove(&Some(collection_id.to_owned()));
+            .remove(&Some(state_key.to_owned()));
     }
 
     fn kept_jar(&self, collection: Option<&str>) -> KeptJar {
@@ -120,6 +121,9 @@ where
     /// The jar as kept on disk. One that cannot be read is set aside and
     /// reported, and the requests start without cookies.
     fn read_jar(&self, collection: Option<&str>) -> KeptJar {
+        if collection.is_some_and(SendContext::is_session) {
+            return KeptJar::default();
+        }
         let name = jar_name(collection);
         let store = &self.inner.cookies;
         let jar = store
@@ -197,10 +201,12 @@ where
 
     /// Whether the collection is an import that is not saved yet: it gets
     /// a new life under another folder or none, so nothing is kept for it.
+    /// Nor for the session of a compared role.
     fn is_unsaved(&self, collection: Option<&str>) -> bool {
         collection
             .and_then(|id| id.parse().ok())
             .is_some_and(|id| self.temporary().contains(&id))
+            || collection.is_some_and(SendContext::is_session)
     }
 }
 

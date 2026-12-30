@@ -46,7 +46,8 @@ import { withLogin } from './login';
 import { ProjectsState, isInside } from './projects.svelte';
 import { KeysState } from './keys.svelte';
 import { RecipientsState } from './recipients.svelte';
-import { RunnerState } from './runner.svelte';
+import { ComparisonState } from './comparison.svelte';
+import { RunnerState, type RunTarget } from './runner.svelte';
 import { SourceUpdate } from './source-update.svelte';
 import type { RequestTab } from './request-tab.svelte';
 import { type AnyTab, TabsState } from './tabs.svelte';
@@ -101,6 +102,9 @@ export class Workspace {
   readonly examples: ExamplesState;
   /** Running a collection or folder (dialog). */
   readonly runner: RunnerState;
+  readonly comparison: ComparisonState;
+  /** The runs area compares roles instead of running. */
+  comparing = $state(false);
   /** An update of a collection from its source, to look at first. */
   readonly sourceUpdate: SourceUpdate;
   /** Tests over several requests (dialog). */
@@ -172,6 +176,7 @@ export class Workspace {
     this.settings = new SettingsState(api);
     this.version = new VersionCheck(api, storage);
     this.runner = new RunnerState(api, this.collections, this.tabs, this.environments);
+    this.comparison = new ComparisonState(api, this.collections, this.tabs, this.environments);
     this.sourceUpdate = new SourceUpdate({
       api,
       dialogs: this.dialogs,
@@ -214,7 +219,35 @@ export class Workspace {
   openRunner(collectionId: string, itemId: string, name: string): void {
     this.navigation.choose(collectionId);
     this.runner.open({ collectionId, itemId, name });
+    this.comparing = false;
     this.go('runs');
+  }
+
+  /** Shows the comparison of roles for a collection or folder. */
+  async openComparison(collectionId: string, itemId: string, name: string): Promise<void> {
+    this.navigation.choose(collectionId);
+    this.comparing = true;
+    this.go('runs');
+    await this.comparison.open({ collectionId, itemId, name });
+  }
+
+  /** What the runs area is about. */
+  get #runTarget(): RunTarget | null {
+    return this.comparing ? this.comparison.shown : this.runner.shown;
+  }
+
+  /** Starts what the runs area is set to. */
+  startRun(): Promise<void> {
+    return this.comparing ? this.comparison.start() : this.runner.start();
+  }
+
+  /** Switches the runs area between running and comparing roles. */
+  async chooseRunMode(comparing: boolean): Promise<void> {
+    const target = this.#runTarget;
+    if (!target || comparing === this.comparing) return;
+    const { collectionId, itemId, name } = target;
+    if (comparing) await this.openComparison(collectionId, itemId, name);
+    else this.openRunner(collectionId, itemId, name);
   }
 
   /** Shows the flows of a collection. */
@@ -227,7 +260,7 @@ export class Workspace {
   /** Shows the area of flows or runs: as it was left, unless another collection is chosen. */
   async showArea(area: 'flows' | 'runs'): Promise<void> {
     const { chosen, current } = this.navigation;
-    const last = area === 'flows' ? this.flows.shown : (this.runner.shown?.collectionId ?? null);
+    const last = area === 'flows' ? this.flows.shown : (this.#runTarget?.collectionId ?? null);
     const open = this.navigation.find(chosen ?? last) ?? current;
     if (!open) {
       // An empty project: there is nothing to run.
@@ -236,6 +269,7 @@ export class Workspace {
     }
     if (area === 'flows') await this.openFlows(open.id);
     else if (last === open.id) this.go('runs');
+    else if (this.comparing) await this.openComparison(open.id, open.id, open.name);
     else this.openRunner(open.id, open.id, open.name);
   }
 
@@ -315,7 +349,7 @@ export class Workspace {
   get environmentCollection(): CollectionView | undefined {
     const { area, current } = this.navigation;
     if (area === 'flows') return this.collections.find(this.flows.shown ?? '');
-    if (area === 'runs') return this.collections.find(this.runner.shown?.collectionId ?? '');
+    if (area === 'runs') return this.collections.find(this.#runTarget?.collectionId ?? '');
     if (area === 'environments') return current;
     const tab = this.tabs.active;
     return tab ? this.collectionOf(tab) : current;
@@ -330,6 +364,7 @@ export class Workspace {
       else {
         // Runs of requests and of flows; each takes only its own.
         this.runner.handle(event);
+        this.comparison.handle(event);
         this.flows.handle(event);
       }
     });

@@ -88,6 +88,7 @@ fn outgoing(
         variables: own,
         auth: AuthDraft::Inherit,
         context: Some(SendContext {
+            session: None,
             collection_id: fixture.collection.clone(),
             request_id: Some(request.into()),
             environment_id: None,
