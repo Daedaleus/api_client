@@ -1,0 +1,11 @@
+format = "cdog/access"
+version = 1
+before = "c86d4b9c-38a8-5350-b225-a4ca9669c615"
+
+[[requests]]
+id = "141426d3-8f15-56dd-8c49-57c8fa9725f5"
+name = "Orders/Create order"
+expect = [
+  { environment = "a71e85e5-73e9-575b-8aca-7611be74bbf0", name = "Staging", status = 401 },
+  { environment = "01a2c747-f0f7-75d9-ac68-6e3155c062e5", name = "Staging/Customer", status = 201 },
+]

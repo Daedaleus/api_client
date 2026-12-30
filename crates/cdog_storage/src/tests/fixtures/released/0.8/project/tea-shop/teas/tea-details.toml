@@ -1,0 +1,8 @@
+format = "cdog/request"
+version = 1
+id = "717d0435-caa0-58c6-95ab-40f66b23d678"
+name = "Tea details"
+
+[request]
+method = "GET"
+url = "{{baseUrl}}/teas/12"
