@@ -6,6 +6,7 @@ import { i18n } from '../../lib/i18n/i18n.svelte';
 import { SettingsState } from '../../lib/workspace/settings.svelte';
 import { testAppearance } from '../../test/appearance';
 import { FakeApi } from '../../test/fake-api';
+import { VersionCheck } from '../../lib/workspace/version-check.svelte';
 import SettingsDialog from './SettingsDialog.svelte';
 
 async function setup() {
@@ -17,7 +18,8 @@ async function setup() {
     problem: null,
   });
   const { appearance } = testAppearance();
-  render(SettingsDialog, { settings, appearance });
+  const version = new VersionCheck(api, null);
+  render(SettingsDialog, { settings, appearance, version });
   await settings.open();
   return { api, settings, appearance };
 }

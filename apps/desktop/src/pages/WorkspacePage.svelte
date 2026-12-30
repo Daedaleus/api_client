@@ -22,6 +22,7 @@
   import SocketPanel from '../components/organisms/SocketPanel.svelte';
   import TabBar from '../components/organisms/TabBar.svelte';
   import UpdateArea from '../components/organisms/UpdateArea.svelte';
+  import VersionNotice from '../components/molecules/VersionNotice.svelte';
   import type { Api } from '../lib/api';
   import type { Appearance } from '../lib/appearance.svelte';
   import { withCode } from '../lib/json-value';
@@ -50,6 +51,7 @@
       else unsubscribe = stop;
     });
     void workspace.restore();
+    void workspace.version.start();
     return () => {
       closed = true;
       unsubscribe?.();
@@ -133,6 +135,7 @@
 
 <div class="workspace-page">
   <AppHeader {workspace} />
+  <VersionNotice version={workspace.version} />
   <div class="workspace-page__body">
     <NavigationRail {workspace} />
     <Sidebar {workspace} />
@@ -227,7 +230,7 @@
   {/if}
   <CurlImportDialog curl={workspace.curl} />
   <QuickSearch {workspace} />
-  <SettingsDialog settings={workspace.settings} {appearance} />
+  <SettingsDialog settings={workspace.settings} {appearance} version={workspace.version} />
   {#if workspace.recipients.editing}
     <RecipientsDialog recipients={workspace.recipients} />
   {/if}

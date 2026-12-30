@@ -2,6 +2,7 @@
   import Button from '../atoms/Button.svelte';
   import IconButton from '../atoms/IconButton.svelte';
   import Alert from '../molecules/Alert.svelte';
+  import AboutSection from '../molecules/AboutSection.svelte';
   import ClientCertificatesField from '../molecules/ClientCertificatesField.svelte';
   import { LOCALES, i18n, isLocale } from '../../lib/i18n/i18n.svelte';
   import {
@@ -12,9 +13,16 @@
     type Theme,
   } from '../../lib/appearance.svelte';
   import type { ProxyView } from '../../lib/types';
+  import type { VersionCheck } from '../../lib/workspace/version-check.svelte';
   import type { SettingsState } from '../../lib/workspace/settings.svelte';
 
-  let { settings, appearance }: { settings: SettingsState; appearance: Appearance } = $props();
+  interface Props {
+    settings: SettingsState;
+    appearance: Appearance;
+    version: VersionCheck;
+  }
+
+  let { settings, appearance, version }: Props = $props();
 
   type Mode = ProxyView['mode'];
   const MODES: Mode[] = ['system', 'none', 'manual'];
@@ -175,6 +183,8 @@
           </h3>
           <ClientCertificatesField certificates={editing.clientCertificates} {settings} />
         </section>
+
+        <AboutSection {version} />
 
         {#if settings.error}
           <Alert text={settings.error} ondismiss={() => (settings.error = null)} />

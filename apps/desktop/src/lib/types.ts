@@ -43,6 +43,7 @@ export type {
   CompletionView,
   DiagnosticView,
   EnvironmentColorView as EnvironmentColor,
+  WebPage,
   CertificateCheckView,
   ExportFormatView as ExportFormat,
   FormFieldDraft,

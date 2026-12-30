@@ -12,6 +12,11 @@ export const tauriApi: Api = {
   checkUpdateFromUrl: (collectionId, url, login) =>
     commands.checkUpdateFromUrl(collectionId, url, login),
   grpcMethods: (request) => commands.grpcMethods(request),
+  appVersion: () => commands.appVersion(),
+  checkVersion: () => commands.checkVersion(),
+  openPage: async (page) => {
+    await commands.openPage(page);
+  },
   onEvent: (handler) => events.appEventMessage.listen((event) => handler(event.payload)),
   pickFolder: async (options = {}) => {
     const { title } = options;

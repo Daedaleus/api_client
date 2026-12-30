@@ -15,9 +15,10 @@
 
 use std::path::Path;
 
+use ac_app::about::{self, WebPage};
 use ac_app::view::{AssistRequest, AssistResult, GrpcMethodView, LoginView, OutgoingRequest};
-use ac_app::{App, AppEvent, Command, CommandAck, Ports, Query, QueryResult, UserText};
-use ac_http::{DEFAULT_TIMEOUT, LoopbackLogin, ReqwestSender};
+use ac_app::{App, AppEvent, Command, CommandAck, Ports, Query, QueryResult, UserText, text};
+use ac_http::{BrowserOpener, DEFAULT_TIMEOUT, LoopbackLogin, ReqwestSender, SystemBrowser};
 use ac_scripting::{QuickJsRunner, TsAssist, TypeScriptFiles};
 use ac_secrets::{AgeVault, KeyConfig};
 use ac_storage::{FileCookies, FileHistory, FileSettings, FileStore};
@@ -49,6 +50,10 @@ const IDENTITY_FILE: &str = "identity.txt";
 const DATA_DIR_VARIABLE: &str = "API_CLIENT_DATA_DIR";
 /// Another folder for the app's settings, likewise.
 const CONFIG_DIR_VARIABLE: &str = "API_CLIENT_CONFIG_DIR";
+
+/// Another address to look up the newest version, for tests that must not
+/// ask GitHub.
+const LATEST_RELEASE_VARIABLE: &str = "API_CLIENT_LATEST_RELEASE";
 
 /// Header of the generated bindings file.
 const BINDINGS_HEADER: &str = "// Generated from the Rust types by tauri-specta - do not edit.\n\
@@ -128,6 +133,42 @@ async fn grpc_methods(
     app.grpc_methods(&request).await
 }
 
+/// This version of the app.
+#[tauri::command]
+#[specta::specta]
+fn app_version() -> &'static str {
+    about::VERSION
+}
+
+/// The newest version, if it is newer than this one. Async: asking must not
+/// block the window.
+#[tauri::command]
+#[specta::specta]
+async fn check_version(app: State<'_, DesktopApp>) -> Result<Option<String>, UserText> {
+    let latest_release = about::latest_release_or(other_latest_release().as_deref());
+    app.check_version(latest_release)
+        .await
+        .map_err(|error| error.user_text())
+}
+
+/// Opens one of the app's pages in the user's browser.
+#[tauri::command]
+#[specta::specta]
+fn open_page(page: WebPage) -> Result<(), UserText> {
+    let url = match page {
+        WebPage::LatestRelease => about::latest_release_or(other_latest_release().as_deref()),
+        _ => page.url(),
+    };
+    SystemBrowser
+        .open(&url)
+        .map_err(|error| UserText::new(text::keys::OPEN_PAGE).with("detail", error))
+}
+
+/// The address in [`LATEST_RELEASE_VARIABLE`].
+fn other_latest_release() -> Option<String> {
+    std::env::var(LATEST_RELEASE_VARIABLE).ok()
+}
+
 /// Commands and events of the app, the single source for both the Tauri
 /// handlers and the TypeScript bindings.
 fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
@@ -138,7 +179,10 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             assist,
             import_url,
             check_update_from_url,
-            grpc_methods
+            grpc_methods,
+            app_version,
+            check_version,
+            open_page
         ])
         .events(collect_events![AppEventMessage])
         // Run ids, milliseconds and byte counts stay far below 2^53.

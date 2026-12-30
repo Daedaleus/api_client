@@ -15,6 +15,17 @@ German or English. By default the app follows the operating system.
 *Colours* switches between CDog's own colours and the classic ones used up
 to version 0.4.0.
 
+## About CDog
+
+Shows the version and leads to the manual, the source code, the newest
+version, the issue forms and the license.
+
+*Look for a new version at the start* asks GitHub once per start which
+version is the newest, through the proxy of the settings. If there is a newer
+one, a line at the top says so; nothing is downloaded or installed. The
+request contains nothing about you or your collections – only the program's
+name and version, like every request. Switched off, the app never asks.
+
 ## Network
 
 **Proxy**

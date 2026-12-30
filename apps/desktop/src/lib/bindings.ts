@@ -29,6 +29,15 @@ export const commands = {
 	 *  server must not block the window.
 	 */
 	grpcMethods: (request: OutgoingRequest_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<GrpcMethodView[]>("grpc_methods", { request }, options),
+	/**  This version of the app. */
+	appVersion: (options?: InvokeOptions) => __TAURI_INVOKE<string>("app_version", undefined, options),
+	/**
+	 *  The newest version, if it is newer than this one. Async: asking must not
+	 *  block the window.
+	 */
+	checkVersion: (options?: InvokeOptions) => __TAURI_INVOKE<string | null>("check_version", undefined, options),
+	/**  Opens one of the app's pages in the user's browser. */
+	openPage: (page: WebPage, options?: InvokeOptions) => __TAURI_INVOKE<null>("open_page", { page }, options),
 };
 
 /** Events */
@@ -2938,6 +2947,22 @@ export type VariableUseView = {
 	/**  The requests that use it, in tree order. */
 	requestIds: string[],
 };
+
+/**
+ *  A page the app can open in the browser. The UI names the page, never an
+ *  address, so it cannot be made to open anything else.
+ */
+export type WebPage = 
+/**  The source code. */
+"repository" | 
+/**  The manual. */
+"manual" | 
+/**  The newest release with its downloads. */
+"latestRelease" | 
+/**  Reporting a bug or an idea. */
+"issues" | 
+/**  The licence. */
+"license";
 
 /* Tauri Specta runtime */
 type EventEmit<T> = [T] extends [null] ? () => Promise<void> : (payload: T) => Promise<void>;

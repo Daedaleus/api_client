@@ -16,6 +16,7 @@ import type {
   QueryResult,
   RequestDraft,
   RunOutcome,
+  WebPage,
 } from '../lib/types';
 
 /** A queued answer: an acknowledgement, or a failure to reject with. */
@@ -236,6 +237,26 @@ export class FakeApi implements Api {
     return request.type === 'check'
       ? { type: 'diagnostics', items: [], partial: false }
       : { type: 'completions', items: [] };
+  }
+
+  /** The newest version; `null`: this one, an error: cannot be looked up. */
+  newestVersion: string | null | { fail: unknown } = null;
+  versionChecks = 0;
+  /** Pages opened in the browser. */
+  opened: WebPage[] = [];
+
+  async appVersion(): Promise<string> {
+    return '0.4.0';
+  }
+
+  async checkVersion(): Promise<string | null> {
+    this.versionChecks++;
+    if (this.newestVersion && typeof this.newestVersion === 'object') throw this.newestVersion.fail;
+    return this.newestVersion;
+  }
+
+  async openPage(page: WebPage): Promise<void> {
+    this.opened.push(page);
   }
 
   /** The options of every file and folder dialog opened. */

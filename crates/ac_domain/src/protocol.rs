@@ -201,6 +201,8 @@ pub mod header {
     pub const ACCEPT: &str = "accept";
     /// `Host`
     pub const HOST: &str = "host";
+    /// `Location`: where a redirect leads.
+    pub const LOCATION: &str = "location";
     /// `WWW-Authenticate`: the challenge of a 401 response.
     pub const WWW_AUTHENTICATE: &str = "www-authenticate";
 

@@ -80,6 +80,8 @@ try {
     onOutput: () => {},
     env: {
       ...environment,
+      // Never asks GitHub; without a redirect there is no hint in the pictures.
+      API_CLIENT_LATEST_RELEASE: `http://127.0.0.1:${server.address().port}/`,
       API_CLIENT_IDENTITY_FILE: path.join(data, 'identity.txt'),
       API_CLIENT_DATA_DIR: data,
       API_CLIENT_CONFIG_DIR: data,
