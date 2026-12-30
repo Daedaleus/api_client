@@ -1224,7 +1224,7 @@ check(
     'Production,Staging' &&
     readdirSync(openapiEnvironments)
       .map((file) => readFileSync(path.join(openapiEnvironments, file), 'utf8'))
-      .some((text) => text.includes('https://staging.example.com/v1')),
+      .some((text) => text.includes('value = "https://staging.example.com/v1"')),
   'every OpenAPI server is an environment',
 );
 check(
