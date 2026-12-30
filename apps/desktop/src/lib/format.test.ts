@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { MAX_CODE_LINE, fitsCodeView, formatBytes, formatDuration } from './format';
+import {
+  MAX_CODE_LINE,
+  fitsCodeView,
+  formatBytes,
+  formatDuration,
+  formatElapsed,
+  formatExactTime,
+} from './format';
 
 describe('formatBytes', () => {
   it('uses the largest fitting unit', () => {
@@ -22,6 +29,18 @@ describe('formatDuration', () => {
   it('shows seconds from one second on', () => {
     expect(formatDuration(1000)).toBe('1.00 s');
     expect(formatDuration(1250)).toBe('1.25 s');
+  });
+});
+
+describe('times of a log', () => {
+  it('shows milliseconds', () => {
+    expect(formatExactTime(1204)).toMatch(/01[.,]204/);
+  });
+
+  it('counts minutes and, from the first on, hours', () => {
+    expect(formatElapsed(-5)).toBe('00:00');
+    expect(formatElapsed(134_900)).toBe('02:14');
+    expect(formatElapsed(3_734_000)).toBe('1:02:14');
   });
 });
 

@@ -34,11 +34,13 @@ parameters and form fields.
 
 With a `ws://` or `wss://` URL (also from a variable) *Send* becomes
 *Connect*. Headers, authentication, cookies, certificates and proxy work as
-for other requests; Digest authentication does not. *Send message* (or
-`Ctrl+Enter`) sends what is under *Body* – JSON, text or GraphQL with
-`{{variables}}` – as a text message. The log below shows the messages of
+for other requests; Digest authentication does not. The panel below the
+request shows how long the connection has been open and logs the messages of
 both directions with time and size, of binary ones only the size; it keeps
-the last 1000 entries and is not saved.
+the last 1000 entries and is not saved. Below the log you write the message;
+*Send message* (or `Ctrl+Enter`) sends it as text, with `{{variables}}`
+filled in. It is the same as the request's *Body*, where you can also choose
+JSON or GraphQL.
 
 A WebSocket request is saved like any other; its body is the message.
 Scripts do not run, connections are not in the history, and collection runs
@@ -50,8 +52,8 @@ A URL like `grpc://localhost:50051/shop.Orders/Get` calls the method `Get` of
 the service `shop.Orders`; `grpcs://` does so with TLS. The body (JSON) is the
 message, headers are sent as metadata.
 
-**Methods …** next to the URL lists what can be called, so the URL only needs
-the server (`grpc://localhost:50051`). Choosing a method completes the URL and
+**Methods …** in the URL bar shows what can be called next to the request, so
+the URL only needs the server (`grpc://localhost:50051`). Choosing a method completes the URL and
 fills an empty body with an example message; what you have written stays.
 
 Which methods there are and how the messages look, the app learns from
@@ -61,7 +63,8 @@ Which methods there are and how the messages look, the app learns from
 2. the server itself, if it has *server reflection* turned on. The app then
    asks it before every call, with the same metadata.
 
-The list shows both together.
+The list shows both together and says where the schema comes from. It stays
+open until you close it, so you can try one method after the other.
 
 The answer is shown as JSON. The gRPC status is in the header `grpc-status`;
 the status shown is the HTTP status that means the same (`NOT_FOUND` → 404),

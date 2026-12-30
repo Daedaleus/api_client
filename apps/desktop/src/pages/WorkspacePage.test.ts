@@ -345,6 +345,7 @@ describe('WorkspacePage', () => {
     api.answers.push({ type: 'socketOpening', socketId: 3 });
     await userEvent.click(screen.getByRole('button', { name: 'Connect' }));
     api.handler?.({ type: 'socketOpened', socketId: 3 });
+    expect(await screen.findByText('Connected for 00:00')).toBeInTheDocument();
     const received = { sent: false, text: 'hello', binary: false, truncated: true, sizeBytes: 9 };
     api.handler?.({ type: 'socketMessage', socketId: 3, message: received });
     const binary = { ...received, text: '', binary: true };
@@ -354,7 +355,8 @@ describe('WorkspacePage', () => {
 
     api.answers.push({ type: 'socketMessageSent', message: { ...received, sent: true } });
     await userEvent.click(screen.getByRole('button', { name: 'Send message' }));
-    expect(await screen.findByRole('img', { name: 'Sent' })).toBeInTheDocument();
+    expect(await screen.findByText('Sent')).toBeInTheDocument();
+    expect(screen.getAllByText('Received')).toHaveLength(2);
     expect(api.commands.at(-1)).toMatchObject({ type: 'sendSocketMessage', socketId: 3 });
 
     api.answers.push({ type: 'socketClosing' });
@@ -388,19 +390,23 @@ describe('WorkspacePage', () => {
     ]);
     await userEvent.click(screen.getByRole('button', { name: 'Methods …' }));
     expect(api.grpcRequests[0]).toMatchObject({ url: 'grpc://localhost:1' });
-    const dialog = screen.getByRole('dialog', { name: 'Choose a gRPC method' });
-    expect(await within(dialog).findAllByRole('option')).toHaveLength(4);
-    expect(within(dialog).getByText('server stream')).toBeVisible();
-    expect(within(dialog).getByText('client stream')).toBeVisible();
-    expect(within(dialog).getByText('stream both ways')).toBeVisible();
+    const panel = within(screen.getByRole('complementary', { name: 'Choose a gRPC method' }));
+    expect(await panel.findAllByRole('listitem')).toHaveLength(4);
+    for (const text of ['one answer', 'server stream', 'client stream', 'stream both ways']) {
+      expect(panel.getByText(text)).toBeVisible();
+    }
+    expect(panel.getByText('Schema from .proto files')).toBeVisible();
 
-    const field = within(dialog).getByRole('combobox');
+    const field = panel.getByRole('searchbox');
     expect(field).toHaveFocus();
-    await userEvent.type(field, 'nope');
-    expect(within(dialog).getByText('No method found.')).toBeVisible();
+    await userEvent.type(field, 'nope{Enter}');
+    expect(panel.getByText('No method found.')).toBeVisible();
     await userEvent.clear(field);
-    await userEvent.keyboard('{ArrowDown}{ArrowUp}{Enter}');
-    expect(dialog).not.toBeInTheDocument();
+    await userEvent.click(panel.getByRole('button', { name: /^List/ }));
+    expect(url).toHaveValue('grpc://localhost:1/shop.Orders/List');
+    expect(panel.getByRole('button', { name: /^List/ })).toHaveAttribute('aria-current', 'true');
+    // The list stays for the next one.
+    await userEvent.type(field, 'get{Enter}');
     expect(url).toHaveValue('grpc://localhost:1/shop.Orders/Get');
     expect(screen.getByRole('tab', { name: 'Body JSON' })).toBeInTheDocument();
   });
@@ -414,7 +420,9 @@ describe('WorkspacePage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Methods …' }));
     expect(await screen.findByText(/no matching schema .* nothing/)).toBeVisible();
     await userEvent.keyboard('{Escape}');
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('complementary', { name: 'Choose a gRPC method' }),
+    ).not.toBeInTheDocument();
     expect(url).toHaveValue('grpc://localhost:1');
   });
 

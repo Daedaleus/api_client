@@ -1,4 +1,5 @@
-// The list of a gRPC server's methods, to choose one for a request.
+// The list of a gRPC server's methods, to choose one for a request. It stays
+// open next to the request until the user closes it.
 
 import type { Api } from '../api';
 import { toUserText } from '../errors';
@@ -40,7 +41,12 @@ export class GrpcMethodsState {
     const draft = this.tab.draft;
     draft.url = withMethod(draft.url, method);
     draft.body = bodyFor(draft.body, method, this.methods ?? []);
-    this.close();
+  }
+
+  /** Whether the request calls `method` now. */
+  isCurrent(method: GrpcMethod): boolean {
+    const url = this.tab?.draft.url ?? '';
+    return url === withMethod(url, method);
   }
 
   close(): void {

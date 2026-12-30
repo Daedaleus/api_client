@@ -11,6 +11,8 @@ pub struct GrpcMethod {
     pub takes_stream: bool,
     /// The server may answer with several messages.
     pub gives_stream: bool,
+    /// The server described it itself; otherwise a `.proto` file did.
+    pub from_server: bool,
     /// A message to start from, as JSON.
     pub example: String,
 }

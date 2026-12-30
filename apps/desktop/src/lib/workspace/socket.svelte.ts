@@ -42,6 +42,8 @@ export function isGrpcUrl(url: string, values: ReadonlyMap<string, string>): boo
 export class SocketConnection {
   status = $state<SocketStatus>('connecting');
   entries = $state<SocketEntry[]>([]);
+  /** Since when it is open, in milliseconds since 1970. */
+  openedAt = $state<number | null>(null);
   /** The backend's id, once it has answered. */
   id: number | null = null;
   #nextKey = 1;
@@ -69,6 +71,7 @@ export class SocketConnection {
       this.add(event.message);
     } else if (event.type === 'socketOpened') {
       this.status = 'open';
+      this.openedAt = Date.now();
       this.add(null, { key: 'socket.opened', args: {} });
     } else {
       this.status = 'closed';

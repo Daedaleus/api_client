@@ -11,7 +11,7 @@
   import RunArea from '../components/organisms/RunArea.svelte';
   import CurlImportDialog from '../components/organisms/CurlImportDialog.svelte';
   import DefaultsDialog from '../components/organisms/DefaultsDialog.svelte';
-  import GrpcMethodsDialog from '../components/organisms/GrpcMethodsDialog.svelte';
+  import GrpcMethodsPanel from '../components/organisms/GrpcMethodsPanel.svelte';
   import NavigationRail from '../components/organisms/NavigationRail.svelte';
   import QuickSearch from '../components/organisms/QuickSearch.svelte';
   import SettingsDialog from '../components/organisms/SettingsDialog.svelte';
@@ -144,43 +144,52 @@
       {:else if workspace.tabs.active}
         <TabBar {workspace} />
         {@const tab = workspace.tabs.active}
-        <div class="workspace-page__editor">
-          <RequestEditor
-            {tab}
-            assist={workspace.scriptAssist}
-            onsend={() => workspace.send(tab)}
-            isGrpc={workspace.isGrpc(tab)}
-            onmethods={() => void workspace.openGrpcMethods(tab)}
-            isSocket={workspace.isSocket(tab)}
-            ondisconnect={() => void workspace.tabs.sockets.close(tab)}
-            onsave={() => workspace.save(tab)}
-            variables={workspace.variablesFor(tab)}
-            variableInfo={workspace.variableInfo(tab)}
-            onpickfile={() => workspace.pickFile()}
-            checksCertificates={workspace.checksCertificates(tab)}
-            oncookies={() => void workspace.openCookies(tab)}
-            oncopycurl={() => workspace.curlFor(tab)}
-            onexamples={() => workspace.examples.load(tab)}
-            ondeleteexample={(index) => workspace.examples.remove(tab, index)}
-            oncopysnippet={(language) => workspace.snippetFor(tab, language)}
-          />
-          {#if workspace.isSocket(tab)}
-            <SocketPanel connection={tab.socket} onsend={() => void workspace.send(tab)} />
-          {:else}
-            <ResponseViewer
-              outcome={tab.outcome}
-              sending={tab.sending}
-              onsavebody={tab.outcomeRun === null ? undefined : () => workspace.saveResponse(tab)}
-              onsaveexample={workspace.examples.canSave(tab)
-                ? () => workspace.examples.saveFrom(tab)
-                : undefined}
-              onscript={tab.draft.readOnly
-                ? undefined
-                : (code) => {
-                    const { scripts } = tab.draft;
-                    scripts.postResponse = withCode(scripts.postResponse, code);
-                  }}
+        <div class="workspace-page__request">
+          <div class="workspace-page__editor">
+            <RequestEditor
+              {tab}
+              assist={workspace.scriptAssist}
+              onsend={() => workspace.send(tab)}
+              isGrpc={workspace.isGrpc(tab)}
+              onmethods={() => void workspace.openGrpcMethods(tab)}
+              isSocket={workspace.isSocket(tab)}
+              ondisconnect={() => void workspace.tabs.sockets.close(tab)}
+              onsave={() => workspace.save(tab)}
+              variables={workspace.variablesFor(tab)}
+              variableInfo={workspace.variableInfo(tab)}
+              onpickfile={() => workspace.pickFile()}
+              checksCertificates={workspace.checksCertificates(tab)}
+              oncookies={() => void workspace.openCookies(tab)}
+              oncopycurl={() => workspace.curlFor(tab)}
+              onexamples={() => workspace.examples.load(tab)}
+              ondeleteexample={(index) => workspace.examples.remove(tab, index)}
+              oncopysnippet={(language) => workspace.snippetFor(tab, language)}
             />
+            {#if workspace.isSocket(tab)}
+              <SocketPanel
+                connection={tab.socket}
+                bind:body={tab.draft.body}
+                onsend={() => void workspace.send(tab)}
+              />
+            {:else}
+              <ResponseViewer
+                outcome={tab.outcome}
+                sending={tab.sending}
+                onsavebody={tab.outcomeRun === null ? undefined : () => workspace.saveResponse(tab)}
+                onsaveexample={workspace.examples.canSave(tab)
+                  ? () => workspace.examples.saveFrom(tab)
+                  : undefined}
+                onscript={tab.draft.readOnly
+                  ? undefined
+                  : (code) => {
+                      const { scripts } = tab.draft;
+                      scripts.postResponse = withCode(scripts.postResponse, code);
+                    }}
+              />
+            {/if}
+          </div>
+          {#if workspace.grpcMethods.tab === tab && workspace.isGrpc(tab)}
+            <GrpcMethodsPanel grpc={workspace.grpcMethods} />
           {/if}
         </div>
       {:else if workspace.restored}
@@ -200,7 +209,6 @@
   {/if}
   <CurlImportDialog curl={workspace.curl} />
   <QuickSearch {workspace} />
-  <GrpcMethodsDialog grpc={workspace.grpcMethods} />
   <SettingsDialog settings={workspace.settings} {appearance} />
   {#if workspace.defaults.editing}
     <DefaultsDialog defaults={workspace.defaults} assist={workspace.scriptAssist} />
@@ -234,8 +242,16 @@
     flex-direction: column;
   }
 
-  .workspace-page__editor {
+  .workspace-page__request {
     flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) fit-content(320px);
+  }
+
+  .workspace-page__editor {
+    min-width: 0;
     min-height: 0;
     display: flex;
     flex-direction: column;

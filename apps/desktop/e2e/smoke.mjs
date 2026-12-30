@@ -1997,22 +1997,22 @@ check(
 
 // --- 31. WebSocket --------------------------------------------------------------
 
-// A ws:// URL connects instead of sending; the body is the message.
+// A ws:// URL connects instead of sending; the message is written below the log.
 await chooseFromMenu('.sidebar__toolbar .menu-button', 'new-request');
 await waitFor(`document.querySelector('.url-bar__input')?.value === ''`, 'new tab');
-await evaluate(`document.querySelectorAll('.request-editor__section')[2].click()`);
-await waitFor(`!!document.querySelector('input[name=body-kind][value=text]')`, 'body section');
-await evaluate(`document.querySelector('input[name=body-kind][value=text]').click()`);
-await waitFor(`!!document.querySelector('.body-editor .cm-content')`, 'body editor');
-await evaluate(`(() => {
-  document.querySelector('.body-editor .cm-content').focus();
-  document.execCommand('insertText', false, 'hello socket');
-})()`);
 await evaluate(setValue('.url-bar__input', `${origin.replace('http', 'ws')}/chat`));
 await waitFor(`!!document.querySelector('.socket')`, 'WebSocket panel');
 await evaluate(`document.querySelector('.url-bar button[type=submit]').click()`);
 await waitFor(`!!document.querySelector('.socket__status--open')`, 'open WebSocket');
-await evaluate(`document.querySelector('.socket__bar .button--primary').click()`);
+await waitFor(
+  `/\\d\\d:\\d\\d/.test(document.querySelector('.socket__status').textContent)`,
+  'time since the WebSocket is open',
+);
+await evaluate(`(() => {
+  document.querySelector('.socket__message .cm-content').focus();
+  document.execCommand('insertText', false, 'hello socket');
+})()`);
+await evaluate(`document.querySelector('.socket__actions .button--primary').click()`);
 await waitFor(
   `document.querySelector('.socket__log')?.textContent.includes('echo: hello socket')`,
   'answer over the WebSocket',
@@ -2056,10 +2056,10 @@ await evaluate(
   `[...document.querySelectorAll('.url-bar button')].find((b) => b.type === 'button').click()`,
 );
 await waitFor(
-  `document.querySelector('.palette__hit')?.textContent.includes('shop.Echo')`,
+  `document.querySelector('.grpc-methods__method')?.textContent.includes('shop.Echo')`,
   'gRPC method in the list',
 );
-await evaluate(`document.querySelector('.palette__hit').click()`);
+await evaluate(`document.querySelector('.grpc-methods__method').click()`);
 await waitFor(
   `document.querySelector('.url-bar__input').value === '${grpcUrl}/shop.Echo/Say'`,
   'chosen gRPC method in the URL',
