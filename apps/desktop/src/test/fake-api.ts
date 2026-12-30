@@ -35,7 +35,7 @@ export function grpcMethod(name: string, example = '{}'): GrpcMethod {
   };
 }
 
-export const OK: RunOutcome = {
+export const OK: Extract<RunOutcome, { kind: 'completed' }> = {
   kind: 'completed',
   status: 200,
   reason: 'OK',

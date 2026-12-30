@@ -37,6 +37,25 @@ describe('BodyEditor', () => {
     expect(state.body).toEqual({ kind: 'json', content: ' {\n  "a": 1\n}' });
   });
 
+  it('checks a text that is XML and completes its elements', async () => {
+    const state = setup({ kind: 'text', content: '<a><b>1</b></a>' });
+    const editor = screen.getByRole('textbox', { name: 'Body' });
+    await waitFor(() => expect(editor).toHaveAttribute('aria-invalid', 'false'));
+    const view = EditorView.findFromDOM(editor)!;
+    view.dispatch({
+      changes: { from: 11, insert: '<' },
+      selection: { anchor: 12 },
+      userEvent: 'input.type',
+    });
+    expect(state.body).toEqual({ kind: 'text', content: '<a><b>1</b><</a>' });
+    expect(await screen.findByText(/^Not valid XML: /)).toBeInTheDocument();
+    expect(editor).toHaveAttribute('aria-invalid', 'true');
+    expect(await screen.findByRole('option', { name: 'b' })).toBeInTheDocument();
+
+    state.body = { kind: 'text', content: 'no <a> markup' };
+    await waitFor(() => expect(screen.queryByText(/^Not valid XML/)).toBeNull());
+  });
+
   it('edits form fields', async () => {
     const state = setup({ kind: 'none' });
     await userEvent.click(screen.getByRole('radio', { name: 'Form' }));

@@ -2520,6 +2520,34 @@ await waitFor(
 await clickValue('4.20');
 const chosenXml = await waitFor(text('.response-body__chosen'), 'chosen XML value');
 check(/\/Order\/price.*4\.20/.test(chosenXml), `the clicked XML value is offered: ${chosenXml}`);
+/** Opens a section of the request by its title. */
+const openSection = (title) =>
+  evaluate(`[...document.querySelectorAll('.request-editor__section')]
+    .find((section) => section.textContent.trim().startsWith('${title}')).click()`);
+await evaluate(`document.querySelectorAll('.request-editor__section')[6].click()`);
+await waitFor(`document.querySelectorAll('.scripts-editor .cm-content').length === 2`, 'scripts');
+const ownScript = await evaluate(
+  `[...document.querySelectorAll('.scripts-editor')[0].querySelectorAll('.cm-content')[1]
+    .querySelectorAll('.cm-line')].map((line) => line.textContent).join('\\n')`,
+);
+await evaluate(setScript(1, "res.xml().find('"));
+const paths = await waitFor(
+  `document.querySelector('.cm-tooltip-autocomplete')?.textContent ?? null`,
+  'paths of the XML response',
+);
+check(paths.includes('/Order/price'), `paths of the XML response are suggested: ${paths}`);
+await evaluate(setScript(1, ownScript));
+await openSection('Body');
+await waitFor(`!!document.querySelector('.body-editor__kind')`, 'body editor');
+await evaluate(`document.querySelector('.body-editor__kind input[value=text]').click()`);
+await waitFor(`!!document.querySelector('.body-editor .cm-content')`, 'text body');
+await evaluate(`(() => {
+  document.querySelector('.body-editor .cm-content').focus();
+  document.execCommand('insertText', false, '<a><b></a>');
+})()`);
+const xmlHint = await waitFor(text('.body-editor__problem'), 'hint at invalid XML');
+check(/XML: \d+:\d+ \S/.test(xmlHint), `invalid XML in the body is pointed out: ${xmlHint}`);
+await evaluate(`document.querySelector('.body-editor__kind input[value=none]').click()`);
 await send(okUrl);
 check(driver.running(), 'program still running after the test');
 

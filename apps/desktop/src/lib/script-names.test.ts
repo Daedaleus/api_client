@@ -10,6 +10,7 @@ const names: ScriptNames = {
     { path: "Bob's ${list}", method: 'GET' },
   ],
   variables: ['baseUrl', 'token'],
+  xml: ['<Order id="7"><price>4.20</price></Order>'],
 };
 
 /** The suggestions with the cursor at `|`, and the text after choosing the first or `choice`. */
@@ -49,6 +50,19 @@ describe('names in scripts', () => {
         text: `env.${method}('token')`,
       });
     }
+  });
+
+  it('suggests what the last XML response has', () => {
+    expect(at("res.xml().find('|')", 1)).toEqual({
+      labels: ['/Order', '/Order/price'],
+      text: "res.xml().find('/Order/price')",
+    });
+    expect(at("order?.findAll('pr|')", 1)?.text).toBe("order?.findAll('/Order/price')");
+    expect(at("order.attribute('|')")?.text).toBe("order.attribute('id')");
+    expect(at('res.xml().find(|)')?.text).toBe("res.xml().find('/Order')");
+    expect(at('order.attribute(|)')?.text).toBe("order.attribute('id')");
+    // Lists have a method of this name, too.
+    expect(at('items.find(|)')).toBeNull();
   });
 
   it('replaces the whole name, but nothing behind an open string', () => {

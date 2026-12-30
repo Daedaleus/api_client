@@ -70,6 +70,9 @@ log(res.xml().findAll('//item').length, 'items');
 - Pfade lassen das Namespace-Präfix weg: `Body` findet `soap:Body`. Sie beginnen beim
   Element oder mit einem Schrägstrich ganz oben im Dokument (`/Envelope/Body`).
   `//item` findet es überall, `item[2]` ist das zweite, `*` ein beliebiges.
+- Der Editor schlägt in `find('…')`, `findAll('…')` und `attribute('…')` die Pfade und
+  Attribute der letzten Antwort oder der gespeicherten Beispiele vor, in einem Flow die
+  aus dem letzten Lauf.
 - XML mit einem Dokumenttyp (`<!DOCTYPE …>`) wird nicht gelesen.
 
 ## Tests

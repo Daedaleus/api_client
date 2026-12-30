@@ -139,6 +139,7 @@ export class Workspace {
     this.scriptAssist = apiAssist(api, 'request', () => ({
       requests: [],
       variables: this.#scriptVariables(),
+      xml: this.#xmlResponses(),
     }));
     this.flowAssist = apiAssist(api, 'flow', () => this.flows.scriptNames);
     this.#api = api;
@@ -572,6 +573,17 @@ export class Workspace {
     if (!name) return;
     await this.collections.run({ type: 'createFolder', collectionId, parentId, name });
     this.folding.unfold(collectionId);
+  }
+
+  /** XML the request in front answered or, by its examples, could answer. */
+  #xmlResponses(): string[] {
+    const tab = this.tabs.active;
+    if (!tab) return [];
+    // Kept once loaded; they are there when the next suggestion is asked for.
+    void this.examples.load(tab);
+    const examples = (tab.examples ?? []).map(({ response }) => response.body);
+    const received = tab.outcome?.kind === 'completed' ? [tab.outcome.body] : [];
+    return [...received, ...examples].filter(({ xml }) => xml).map(({ text }) => text);
   }
 
   /** Renames the collection itself; its folder on disk keeps its name. */

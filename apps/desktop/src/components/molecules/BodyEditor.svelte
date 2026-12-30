@@ -8,6 +8,7 @@
   import RowsEditor, { type RowLabels } from './RowsEditor.svelte';
   import { i18n } from '../../lib/i18n/i18n.svelte';
   import type { BodyDraft } from '../../lib/types';
+  import { xmlProblem } from '../../lib/xml-text';
 
   interface Props {
     body: BodyDraft;
@@ -31,7 +32,14 @@
     if (path && body.kind === 'binary') body.file = path;
   }
 
-  let problem = $derived(body.kind === 'json' ? jsonProblem(body.content) : null);
+  let language = $derived(
+    body.kind === 'json' ? 'json' : body.kind === 'text' ? languageOf(body.content) : 'plain',
+  );
+  let problem = $derived.by(() => {
+    const text = bodyContent(body);
+    if (language === 'json' && body.kind === 'json') return jsonProblem(text);
+    return language === 'xml' ? xmlProblem(text) : null;
+  });
 
   function choose(kind: BodyKind) {
     body = withKind(body, kind);
@@ -86,13 +94,15 @@
   {:else}
     <CodeField
       label={i18n.t('editor.body')}
-      language={body.kind === 'json' ? 'json' : languageOf(body.content)}
+      {language}
       invalid={problem !== null}
       bind:value={() => bodyContent(body), edit}
     />
     {#if problem}
       <p class="body-editor__problem" role="status">
-        {i18n.t('editor.body_invalid_json', { detail: problem })}
+        {i18n.t(language === 'xml' ? 'editor.body_invalid_xml' : 'editor.body_invalid_json', {
+          detail: problem,
+        })}
       </p>
     {/if}
   {/if}
