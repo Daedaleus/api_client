@@ -13,8 +13,8 @@
 
 [Download](https://github.com/Daedaleus/api_client/releases/latest) ·
 [Quick start](#quick-start) ·
-[Manual](docs/manual/README.md) ·
-[Handbuch (Deutsch)](docs/de/manual/README.md) ·
+[Manual](https://daedaleus.github.io/api_client/manual/) ·
+[Handbuch (Deutsch)](https://daedaleus.github.io/api_client/de/manual/) ·
 [Report a bug](https://github.com/Daedaleus/api_client/issues)
 
 </div>
@@ -121,6 +121,8 @@ content = '{ "tea": "Sencha", "grams": 100 }'
 ```
 
 ## Documentation
+
+Also as a [website](https://daedaleus.github.io/api_client/).
 
 | Page | Content |
 |---|---|

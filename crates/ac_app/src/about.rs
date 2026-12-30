@@ -10,6 +10,9 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 /// The project's page.
 const REPOSITORY: &str = env!("CARGO_PKG_REPOSITORY");
 
+/// The documentation as a website (GitHub Pages, built from `docs`).
+const WEBSITE: &str = "https://daedaleus.github.io/api_client";
+
 /// The page of the newest release, relative to the repository. It redirects
 /// to `…/releases/tag/vX.Y.Z`, which is all the version check looks at.
 const LATEST_RELEASE: &str = "releases/latest";
@@ -52,8 +55,8 @@ impl ManualLanguage {
     /// The folder of its pages.
     const fn folder(self) -> &'static str {
         match self {
-            Self::De => "/blob/main/docs/de/manual",
-            Self::En => "/blob/main/docs/manual",
+            Self::De => "/de/manual/",
+            Self::En => "/manual/",
         }
     }
 }
@@ -64,8 +67,10 @@ impl WebPage {
     pub fn url(self, language: ManualLanguage) -> Url {
         let path = match self {
             Self::Repository => "",
-            Self::Manual => return page(&format!("{}/README.md", language.folder())),
-            Self::Secrets => return page(&format!("{}/secrets.md", language.folder())),
+            Self::Manual => return address(WEBSITE, language.folder()),
+            Self::Secrets => {
+                return address(WEBSITE, &format!("{}secrets.html", language.folder()));
+            }
             Self::LatestRelease => return latest_release(),
             Self::Issues => "/issues/new/choose",
             Self::License => "#license",
@@ -91,7 +96,11 @@ pub fn latest_release_or(address: Option<&str>) -> Url {
 
 /// A page below the repository.
 fn page(path: &str) -> Url {
-    Url::parse(&format!("{REPOSITORY}{path}")).expect("built from constants, checked by a test")
+    address(REPOSITORY, path)
+}
+
+fn address(base: &str, path: &str) -> Url {
+    Url::parse(&format!("{base}{path}")).expect("built from constants, checked by a test")
 }
 
 /// The version in the address of a release, if it is newer than `current`.
