@@ -116,7 +116,7 @@ async function takeScreenshots({ evaluate, screenshot }) {
     }
   };
 
-  await waitFor(`!!document.querySelector('.url-bar__input')`);
+  await waitFor(`!!document.querySelector('.start-page')`);
   await evaluate(`(() => {
     localStorage.setItem('locale', 'en');
     localStorage.setItem('openCollections', ${JSON.stringify(JSON.stringify([collection]))});
@@ -126,8 +126,6 @@ async function takeScreenshots({ evaluate, screenshot }) {
     `[...document.querySelectorAll('.tree-node__main')].find((node) => node.textContent.includes('${name}'))`;
   await click(entry('Create order'));
   await waitFor(`document.querySelector('.request-editor__input')?.value === 'Create order'`);
-  // Only the demo's tab.
-  await click(`document.querySelector('[aria-label="Close tab"]')`);
   await evaluate(`(() => {
     const select = document.querySelector('.environment-picker__select');
     select.value = [...select.options].find((option) => option.text === 'Staging').value;

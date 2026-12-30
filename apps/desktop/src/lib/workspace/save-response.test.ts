@@ -22,7 +22,7 @@ describe('saving a response', () => {
   it('writes the body of the shown run where the user chooses', async () => {
     const api = new FakeApi();
     const workspace = new Workspace(api, null);
-    const tab = workspace.tabs.active!;
+    const tab = workspace.tabs.openScratch();
     // Nothing to save yet, or a result from the history.
     await workspace.saveResponse(tab);
     tab.outcome = OK;

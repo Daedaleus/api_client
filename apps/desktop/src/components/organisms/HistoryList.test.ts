@@ -73,7 +73,7 @@ describe('HistoryList', () => {
     await userEvent.click(
       screen.getByRole('button', { name: 'Open POST https://api.example.com/login' }),
     );
-    expect(workspace.tabs.tabs).toHaveLength(2);
+    expect(workspace.tabs.tabs).toHaveLength(1);
 
     workspace.go('requests');
     expect(await screen.findByRole('button', { name: 'Open collection …' })).toBeInTheDocument();

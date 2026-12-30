@@ -7,11 +7,13 @@ function setup() {
   const api = new FakeApi();
   const tabs = new TabsState(api);
   void api.onEvent((event) => tabs.handle(event));
+  tabs.openScratch();
   return { api, tabs };
 }
 
 describe('TabsState', () => {
-  it('starts with one empty scratch tab', () => {
+  it('starts without a tab and opens empty scratch tabs', () => {
+    expect(new TabsState(new FakeApi()).active).toBeNull();
     const { tabs } = setup();
     expect(tabs.tabs).toHaveLength(1);
     expect(tabs.active?.saved).toBeNull();
@@ -35,7 +37,7 @@ describe('TabsState', () => {
     await expect(tabs.openSaved('c1', 'r1')).rejects.toThrow('unexpected answer collection');
   });
 
-  it('closes tabs and keeps one tab open', async () => {
+  it('closes tabs, also the last one', async () => {
     const { tabs } = setup();
     const scratch = tabs.active!;
     await tabs.openSaved('c1', 'r1');
@@ -45,10 +47,9 @@ describe('TabsState', () => {
     tabs.close(tabs.active!.key);
     expect(tabs.active?.key).toBe(scratch.key);
     tabs.close(scratch.key);
-    expect(tabs.tabs).toHaveLength(1);
-    expect(tabs.active?.key).not.toBe(scratch.key);
+    expect(tabs.tabs).toHaveLength(0);
+    expect(tabs.active).toBeNull();
     tabs.close('unknown');
-    expect(tabs.tabs).toHaveLength(1);
   });
 
   it('closes tabs of requests that are gone', async () => {

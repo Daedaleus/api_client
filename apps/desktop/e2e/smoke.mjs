@@ -381,6 +381,30 @@ async function send(url) {
 const text = (selector) =>
   `document.querySelector('${selector}')?.textContent.trim().replace(/\\s+/g, ' ')`;
 
+// Without an open request the start page asks what to send.
+await waitFor(`!!document.querySelector('.start-page__input')`, 'start page');
+steps.push('start page shown');
+await evaluate(`(() => {
+  const input = document.querySelector('.start-page__input');
+  input.value = 'curl -X POST ${okUrl}';
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+})()`);
+await waitFor(`!document.querySelector('.start-page__form [type=submit]').disabled`, 'recognised');
+await evaluate(`document.querySelector('.start-page__form [type=submit]').click()`);
+await waitFor(
+  `document.querySelector('.url-bar__input')?.value === '${okUrl}' && document.querySelector('.url-bar select').value === 'POST'`,
+  'request from the pasted cURL command',
+);
+steps.push('cURL command pasted on the start page opened as a request');
+await evaluate(`document.querySelector('.tab-bar__tab .icon-button').click()`);
+await waitFor(`!!document.querySelector('.start-page__input')`, 'start page after closing');
+await evaluate(`(() => {
+  const input = document.querySelector('.start-page__input');
+  input.value = '${okUrl}';
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+})()`);
+await waitFor(`!document.querySelector('.start-page__form [type=submit]').disabled`, 'recognised');
+await evaluate(`document.querySelector('.start-page__form [type=submit]').click()`);
 await waitFor(`!!document.querySelector('.url-bar__input')`, 'URL field');
 steps.push('URL field shown');
 

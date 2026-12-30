@@ -744,6 +744,51 @@
   "history.open": { "de": "{method} {url} öffnen", "en": "Open {method} {url}" },
   "menu.new": { "de": "Neu", "en": "New" },
   "alert.dismiss": { "de": "Meldung schließen", "en": "Close message" },
+  "start.title": { "de": "Was soll raus?", "en": "What do you want to send?" },
+  "start.intro": {
+    "de": "URL, cURL-Befehl oder Link zu einer API-Beschreibung einfügen – was es ist, wird erkannt.",
+    "en": "Paste a URL, a cURL command or a link to an API description – what it is gets recognised."
+  },
+  "start.input": { "de": "URL, cURL-Befehl oder Link", "en": "URL, cURL command or link" },
+  "start.placeholder": { "de": "https://… oder curl …", "en": "https://… or curl …" },
+  "start.create": { "de": "Request anlegen", "en": "Create request" },
+  "start.import": { "de": "Importieren", "en": "Import" },
+  "start.found_curl": { "de": "Erkannt: cURL-Befehl", "en": "Recognised: cURL command" },
+  "start.found_request": { "de": "Erkannt: Request", "en": "Recognised: request" },
+  "start.found_description": {
+    "de": "Erkannt: Link zu einer API-Beschreibung oder Collection",
+    "en": "Recognised: link to an API description or collection"
+  },
+  "start.as_request": { "de": "Stattdessen als Request anlegen", "en": "Create a request instead" },
+  "start.as_description": {
+    "de": "Stattdessen als API-Beschreibung importieren",
+    "en": "Import as API description instead"
+  },
+  "start.recent": { "de": "Zuletzt geöffnet", "en": "Recently opened" },
+  "start.no_recent": { "de": "Noch keine Collection geöffnet.", "en": "No collection opened yet." },
+  "start.requests": { "de": "Requests: {count}", "en": "Requests: {count}" },
+  "start.open": { "de": "geöffnet", "en": "open" },
+  "start.unsaved": { "de": "nicht gespeichert", "en": "not saved" },
+  "start.forget": { "de": "„{name}“ aus der Liste nehmen", "en": "Take “{name}” off the list" },
+  "start.open_folder": { "de": "Ordner öffnen …", "en": "Open folder …" },
+  "start.openapi": { "de": "OpenAPI", "en": "OpenAPI" },
+  "start.openapi_detail": { "de": "Datei (JSON, YAML); Link oben", "en": "File (JSON, YAML); link above" },
+  "start.postman": { "de": "Postman", "en": "Postman" },
+  "start.postman_detail": { "de": "Collection v2.0, v2.1", "en": "Collection v2.0, v2.1" },
+  "start.insomnia": { "de": "Insomnia", "en": "Insomnia" },
+  "start.insomnia_detail": { "de": "Export v4, v5", "en": "Export v4, v5" },
+  "start.bruno": { "de": "Bruno", "en": "Bruno" },
+  "start.bruno_detail": { "de": "Ordner der Collection", "en": "Folder of the collection" },
+  "start.har": { "de": "HAR", "en": "HAR" },
+  "start.har_detail": { "de": "Aufzeichnung aus dem Browser", "en": "Recording from the browser" },
+  "start.import_note": {
+    "de": "Importierte Collections lassen sich später aus der Quelle aktualisieren.",
+    "en": "Imported collections can be updated from their source later."
+  },
+  "start.local": {
+    "de": "Alles bleibt auf diesem Rechner. Kein Konto, keine Cloud, keine Telemetrie.",
+    "en": "Everything stays on this computer. No account, no cloud, no telemetry."
+  },
   "menu.new_title": {
     "de": "Neuer Request, neue Collection, öffnen oder importieren",
     "en": "New request, new collection, open or import"

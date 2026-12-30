@@ -25,7 +25,6 @@ export class TabsState {
   constructor(api: Api) {
     this.#api = api;
     this.sockets = new SocketsState(api);
-    this.openScratch();
   }
 
   get active(): RequestTab | null {
@@ -40,6 +39,13 @@ export class TabsState {
     const tab = RequestTab.scratch();
     this.add(tab);
     return tab;
+  }
+
+  /** Opens a new, unsaved request to `url`. */
+  openRequest(method: string, url: string): void {
+    const tab = this.openScratch();
+    tab.draft.method = method;
+    tab.draft.url = url;
   }
 
   /** Activates the tab of a saved request, loading it if it is not open yet. */
@@ -57,7 +63,7 @@ export class TabsState {
     this.add(new RequestTab(result.request, { collectionId, requestId }));
   }
 
-  /** Closes a tab; the last tab is replaced by an empty scratch tab. */
+  /** Closes a tab. Without any tab the start page is shown. */
   close(key: string): void {
     const index = this.tabs.findIndex((tab) => tab.key === key);
     if (index < 0) return;
@@ -66,10 +72,6 @@ export class TabsState {
     if (this.activeKey === key) {
       this.activeKey = (this.tabs[index] ?? this.tabs[index - 1])?.key ?? null;
     }
-    if (this.tabs.length > 0) return;
-    const tab = RequestTab.scratch();
-    this.tabs.push(tab);
-    this.activeKey = tab.key;
   }
 
   /** Closes the tabs of a collection that is closed. */
@@ -114,8 +116,7 @@ export class TabsState {
 
   /**
    * Opens the tabs of the last session (see `session.ts`): saved requests
-   * that still exist, with their unsaved draft, and scratch requests. The
-   * empty starting tab goes if anything was restored.
+   * that still exist, with their unsaved draft, and scratch requests.
    */
   async restore(session: StoredSession, isOpen: (collectionId: string) => boolean): Promise<void> {
     const restored: RequestTab[] = [];
@@ -138,8 +139,7 @@ export class TabsState {
       }
     }
     if (restored.length === 0) return;
-    const untouched = this.tabs.filter((tab) => !tab.saved && tab.draft.url === '');
-    this.tabs = [...this.tabs.filter((tab) => !untouched.includes(tab)), ...restored];
+    this.tabs = [...this.tabs, ...restored];
     this.activeKey = (restored[session.active] ?? restored[0])!.key;
   }
 

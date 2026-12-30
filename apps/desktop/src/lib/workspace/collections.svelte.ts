@@ -9,6 +9,25 @@ import { type KeyValueStorage, readJson, writeJson } from '../storage';
 import type { ChangedCollection, CollectionView, Command, UserText } from '../types';
 
 const STORAGE_KEY = 'openCollections';
+const RECENT_KEY = 'recentCollections';
+/** How many collections the start page remembers. */
+const RECENT_COUNT = 8;
+
+/** A collection that was open before. */
+export interface RecentCollection {
+  root: string;
+  name: string;
+}
+
+function isRecentList(value: unknown): value is RecentCollection[] {
+  return (
+    Array.isArray(value) &&
+    value.every(
+      (entry: Partial<RecentCollection> | null) =>
+        typeof entry?.root === 'string' && typeof entry.name === 'string',
+    )
+  );
+}
 
 function isPathList(value: unknown): value is string[] {
   return Array.isArray(value);
@@ -16,6 +35,8 @@ function isPathList(value: unknown): value is string[] {
 
 export class CollectionsState {
   collections = $state<CollectionView[]>([]);
+  /** Collections on disk that were opened, the last one first. */
+  recent = $state<RecentCollection[]>([]);
   /** Why the last collection command failed. */
   error = $state<UserText | null>(null);
 
@@ -27,6 +48,30 @@ export class CollectionsState {
   constructor(api: Api, storage: KeyValueStorage | null) {
     this.#api = api;
     this.#storage = storage;
+    this.recent = readJson(storage, RECENT_KEY, [], isRecentList);
+  }
+
+  /** Takes a collection off the list of recent ones; its files stay. */
+  forget(root: string): void {
+    this.#setRecent(this.recent.filter((entry) => entry.root !== root));
+  }
+
+  /** Puts a collection that was just opened on top; one that is open keeps its place. */
+  #remember({ root, name, temporary }: CollectionView, opened: boolean): void {
+    if (temporary) return;
+    const known = this.recent.find((entry) => entry.root === root);
+    if (known && !opened) {
+      if (known.name === name) return;
+      this.#setRecent(this.recent.map((entry) => (entry === known ? { root, name } : entry)));
+      return;
+    }
+    const others = this.recent.filter((entry) => entry.root !== root);
+    this.#setRecent([{ root, name }, ...others].slice(0, RECENT_COUNT));
+  }
+
+  #setRecent(recent: RecentCollection[]): void {
+    this.recent = recent;
+    writeJson(this.#storage, RECENT_KEY, recent);
   }
 
   find(collectionId: string): CollectionView | undefined {
@@ -101,6 +146,7 @@ export class CollectionsState {
     const index = this.collections.findIndex((open) => open.id === collection.id);
     if (index < 0) this.collections.push(collection);
     else this.collections[index] = collection;
+    this.#remember(collection, index < 0);
     this.#persist();
   }
 

@@ -20,13 +20,20 @@
 
 ## A first request
 
-You do not need a collection to try an API: the app starts with an empty,
-unsaved tab (a *scratch* request).
+You do not need a collection to try an API. While no request is open, the
+start page asks what you want to send:
 
-1. Choose the method (e.g. `GET`) and enter a URL, e.g.
-   `https://petstore3.swagger.io/api/v3/pet/1`. Without `http://` or
-   `https://`, `http://` is assumed.
-2. Press **Send** or **Ctrl+Enter**.
+1. Paste a URL, e.g. `https://petstore3.swagger.io/api/v3/pet/1`, and press
+   **Enter**. It opens as an unsaved tab (a *scratch* request). Without
+   `http://` or `https://`, `http://` is assumed.
+2. Choose the method and press **Send** or **Ctrl+Enter**.
+
+The start page also takes a method in front of the URL (`POST https://…`), a
+cURL command (**Shift+Enter** for a new line) and a link to an API description,
+which it [imports](import-export.md). If it takes a link for the wrong thing,
+the other way is offered below the input. Below that are the collections you
+opened last and the formats you can import. For an empty request, press
+**Ctrl+N**. To see the page again, close all tabs.
 
 Scratch requests are not saved. To keep a request, create it in a
 collection (next section) – or open an [imported](import-export.md)

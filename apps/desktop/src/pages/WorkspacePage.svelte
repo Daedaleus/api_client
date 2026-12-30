@@ -17,6 +17,7 @@
   import SettingsDialog from '../components/organisms/SettingsDialog.svelte';
   import RequestEditor from '../components/organisms/RequestEditor.svelte';
   import ResponseViewer from '../components/organisms/ResponseViewer.svelte';
+  import StartPage from '../components/organisms/StartPage.svelte';
   import Sidebar from '../components/organisms/Sidebar.svelte';
   import SocketPanel from '../components/organisms/SocketPanel.svelte';
   import TabBar from '../components/organisms/TabBar.svelte';
@@ -179,6 +180,9 @@
             />
           {/if}
         </div>
+      {:else if workspace.restored}
+        <!-- Not before the last session's tabs are back: it would only flash. -->
+        <StartPage {workspace} />
       {/if}
     </main>
   </div>

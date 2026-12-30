@@ -21,6 +21,9 @@ async function setup() {
   return { api };
 }
 
+/** Opens a new, empty request. */
+const newTab = () => fireEvent.keyDown(window, { key: 'n', ctrlKey: true });
+
 describe('WorkspacePage', () => {
   beforeEach(() => i18n.setLocale('en'));
 
@@ -118,6 +121,7 @@ describe('WorkspacePage', () => {
 
   it('keeps scratch tabs for quick requests', async () => {
     await setup();
+    await newTab();
     expect(screen.getByText(/Not saved/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'New tab' }));
     expect(openTabs()).toHaveLength(2);
@@ -127,6 +131,7 @@ describe('WorkspacePage', () => {
 
   it('opens new requests from the "New" menu and with Ctrl+N', async () => {
     await setup();
+    await newTab();
     expect(openTabs()).toHaveLength(1);
     await userEvent.click(screen.getByRole('button', { name: 'New' }));
     await userEvent.click(screen.getByRole('menuitem', { name: /New request/ }));
@@ -307,6 +312,7 @@ describe('WorkspacePage', () => {
 
   it('shows the environment of the request in front only', async () => {
     await setup();
+    await newTab();
     // A scratch tab is in front: no environment applies to it.
     expect(screen.queryByRole('combobox', { name: 'Environment' })).not.toBeInTheDocument();
     await userEvent.selectOptions(
@@ -330,6 +336,7 @@ describe('WorkspacePage', () => {
 
   it('connects to a WebSocket and shows its messages', async () => {
     const { api } = await setup();
+    await newTab();
     const url = screen.getByRole('textbox', { name: 'URL' });
     await fireEvent.input(url, { target: { value: 'ws://localhost/chat' } });
     expect(screen.getByText(/No messages yet/)).toBeInTheDocument();
@@ -359,6 +366,7 @@ describe('WorkspacePage', () => {
 
   it('offers no HTTP method for a gRPC call', async () => {
     await setup();
+    await newTab();
     expect(screen.getByRole('combobox', { name: 'Method' })).toBeVisible();
     const url = screen.getByRole('textbox', { name: 'URL' });
     await fireEvent.input(url, { target: { value: 'grpc://localhost/a.B/C' } });
@@ -368,6 +376,7 @@ describe('WorkspacePage', () => {
 
   it('completes a gRPC request with a method from the list', async () => {
     const { api } = await setup();
+    await newTab();
     const url = screen.getByRole('textbox', { name: 'URL' });
     expect(screen.queryByRole('button', { name: 'Methods …' })).not.toBeInTheDocument();
     await fireEvent.input(url, { target: { value: 'grpc://localhost:1' } });
@@ -398,6 +407,7 @@ describe('WorkspacePage', () => {
 
   it('tells why there are no gRPC methods', async () => {
     const { api } = await setup();
+    await newTab();
     const url = screen.getByRole('textbox', { name: 'URL' });
     await fireEvent.input(url, { target: { value: 'grpc://localhost:1' } });
     api.grpcAnswers.push({ fail: { key: 'error.grpc_schema', args: { detail: 'nothing' } } });
@@ -453,11 +463,27 @@ describe('WorkspacePage', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 
     // The error under the URL closes the same way.
+    await newTab();
     api.answers.push({ fail: { key: 'error.url_empty', args: {} } });
     await userEvent.click(screen.getByRole('button', { name: 'Send' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('URL');
     await userEvent.click(screen.getByRole('button', { name: 'Close message' }));
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('shows the start page without an open request', async () => {
+    const { api } = await setup();
+    expect(await screen.findByRole('heading', { name: /want to send/ })).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'GET Health' }));
+    await screen.findByRole('textbox', { name: 'URL' });
+    expect(screen.queryByRole('heading', { name: /want to send/ })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Close tab' }));
+    expect(screen.getByRole('heading', { name: /want to send/ })).toBeVisible();
+    // Nothing to send or save: the shortcuts do nothing.
+    const count = api.commands.length;
+    await fireEvent.keyDown(window, { key: 'Enter', ctrlKey: true });
+    await fireEvent.keyDown(window, { key: 's', ctrlKey: true });
+    expect(api.commands).toHaveLength(count);
   });
 
   it('invites to open a collection when none is open', async () => {
