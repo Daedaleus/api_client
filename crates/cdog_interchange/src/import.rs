@@ -58,12 +58,15 @@ pub enum SkippedKind {
     /// served, e.g. `/api/v3`: the host is unknown, so `baseUrl` got
     /// `http://localhost` in front.
     RelativeServer(String),
-    /// Parts of an `OpenAPI` description in another file, e.g.
-    /// `./models.yaml`: only the description itself is read.
+    /// Parts of an `OpenAPI` description in another file that could not be
+    /// read or is somewhere else, e.g. `./models.yaml`.
     OtherFile(String),
     /// Webhooks and callbacks of an `OpenAPI` description, and how many:
     /// calls the server makes, so there is nothing to send.
     ServerCalls(usize),
+    /// A second login an `OpenAPI` operation needs at the same time: its
+    /// security scheme, e.g. `client-certificate`. A request has one auth.
+    FurtherLogin(String),
     /// OAuth 2 of an `OpenAPI` description without the token URL the app
     /// needs (the outdated implicit flow has none): what was filled in, a
     /// guess from the sign-in URL; empty if there is none.
@@ -139,7 +142,14 @@ pub fn import_collection(text: &str) -> Result<Imported, ImportError> {
 /// # Errors
 /// [`ImportError`] if the text is none of the formats.
 pub fn import_collection_from(text: &str, origin: Option<&Url>) -> Result<Imported, ImportError> {
-    let document = parse(text)?;
+    from_document(parse(text)?, origin)
+}
+
+/// Converts a parsed file; see [`import_collection_from`].
+pub(crate) fn from_document(
+    document: Value,
+    origin: Option<&Url>,
+) -> Result<Imported, ImportError> {
     let document = match openapi::swagger2::version(&document) {
         // Without quotes YAML reads `2.0` as the number 2.
         Some(version) if version.starts_with('2') => {

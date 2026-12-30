@@ -14,8 +14,10 @@ use cdog_interchange::export::postman::to_postman;
 use cdog_interchange::snippet::to_snippet;
 use cdog_interchange::update::source_of;
 use cdog_interchange::{
-    ImportError, Imported, ItemSetting, Skipped, SkippedKind, import_collection,
+    ImportError, ImportFiles, Imported, ItemSetting, Skipped, SkippedKind, import_collection,
 };
+
+use url::Url;
 
 use super::App;
 use super::collections::item_id_from;
@@ -56,12 +58,26 @@ impl<
         self.store_import(&imported, path, None)
     }
 
-    /// Another tool's file, or the Bruno collection a `bruno.json` is in.
+    /// Another tool's file (with the files next to it that it refers to), or
+    /// the Bruno collection a `bruno.json` is in.
     pub(super) fn read_import(&self, file: &Path) -> Result<Imported, AppError> {
         if file.file_name().is_some_and(|name| name == bruno::MARKER) {
             return self.read_bruno(file.parent().unwrap_or(file));
         }
-        Ok(import_collection(&self.inner.store.read_text(file)?)?)
+        let text = self.inner.store.read_text(file)?;
+        let Ok(location) = Url::from_file_path(file) else {
+            // A relative path has no neighbours to look for.
+            return Ok(import_collection(&text)?);
+        };
+        let mut files = ImportFiles::new(&text, location)?;
+        while let Some(location) = files.next_wanted() {
+            let path = location.to_file_path().ok();
+            // A missing one is pointed out after the import.
+            if let Some(text) = path.and_then(|path| self.inner.store.read_text(&path).ok()) {
+                files.add(location, &text);
+            }
+        }
+        Ok(files.import()?)
     }
 
     /// Writes an import into `path` – or, without one, an unsaved collection
@@ -291,6 +307,9 @@ fn skipped_text(skipped: &Skipped) -> UserText {
         }
         SkippedKind::OtherFile(file) => {
             UserText::new(keys::IMPORT_OTHER_FILE).with("file", file.clone())
+        }
+        SkippedKind::FurtherLogin(name) => {
+            UserText::new(keys::IMPORT_FURTHER_LOGIN).with("name", name.clone())
         }
         SkippedKind::ServerCalls(count) => {
             UserText::new(keys::IMPORT_SERVER_CALLS).with("count", count.to_string())

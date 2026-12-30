@@ -14,6 +14,7 @@
 //! - [`export`]: a collection in another tool's format (Postman v2.1).
 //! - [`snippet`]: a resolved request as code (cURL, JavaScript, Python, Go,
 //!   `HTTPie`).
+//! - [`files`]: a description spread over several files.
 //! - [`update`]: a collection compared with a newer version of what it was
 //!   imported from.
 //! - [`signalr`]: captured messages of `SignalR` hubs and Blazor Server apps in
@@ -25,6 +26,7 @@ pub mod bruno;
 pub mod curl;
 pub mod data_file;
 pub mod export;
+pub mod files;
 mod graphql;
 mod har;
 pub mod import;
@@ -35,6 +37,7 @@ pub mod signalr;
 pub mod snippet;
 pub mod update;
 
+pub use files::ImportFiles;
 pub use import::{
     ImportError, Imported, ItemSetting, Skipped, SkippedKind, import_collection,
     import_collection_from,

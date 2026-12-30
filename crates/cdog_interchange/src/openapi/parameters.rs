@@ -1,12 +1,14 @@
 //! Parameters of an operation: path parameters and required query parameters
 //! as variables, optional ones switched off, headers and cookies as headers.
 
+use cdog_domain::auth::KeyPlacement;
 use cdog_domain::collection::{HeaderEntry, Request};
 use cdog_domain::environment::Variable;
 use cdog_domain::params::QueryParam;
 use serde_json::Value;
 
 use super::schema::{Direction, Document, given, text};
+use super::security::ApiKey;
 
 /// The header cookies are sent in.
 const COOKIE: &str = "Cookie";
@@ -83,6 +85,36 @@ pub(super) fn add(document: &Document<'_>, parameters: &[&Value], request: &mut 
                 value: pairs.join("; "),
                 enabled,
             });
+        }
+    }
+}
+
+/// Adds an API key the operation needs next to its auth; the description may
+/// have listed it as a parameter already.
+pub(super) fn add_key(key: ApiKey, request: &mut Request) {
+    match key.placement {
+        KeyPlacement::Header => {
+            request
+                .headers
+                .retain(|header| !header.name.eq_ignore_ascii_case(&key.name));
+            request.headers.push(HeaderEntry {
+                name: key.name,
+                value: key.value,
+                enabled: true,
+            });
+        }
+        KeyPlacement::Query => {
+            request
+                .disabled_query
+                .retain(|param| param.name != key.name);
+            let start = format!("{}=", key.name);
+            let query = request.url.split_once('?').map(|(_, query)| query);
+            if query.is_some_and(|query| query.split('&').any(|pair| pair.starts_with(&start))) {
+                return;
+            }
+            request.url.push(if query.is_some() { '&' } else { '?' });
+            request.url.push_str(&start);
+            request.url.push_str(&key.value);
         }
     }
 }

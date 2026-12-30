@@ -11,7 +11,7 @@ mod schema;
 use serde_json::{Map, Value, json};
 use url::Url;
 
-use super::METHODS;
+use super::{FILES, METHODS};
 use schema::converted as schema_of;
 
 /// The key with the version.
@@ -52,6 +52,9 @@ pub(crate) fn to_openapi3(root: &Value, origin: Option<&Url>) -> Value {
         "components".to_owned(),
         json!({ "schemas": schemas, "securitySchemes": security }),
     );
+    if let Some(files) = root.get(FILES) {
+        converted.insert(FILES.to_owned(), schema::converted_file(files));
+    }
     Value::Object(converted)
 }
 

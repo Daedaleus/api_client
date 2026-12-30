@@ -44,12 +44,12 @@ impl<'a> Document<'a> {
     }
 
     /// All security schemes, in the order of the description.
-    pub(super) fn schemes(&self) -> impl Iterator<Item = &'a Value> {
+    pub(super) fn schemes(&self) -> impl Iterator<Item = (&'a String, &'a Value)> {
         self.root
             .pointer("/components/securitySchemes")
             .and_then(Value::as_object)
             .into_iter()
-            .flat_map(|schemes| schemes.values())
+            .flatten()
     }
 
     /// The example of a parameter or of some content (`example`, or the first

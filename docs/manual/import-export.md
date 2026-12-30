@@ -70,11 +70,17 @@ them at the top right.
 - **Auth** is taken from the security schemes, with placeholders like
   `{{token}}` or `{{clientId}}` (put the values into an environment). Auth that
   most operations or all requests of a folder share is set on the collection
-  or folder, and the requests inherit it.
+  or folder, and the requests inherit it. If a request also needs an API key,
+  that is added as a header or query parameter; with several API keys each
+  variable is named after its security scheme.
+- **Several files:** parts in other JSON or YAML files (`$ref: ./pets.yaml`)
+  are read too. For a file on your computer these are files with a relative
+  path, for a URL files on the same server, with the same login. Nothing else
+  is opened or called.
 
-Not taken over, but pointed out after the import: parts in other files (only
-the description itself is read) and webhooks and callbacks, which the server
-sends.
+Not taken over, but pointed out after the import: files that are missing or
+somewhere else, a second login that is no API key (e.g. a client certificate),
+and webhooks and callbacks, which the server sends.
 
 For OAuth 2 the addresses and scopes come from the description. Two cases need
 a look, and the app tells you after the import: the outdated *implicit* flow has

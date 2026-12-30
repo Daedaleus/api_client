@@ -1252,6 +1252,29 @@ check(
     ),
   'Swagger 2.0 description imported',
 );
+const splitFile = path.join(
+  ROOT,
+  'crates/cdog_interchange/src/tests/fixtures/split-api/openapi.yaml',
+);
+const fromSplit = path.join(collections, 'imported-from-split');
+const splitAck = await evaluate(`window.__TAURI_INTERNALS__.invoke('execute', {
+  command: {
+    type: 'importCollection',
+    file: ${JSON.stringify(splitFile)},
+    path: ${JSON.stringify(fromSplit)},
+  },
+})`);
+const splitRequest = readdirSync(fromSplit, { recursive: true })
+  .filter((file) => file.endsWith('.toml'))
+  .map((file) => readFileSync(path.join(fromSplit, file), 'utf8'))
+  .find((text) => text.includes('Order something'));
+check(
+  splitAck?.type === 'collectionImported' &&
+    splitAck.skipped.length === 0 &&
+    splitRequest?.includes('bone') &&
+    splitRequest.includes('X-Subscription'),
+  'OpenAPI description spread over several files imported with its second login',
+);
 const brunoFile = path.join(
   ROOT,
   'crates/cdog_interchange/src/tests/fixtures/bruno-shop/bruno.json',

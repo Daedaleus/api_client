@@ -1,0 +1,7 @@
+post:
+  summary: Order something
+  security: [{ login: [], subscription: [] }]
+  requestBody:
+    content:
+      application/json:
+        schema: { $ref: ../models.json#/Order }

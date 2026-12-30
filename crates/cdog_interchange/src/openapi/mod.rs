@@ -53,6 +53,8 @@ const METHODS: [&str; 8] = [
 
 /// Name of a description without a title.
 const UNNAMED: &str = "OpenAPI";
+/// Where the other files of a description are after `files` combined them.
+pub(crate) const FILES: &str = "x-cdog-files";
 /// The variable the server becomes.
 const BASE_URL: &str = "baseUrl";
 
@@ -95,6 +97,7 @@ pub(crate) fn from_value(root: &Value, origin: Option<&Url>) -> Option<Imported>
                     auth: &auth,
                     base_url: &base_url,
                     origin,
+                    needed: root.get("security"),
                 },
                 &request::Operation {
                     method,
@@ -125,7 +128,7 @@ pub(crate) fn from_value(root: &Value, origin: Option<&Url>) -> Option<Imported>
             what: SkippedKind::RelativeServer(url),
         });
     }
-    let left_out = left_out::of(root).into_iter();
+    let left_out = left_out::of(&document, root).into_iter();
     skipped.extend(left_out.map(|what| Skipped {
         item: name.clone(),
         what,
