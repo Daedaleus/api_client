@@ -52,7 +52,7 @@
 //  22. Ctrl+K finds a request and opens it,
 //  23. typing {{ in the URL suggests the variables that apply,
 //  24. redirects are followed unless the request settings say otherwise,
-//  25. a proxy set in the app settings is saved and carries the requests,
+//  25. theme and colours can be chosen; a proxy set in the app settings is saved and carries the requests,
 //  26. a folder runs twice in the collection runner and a result opens as
 //      a tab,
 //  27. the collection is exported as Playwright tests without its secret
@@ -400,6 +400,9 @@ await sleep(500);
 check(driver.running(), 'program still running after a failed send');
 
 // --- 3. A saved request in a collection ---------------------------------------
+
+/** Chooses an entry of the navigation rail. */
+const goTo = (area) => `document.querySelector('.navigation-rail [data-area="${area}"]').click()`;
 
 /** Clicks the tree entry whose text contains `name`; true if found. */
 const clickTreeEntry = (name) => `(() => {
@@ -1449,9 +1452,7 @@ check(
   'sent requests recorded in the history file',
 );
 check(!historyText.includes(secretValue), 'secret masked in the history file');
-await evaluate(
-  `[...document.querySelectorAll('.sidebar__view')].find((tab) => tab.textContent.includes('${'Verlauf'}') || tab.textContent.includes('History')).click()`,
-);
+await evaluate(goTo('history'));
 const historyCount = await waitFor(
   `document.querySelectorAll('.history-list__entry').length || null`,
   'history entries',
@@ -1460,9 +1461,12 @@ check(historyCount > 10, `history lists the sent requests (${historyCount})`);
 await evaluate(`document.querySelector('.history-list__entry').click()`);
 await waitFor(text('.response__status'), 'response of the history entry');
 check(true, 'a history entry opens as a new tab with its response');
-await evaluate(
-  `[...document.querySelectorAll('.sidebar__view')].find((tab) => !tab.classList.contains('sidebar__view--active')).click()`,
+// Long contents scroll inside their panel; the window itself never grows.
+check(
+  await evaluate(`document.documentElement.scrollHeight <= window.innerHeight`),
+  'the navigation stays in the window next to a response',
 );
+await evaluate(goTo('requests'));
 
 // --- 19. Params --------------------------------------------------------------------
 
@@ -1619,10 +1623,22 @@ check(
 // A manual proxy in the settings dialog: a request for a host that does not
 // exist goes through the test server acting as proxy; the settings file is
 // written to the (test) configuration folder.
-await evaluate(
-  `[...document.querySelectorAll('.sidebar__toolbar .icon-button')].find((button) => button.getAttribute('aria-label') === 'Einstellungen' || button.getAttribute('aria-label') === 'Settings').click()`,
-);
+await evaluate(goTo('settings'));
 await waitFor(`!!document.querySelector('.settings-dialog')`, 'settings dialog');
+// The colours change at once; the accent tells the palettes and themes apart.
+const accents = await evaluate(`(() => {
+  const choose = (value) => {
+    const select = [...document.querySelectorAll('.settings-dialog select')].find((element) => [...element.options].some((option) => option.value === value));
+    select.value = value;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    return getComputedStyle(document.documentElement).getPropertyValue('--color-accent').trim();
+  };
+  const seen = [choose('dark'), choose('light'), choose('classic')];
+  choose('cdog');
+  choose('system');
+  return seen;
+})()`);
+check(new Set(accents).size === 3, `theme and colours can be chosen (${accents.join(', ')})`);
 await evaluate(`(() => {
   const select = [...document.querySelectorAll('.settings-dialog select')].find((element) => [...element.options].some((option) => option.value === 'manual'));
   select.value = 'manual';

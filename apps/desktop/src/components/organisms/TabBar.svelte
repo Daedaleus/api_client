@@ -78,6 +78,6 @@
     width: 7px;
     height: 7px;
     border-radius: 50%;
-    background: var(--color-accent);
+    background: var(--color-link);
   }
 </style>

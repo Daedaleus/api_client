@@ -1,5 +1,4 @@
 <script lang="ts">
-  import type { Snippet } from 'svelte';
   import Button from '../atoms/Button.svelte';
   import AuthEditor from '../molecules/AuthEditor.svelte';
   import CertificateCheckField from '../molecules/CertificateCheckField.svelte';
@@ -35,8 +34,6 @@
     variables?: ReadonlyMap<string, string>;
     /** The same with where each comes from, for suggestions in the fields. */
     variableInfo?: ReadonlyMap<string, VariableInfo>;
-    /** The environment picker, shown next to the name of a saved request. */
-    environment?: Snippet;
     /** Whether the server certificate is checked (all levels considered). */
     checksCertificates?: boolean;
     /** The request as a cURL command (`null` if it cannot be built). */
@@ -65,7 +62,6 @@
     ondisconnect,
     variables = new Map(),
     variableInfo = new Map(),
-    environment,
     onpickfile,
     checksCertificates = true,
     oncopycurl,
@@ -183,7 +179,6 @@
         <span class="request-editor__label">{i18n.t('editor.name')}</span>
         <input class="request-editor__input" type="text" bind:value={tab.draft.name} />
       </label>
-      {@render environment?.()}
       <Button
         variant={tab.dirty ? 'primary' : 'secondary'}
         disabled={tab.saving || tab.draft.readOnly}
@@ -313,6 +308,7 @@
 
 <style>
   .request-editor {
+    flex: none;
     display: flex;
     flex-direction: column;
     gap: var(--space-s);

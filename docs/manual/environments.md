@@ -34,7 +34,7 @@ written to disk.
 An environment is a set of variables you switch between – *Dev*,
 *Staging*, *Production*. Each is a file in `environments/`.
 
-The environment picker sits next to the request name (requests of a
+The environment picker sits at the top right (for requests of a
 collection). **Ctrl+E** jumps to it. Choose *No environment* to send without
 one. The choice is remembered per collection.
 

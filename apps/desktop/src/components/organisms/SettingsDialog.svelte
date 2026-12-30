@@ -4,10 +4,17 @@
   import Alert from '../molecules/Alert.svelte';
   import ClientCertificatesField from '../molecules/ClientCertificatesField.svelte';
   import { LOCALES, i18n, isLocale } from '../../lib/i18n/i18n.svelte';
+  import {
+    type Appearance,
+    PALETTES,
+    type Palette,
+    THEMES,
+    type Theme,
+  } from '../../lib/appearance.svelte';
   import type { ProxyView } from '../../lib/types';
   import type { SettingsState } from '../../lib/workspace/settings.svelte';
 
-  let { settings }: { settings: SettingsState } = $props();
+  let { settings, appearance }: { settings: SettingsState; appearance: Appearance } = $props();
 
   type Mode = ProxyView['mode'];
   const MODES: Mode[] = ['system', 'none', 'manual'];
@@ -63,6 +70,36 @@
             >
               {#each LOCALES as locale (locale)}
                 <option value={locale}>{i18n.t(`settings.language_${locale}`)}</option>
+              {/each}
+            </select>
+          </label>
+        </section>
+
+        <section class="settings-dialog__group" aria-labelledby="settings-appearance">
+          <h3 id="settings-appearance" class="settings-dialog__heading">
+            {i18n.t('settings.appearance')}
+          </h3>
+          <label class="settings-dialog__field">
+            <span class="settings-dialog__label">{i18n.t('settings.theme')}</span>
+            <select
+              class="settings-dialog__control"
+              value={appearance.theme}
+              onchange={(event) => appearance.setTheme(event.currentTarget.value as Theme)}
+            >
+              {#each THEMES as theme (theme)}
+                <option value={theme}>{i18n.t(`settings.theme_${theme}`)}</option>
+              {/each}
+            </select>
+          </label>
+          <label class="settings-dialog__field">
+            <span class="settings-dialog__label">{i18n.t('settings.palette')}</span>
+            <select
+              class="settings-dialog__control"
+              value={appearance.palette}
+              onchange={(event) => appearance.setPalette(event.currentTarget.value as Palette)}
+            >
+              {#each PALETTES as palette (palette)}
+                <option value={palette}>{i18n.t(`settings.palette_${palette}`)}</option>
               {/each}
             </select>
           </label>

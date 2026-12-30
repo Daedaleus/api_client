@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { i18n } from '../lib/i18n/i18n.svelte';
+import { testAppearance } from '../test/appearance';
 import { FakeApi, changed, grpcMethod, memoryStorage, shop } from '../test/fake-api';
 import WorkspacePage from './WorkspacePage.svelte';
 
@@ -15,7 +16,7 @@ async function setup() {
   const api = new FakeApi();
   api.answers.push(changed(shop()));
   const storage = memoryStorage({ openCollections: JSON.stringify(['C:\\apis\\shop']) });
-  render(WorkspacePage, { api, storage });
+  render(WorkspacePage, { api, storage, appearance: testAppearance().appearance });
   await screen.findByText('Health');
   return { api };
 }
@@ -228,6 +229,38 @@ describe('WorkspacePage', () => {
     expect(api.picks.at(-1)?.kind).toBe('folder');
   });
 
+  it('leads to flows, runs, history and settings from the rail', async () => {
+    const { api } = await setup();
+    const rail = within(screen.getByRole('navigation', { name: 'Areas' }));
+    expect(rail.getByRole('button', { name: 'Requests' })).toHaveAttribute('aria-current', 'page');
+
+    api.queryAnswers.push({ type: 'history', entries: [] });
+    await userEvent.click(rail.getByRole('button', { name: 'History' }));
+    expect(await screen.findByText(/No requests sent yet/)).toBeInTheDocument();
+    expect(screen.queryByText('Health')).not.toBeInTheDocument();
+    await userEvent.click(rail.getByRole('button', { name: 'Requests' }));
+    expect(await screen.findByText('Health')).toBeInTheDocument();
+
+    await userEvent.click(rail.getByRole('button', { name: 'Runs' }));
+    expect(await screen.findByRole('dialog')).toHaveTextContent('Shop');
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+    api.queryAnswers.push({ type: 'collection', collection: shop() });
+    await userEvent.click(rail.getByRole('button', { name: 'Flows' }));
+    expect(await screen.findByRole('dialog')).toHaveTextContent('Flows of “Shop”');
+  });
+
+  it('shows the environment of the request in front only', async () => {
+    await setup();
+    // A scratch tab is in front: no environment applies to it.
+    expect(screen.queryByRole('combobox', { name: 'Environment' })).not.toBeInTheDocument();
+    await userEvent.selectOptions(
+      screen.getByRole('combobox', { name: 'Switch collection' }),
+      'Shop',
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'GET Health' }));
+    expect(await screen.findByRole('combobox', { name: 'Environment' })).toBeInTheDocument();
+  });
+
   it('offers the actions of a collection by right click', async () => {
     await setup();
     const sidebar = screen.getByRole('complementary', { name: 'Collections' });
@@ -328,6 +361,7 @@ describe('WorkspacePage', () => {
       }),
     );
     render(WorkspacePage, {
+      appearance: testAppearance().appearance,
       api,
       storage: memoryStorage({ openCollections: JSON.stringify(['x']) }),
     });
@@ -353,6 +387,7 @@ describe('WorkspacePage', () => {
     // The remembered collection cannot be opened any more.
     api.answers.push({ fail: { key: 'error.not_a_collection', args: { path: 'C:/gone' } } });
     render(WorkspacePage, {
+      appearance: testAppearance().appearance,
       api,
       storage: memoryStorage({ openCollections: JSON.stringify(['C:/gone']) }),
     });
@@ -370,7 +405,11 @@ describe('WorkspacePage', () => {
   });
 
   it('invites to open a collection when none is open', async () => {
-    render(WorkspacePage, { api: new FakeApi(), storage: null });
+    render(WorkspacePage, {
+      api: new FakeApi(),
+      storage: null,
+      appearance: testAppearance().appearance,
+    });
     expect(await screen.findByText(/No collection open yet/)).toBeInTheDocument();
   });
 });

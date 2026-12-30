@@ -44,6 +44,7 @@ import { isSession, sessionOf } from './session';
 import { FlowsState } from './flows.svelte';
 import { GrpcMethodsState } from './grpc-methods.svelte';
 import { HistoryState } from './history.svelte';
+import { type Area, Navigation } from './navigation.svelte';
 import { SettingsState } from './settings.svelte';
 import { isGrpcUrl, isSocketUrl } from './socket.svelte';
 import { CurlState } from './curl.svelte';
@@ -61,6 +62,8 @@ const SESSION_KEY = 'openTabs';
 export class Workspace {
   readonly collections: CollectionsState;
   readonly tabs: TabsState;
+  /** The area and the collection the user is in. */
+  readonly navigation: Navigation;
   readonly dialogs = new Dialogs();
   readonly environments: EnvironmentChoice;
   /** Who secrets are encrypted for (dialog). */
@@ -111,6 +114,7 @@ export class Workspace {
     this.#storage = storage;
     this.collections = new CollectionsState(api, storage);
     this.tabs = new TabsState(api);
+    this.navigation = new Navigation(this.collections, this.tabs);
     this.environments = new EnvironmentChoice(storage);
     this.recipients = new RecipientsState(api, this.collections);
     this.cookies = new CookiesState(api, this.dialogs);
@@ -127,6 +131,12 @@ export class Workspace {
   /** The collection a tab's request belongs to (none for scratch tabs). */
   collectionOf(tab: RequestTab): CollectionView | undefined {
     return tab.saved ? this.collections.find(tab.saved.collectionId) : undefined;
+  }
+
+  /** Shows an area of the rail. */
+  go(area: Area): void {
+    this.navigation.area = area;
+    void this.history.show(area === 'history');
   }
 
   /** Shows the cookies a tab's request is sent with. */

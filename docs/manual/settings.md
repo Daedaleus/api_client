@@ -1,6 +1,6 @@
 # Settings
 
-The gear button in the sidebar opens the app's settings. They belong to
+*Settings* in the navigation on the left opens the app's settings. They belong to
 this computer, not to a collection, and apply to every request of every
 collection. They are kept in `settings.toml` in the app's configuration
 folder – never in a collection, so they do not end up in git.
@@ -8,6 +8,12 @@ folder – never in a collection, so they do not end up in git.
 ## Language
 
 German or English. By default the app follows the operating system.
+
+## Appearance
+
+*Light or dark* follows the operating system unless you choose one.
+*Colours* switches between CDog's own colours and the classic ones used up
+to version 0.4.0.
 
 ## Network
 

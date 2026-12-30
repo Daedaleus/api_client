@@ -245,11 +245,11 @@
 
   .rows-editor__secret:has(:checked) {
     background: var(--color-raised);
-    color: var(--color-accent);
+    color: var(--color-link);
   }
 
   .rows-editor__secret:has(:focus-visible) {
-    outline: 2px solid var(--color-accent);
+    outline: 2px solid var(--color-focus);
   }
 
   .rows-editor__secret-input {

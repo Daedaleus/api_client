@@ -28,7 +28,7 @@
   }
 
   .method-badge--read {
-    color: var(--color-success);
+    color: var(--color-method-read);
   }
 
   .method-badge--create {
@@ -36,7 +36,7 @@
   }
 
   .method-badge--change {
-    color: var(--color-redirect);
+    color: var(--color-method-change);
   }
 
   .method-badge--delete {

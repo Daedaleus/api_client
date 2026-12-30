@@ -66,8 +66,8 @@
 
 <style>
   .socket {
-    flex: 1;
-    min-height: 0;
+    flex: 1 0 0;
+    min-height: 260px;
     display: flex;
     flex-direction: column;
     background: var(--color-surface);

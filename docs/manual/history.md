@@ -1,7 +1,7 @@
 # History
 
 Every request you send is recorded with its response (or why there was
-none): switch the sidebar to **History**.
+none): open **History** in the navigation on the left.
 
 - Entries are grouped by day, newest first. The filter field narrows them
   down by method, URL, status or collection.

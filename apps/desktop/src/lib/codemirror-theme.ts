@@ -14,7 +14,7 @@ const frame = EditorView.theme({
     color: 'var(--color-text)',
     fontSize: 'var(--font-size-s)',
   },
-  '&.cm-focused': { outline: '2px solid var(--color-accent)', outlineOffset: '-1px' },
+  '&.cm-focused': { outline: '2px solid var(--color-focus)', outlineOffset: '-1px' },
   '.cm-content': { fontFamily: 'var(--font-mono)', caretColor: 'var(--color-text)' },
   '.cm-scroller': { fontFamily: 'var(--font-mono)', lineHeight: '1.5' },
   '.cm-gutters': {
@@ -27,7 +27,7 @@ const frame = EditorView.theme({
   },
   '.cm-searchMatch': { backgroundColor: 'var(--color-code-selection)' },
   '.cm-panels': { backgroundColor: 'var(--color-raised)', color: 'var(--color-text)' },
-  '.cm-variable, .cm-variable *': { color: 'var(--color-accent)', fontWeight: '500' },
+  '.cm-variable, .cm-variable *': { color: 'var(--color-link)', fontWeight: '500' },
   '.cm-panels input, .cm-panels button': { color: 'inherit' },
   // Suggestions and the checker's messages.
   '.cm-tooltip': {

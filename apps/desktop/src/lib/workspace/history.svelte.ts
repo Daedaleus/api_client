@@ -14,7 +14,7 @@ export class HistoryState {
   entries = $state<HistoryItemView[]>([]);
   filter = $state('');
   error = $state<UserText | null>(null);
-  /** Shown in the sidebar instead of the collections. */
+  /** On screen: kept up to date. */
   visible = $state(false);
 
   readonly #api: Api;
@@ -31,7 +31,7 @@ export class HistoryState {
     return groupByDay(this.entries, this.filter);
   }
 
-  /** Shows the history (`true`) or the collections. */
+  /** The history appears on screen or leaves it. */
   async show(visible: boolean): Promise<void> {
     this.visible = visible;
     if (visible) await this.refresh();

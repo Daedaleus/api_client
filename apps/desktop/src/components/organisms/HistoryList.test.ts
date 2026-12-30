@@ -46,8 +46,8 @@ describe('HistoryList', () => {
         },
       ],
     });
-    await userEvent.click(screen.getByRole('tab', { name: 'History' }));
-    expect(screen.getByRole('tab', { name: 'History' })).toHaveAttribute('aria-selected', 'true');
+    workspace.go('history');
+    expect(await screen.findByRole('heading', { name: 'History' })).toBeInTheDocument();
     const day = await screen.findByRole('region', { name: /2026/ });
     expect(within(day).getByText('201')).toBeInTheDocument();
     expect(within(day).getByText('Failed')).toBeInTheDocument();
@@ -75,14 +75,14 @@ describe('HistoryList', () => {
     );
     expect(workspace.tabs.tabs).toHaveLength(2);
 
-    await userEvent.click(screen.getByRole('tab', { name: 'Collections' }));
-    expect(screen.getByRole('button', { name: 'Open collection …' })).toBeInTheDocument();
+    workspace.go('requests');
+    expect(await screen.findByRole('button', { name: 'Open collection …' })).toBeInTheDocument();
   });
 
   it('explains an empty history and shows errors', async () => {
-    const { api } = setup();
+    const { api, workspace } = setup();
     api.queryAnswers.push({ fail: { key: 'error.history', args: { detail: 'locked' } } });
-    await userEvent.click(screen.getByRole('tab', { name: 'History' }));
+    workspace.go('history');
     expect(await screen.findByRole('alert')).toHaveTextContent('locked');
     expect(screen.getByText(/No requests sent yet/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Close message' }));
