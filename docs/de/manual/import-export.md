@@ -49,22 +49,28 @@ markiert, ohne Werte), Pfad- und Query-Parameter, Skripte und Tests. Brunos
 ## OpenAPI
 
 *OpenAPI-Beschreibung …* liest eine OpenAPI-3-Beschreibung (JSON oder YAML): ein Request
-pro Operation, in Ordnern nach Tag. Der erste Server wird zur Collection-Variable
-`baseUrl`.
+pro Operation, in Ordnern nach Tag (mit dessen Beschreibung als Docs). Der erste Server
+wird zur Collection-Variable `baseUrl`. Gibt es mehrere, wird jeder zusätzlich zu einer
+Umgebung mit eigener `baseUrl`, und du wechselst oben rechts zwischen ihnen.
 
 - **Parameter:** Pfadparameter und nötige Query-Parameter werden zu `{{variablen}}` des
   Requests, mit Beispiel, Standardwert oder erstem erlaubten Wert. Optionale stehen in der
-  Liste, sind aber ausgeschaltet.
+  Liste, sind aber ausgeschaltet, ebenso die weiteren Werte einer Liste. Cookies werden zu
+  einem `Cookie`-Header.
 - **Bodys** werden mit dem Beispiel der Beschreibung gefüllt oder mit einem, das aus den
-  Typen gebaut wird.
-- **Docs** des Requests nennen Parameter und Body-Felder mit Typ, erlaubten Werten,
-  Grenzen und Beschreibung.
+  Typen gebaut wird. Gibt es eine Auswahl, nimmt die App JSON. Weitere Beispiele, Varianten
+  und Formate stehen in den Docs.
+- **Docs** des Requests nennen Parameter, Body-Felder und alle Antworten mit Typ, erlaubten
+  Werten, Grenzen und Beschreibung und markieren, was veraltet ist.
 - **Beispiele** enthalten die Antworten aus der Beschreibung. Nennt sie nur die Typen, wird
   daraus ein Beispiel gebaut.
 - **Auth** kommt aus den Security-Schemes, mit Platzhaltern wie `{{token}}` oder
   `{{clientId}}` (trag die Werte in einer Umgebung ein). Auth, die sich die meisten
   Operationen oder alle Requests eines Ordners teilen, steht an der Collection oder am
   Ordner, und die Requests erben sie.
+
+Nicht übernommen, aber nach dem Import genannt: Teile in anderen Dateien (die App liest nur
+die Beschreibung selbst) sowie Webhooks und Callbacks, die der Server sendet.
 
 Bei OAuth 2 kommen Adressen und Scopes aus der Beschreibung. In zwei Fällen musst du
 nachsehen, die App sagt es dir nach dem Import: Der veraltete *Implicit*-Ablauf hat keine

@@ -288,6 +288,12 @@ fn skipped_text(skipped: &Skipped) -> UserText {
         SkippedKind::RelativeServer(url) => {
             UserText::new(keys::IMPORT_RELATIVE_SERVER).with("url", url.clone())
         }
+        SkippedKind::OtherFile(file) => {
+            UserText::new(keys::IMPORT_OTHER_FILE).with("file", file.clone())
+        }
+        SkippedKind::ServerCalls(count) => {
+            UserText::new(keys::IMPORT_SERVER_CALLS).with("count", count.to_string())
+        }
         SkippedKind::TokenUrl(url) if url.is_empty() => UserText::new(keys::IMPORT_NO_TOKEN_URL),
         SkippedKind::TokenUrl(url) => {
             UserText::new(keys::IMPORT_TOKEN_URL).with("url", url.clone())

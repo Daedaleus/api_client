@@ -51,22 +51,30 @@ and tests. Bruno's `assert` blocks become tests.
 ## OpenAPI
 
 *OpenAPI description …* reads an OpenAPI 3 description (JSON or YAML): one
-request per operation, in folders by tag. The first server becomes the
-collection variable `baseUrl`.
+request per operation, in folders by tag (with its description as docs). The
+first server becomes the collection variable `baseUrl`. If there are several,
+each also becomes an environment with its own `baseUrl`, so you switch between
+them at the top right.
 
 - **Parameters:** path parameters and required query parameters become
   `{{variables}}` of the request with their example, default or first allowed
-  value. Optional ones are listed but switched off.
+  value. Optional ones are listed but switched off, and so are the further
+  values of a list. Cookies become a `Cookie` header.
 - **Bodies** are filled with the example of the description, or one built from
-  the types.
-- **Docs** of the request list parameters and body fields with type, allowed
-  values, limits and description.
+  the types. JSON is used if there is a choice. Further examples, variants and
+  formats are in the docs.
+- **Docs** of the request list parameters, body fields and all responses with
+  type, allowed values, limits and description, and mark what is deprecated.
 - **Examples** hold the responses the description shows; where it only
   describes the types, an example is built from them.
 - **Auth** is taken from the security schemes, with placeholders like
   `{{token}}` or `{{clientId}}` (put the values into an environment). Auth that
   most operations or all requests of a folder share is set on the collection
   or folder, and the requests inherit it.
+
+Not taken over, but pointed out after the import: parts in other files (only
+the description itself is read) and webhooks and callbacks, which the server
+sends.
 
 For OAuth 2 the addresses and scopes come from the description. Two cases need
 a look, and the app tells you after the import: the outdated *implicit* flow has

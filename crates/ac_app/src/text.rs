@@ -142,6 +142,10 @@ pub mod keys {
     pub const IMPORT_TEMPLATE_TAG: &str = "import.template_tag";
     /// A relative `OpenAPI` server. Placeholders: `item`, `url`.
     pub const IMPORT_RELATIVE_SERVER: &str = "import.relative_server";
+    /// Import: parts of a description are in another file.
+    pub const IMPORT_OTHER_FILE: &str = "import.other_file";
+    /// Import: webhooks and callbacks, which the server sends.
+    pub const IMPORT_SERVER_CALLS: &str = "import.server_calls";
     /// An `OpenAPI` token URL that was guessed. Placeholders: `item`, `url`.
     pub const IMPORT_TOKEN_URL: &str = "import.token_url";
     /// `OAuth` 2 without a token URL. Placeholder: `item`.
@@ -243,7 +247,7 @@ pub mod keys {
 
     /// All keys with the names of their placeholders, checked against the
     /// translation file by a test.
-    pub const ALL: [(&str, &[&str]); 92] = [
+    pub const ALL: [(&str, &[&str]); 94] = [
         (URL_EMPTY, &[]),
         (SOCKET_DIGEST, &[]),
         (SOCKET_MESSAGE_KIND, &[]),
@@ -279,6 +283,8 @@ pub mod keys {
         (IMPORT_SKIPPED_AUTH, &["item", "kind"]),
         (IMPORT_SKIPPED_BODY, &["item", "mode"]),
         (IMPORT_RELATIVE_SERVER, &["item", "url"]),
+        (IMPORT_OTHER_FILE, &["item", "file"]),
+        (IMPORT_SERVER_CALLS, &["item", "count"]),
         (IMPORT_TOKEN_URL, &["item", "url"]),
         (IMPORT_NO_TOKEN_URL, &["item"]),
         (IMPORT_OPENID, &["item", "url"]),

@@ -1,9 +1,8 @@
 //! `$ref`s inside the description and example values built from schemas.
 
-use serde_json::{Map, Value};
+use percent_encoding::percent_decode_str;
+use serde_json::Value;
 
-/// How deep nested schemas are followed for an example (cycles end here).
-const MAX_DEPTH: usize = 6;
 /// How many `$ref`s in a row are followed before giving up.
 const MAX_REFS: usize = 16;
 
@@ -102,69 +101,45 @@ impl<'a> Document<'a> {
         schema
     }
 
-    /// An example value for `schema`: one it gives, else one built from its
-    /// type. A request leaves out what only the server sets, a response
-    /// what it never returns.
-    pub(super) fn example(&self, schema: &Value, direction: Direction) -> Value {
-        self.example_at(schema, direction, 0)
-    }
-
-    fn example_at(&self, schema: &Value, direction: Direction, depth: usize) -> Value {
+    /// The alternatives of a schema (`oneOf`, `anyOf`) without `null`.
+    pub(super) fn variants<'v>(&'v self, schema: &'v Value) -> Vec<Variant<'v>>
+    where
+        'a: 'v,
+    {
         let schema = self.resolve(schema);
-        if let Some(value) = given(schema) {
-            return value.clone();
-        }
-        if depth >= MAX_DEPTH {
-            return Value::Null;
-        }
-        if let Some(parts) = schema.get("allOf").and_then(Value::as_array) {
-            let mut merged = Map::new();
-            for part in parts {
-                match self.example_at(part, direction, depth + 1) {
-                    Value::Object(object) => merged.extend(object),
-                    // A value wrapped to add a description to it.
-                    value if parts.len() == 1 => return value,
-                    _ => {}
-                }
-            }
-            merged.extend(self.object(schema, direction, depth));
-            return Value::Object(merged);
-        }
-        for key in ["oneOf", "anyOf"] {
-            if let Some(first) = schema
-                .get(key)
-                .and_then(Value::as_array)
-                .and_then(|options| options.iter().find(|option| !is_null(option)))
-            {
-                return self.example_at(first, direction, depth + 1);
-            }
-        }
-        match type_of(schema) {
-            Some("object") => Value::Object(self.object(schema, direction, depth)),
-            Some("array") => Value::Array(
-                schema
-                    .get("items")
-                    .map_or_default(|items| vec![self.example_at(items, direction, depth + 1)]),
-            ),
-            Some("string") => Value::String(string_example(schema).to_owned()),
-            Some("integer" | "number") => schema
-                .get("minimum")
-                .filter(|minimum| minimum.is_number())
-                .cloned()
-                .unwrap_or_else(|| Value::from(0)),
-            Some("boolean") => Value::Bool(false),
-            _ => Value::Null,
-        }
-    }
-
-    fn object(&self, schema: &Value, direction: Direction, depth: usize) -> Map<String, Value> {
-        properties(schema)
-            .filter(|(_, property)| !direction.leaves_out(self.resolve(property)))
-            .map(|(name, property)| {
-                let value = self.example_at(property, direction, depth + 1);
-                (name.clone(), value)
+        ["oneOf", "anyOf"]
+            .iter()
+            .filter_map(|key| schema.get(key)?.as_array())
+            .flatten()
+            .filter(|option| !is_null(self.resolve(option)))
+            .enumerate()
+            .map(|(index, option)| Variant {
+                name: self.name_of(option, index),
+                schema: option,
             })
             .collect()
+    }
+
+    fn name_of(&self, option: &Value, index: usize) -> String {
+        let title = self.resolve(option).get("title").and_then(Value::as_str);
+        title
+            .or_else(|| referenced_name(option))
+            .map_or_else(|| format!("Variant {}", index + 1), str::to_owned)
+    }
+
+    /// Whether the schema itself says what a value looks like.
+    pub(super) fn has_given(&self, schema: &Value) -> bool {
+        given(self.resolve(schema)).is_some()
+    }
+
+    /// Whether a form field is a file, or a list of files.
+    pub(super) fn is_file(&self, property: &Value) -> bool {
+        let property = self.plain(property);
+        let property = property
+            .get("items")
+            .map_or(property, |items| self.plain(items));
+        let format = property.get("format").and_then(Value::as_str);
+        matches!(format, Some("binary" | "base64")) || property.get("contentMediaType").is_some()
     }
 
     /// The names of the required properties (following `$ref`s and `allOf`).
@@ -206,6 +181,19 @@ impl<'a> Document<'a> {
     }
 }
 
+/// One of several schemas a value may have.
+pub(super) struct Variant<'v> {
+    /// Its title, or the name it is referred to by.
+    pub name: String,
+    /// As listed, so mostly a `$ref`.
+    pub schema: &'v Value,
+}
+
+/// The last part of a `$ref`.
+pub(super) fn referenced_name(schema: &Value) -> Option<&str> {
+    schema.get("$ref")?.as_str()?.rsplit('/').next()
+}
+
 /// Which way a value goes.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Direction {
@@ -214,7 +202,7 @@ pub(super) enum Direction {
 }
 
 impl Direction {
-    fn leaves_out(self, property: &Value) -> bool {
+    pub(super) fn leaves_out(self, property: &Value) -> bool {
         match self {
             Self::Request => is_read_only(property),
             Self::Response => has_flag(property, "writeOnly"),
@@ -245,7 +233,7 @@ pub(super) fn given(schema: &Value) -> Option<&Value> {
 }
 
 /// The schema of `null` (3.1).
-fn is_null(schema: &Value) -> bool {
+pub(super) fn is_null(schema: &Value) -> bool {
     schema.get("type").and_then(Value::as_str) == Some("null")
 }
 
@@ -259,11 +247,13 @@ pub(super) fn type_of(schema: &Value) -> Option<&str> {
             .filter_map(Value::as_str)
             .find(|kind| *kind != "null"),
         _ if schema.get("items").is_some() => Some("array"),
-        _ => schema.get("properties").map(|_| "object"),
+        _ => {
+            (schema.get("properties").is_some() || entries_of(schema).is_some()).then_some("object")
+        }
     }
 }
 
-fn properties(schema: &Value) -> impl Iterator<Item = (&String, &Value)> {
+pub(super) fn properties(schema: &Value) -> impl Iterator<Item = (&String, &Value)> {
     schema
         .get("properties")
         .and_then(Value::as_object)
@@ -271,22 +261,10 @@ fn properties(schema: &Value) -> impl Iterator<Item = (&String, &Value)> {
         .flatten()
 }
 
-/// A plausible string for the schema's `format`.
-fn string_example(schema: &Value) -> &'static str {
-    match schema.get("format").and_then(Value::as_str) {
-        Some("date-time") => "2024-01-01T00:00:00Z",
-        Some("date") => "2024-01-01",
-        Some("uuid") => "00000000-0000-0000-0000-000000000000",
-        Some("email") => "user@example.com",
-        Some("uri" | "url") => "https://example.com",
-        _ => "string",
-    }
-}
-
 /// A JSON pointer from a `$ref`: URL-encoded spaces decoded (`~1` and `~0`
 /// are handled by the pointer lookup itself).
 fn unescape(pointer: &str) -> String {
-    pointer.replace("%20", " ")
+    percent_decode_str(pointer).decode_utf8_lossy().into_owned()
 }
 
 /// Text for a parameter or form field value.
@@ -296,4 +274,13 @@ pub(super) fn text(value: &Value) -> String {
         Value::String(text) => text.clone(),
         other => other.to_string(),
     }
+}
+
+/// The schema of the values of an object with free keys.
+pub(super) fn entries_of(schema: &Value) -> Option<&Value> {
+    schema.get("additionalProperties").filter(|entries| {
+        entries
+            .as_object()
+            .is_some_and(|entries| !entries.is_empty())
+    })
 }

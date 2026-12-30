@@ -1218,6 +1218,22 @@ check(
   openapiSettings.includes('value = "https://eu.api.example.com/v1"'),
   'OpenAPI server written as baseUrl',
 );
+const openapiEnvironments = path.join(fromOpenapi, 'environments');
+check(
+  openapiAck.collection.environments.map((environment) => environment.name).join() ===
+    'Production,Staging' &&
+    readdirSync(openapiEnvironments)
+      .map((file) => readFileSync(path.join(openapiEnvironments, file), 'utf8'))
+      .some((text) => text.includes('https://staging.example.com/v1')),
+  'every OpenAPI server is an environment',
+);
+check(
+  readdirSync(fromOpenapi, { recursive: true })
+    .filter((file) => file.endsWith('.toml'))
+    .map((file) => readFileSync(path.join(fromOpenapi, file), 'utf8'))
+    .some((text) => text.includes('Name already taken')),
+  'OpenAPI responses are described in the docs',
+);
 const brunoFile = path.join(ROOT, 'crates/ac_interchange/src/tests/fixtures/bruno-shop/bruno.json');
 const fromBruno = path.join(collections, 'imported-from-bruno');
 const brunoAck = await evaluate(`window.__TAURI_INTERNALS__.invoke('execute', {
