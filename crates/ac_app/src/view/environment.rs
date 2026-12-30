@@ -61,6 +61,10 @@ pub struct EnvironmentDraft {
     pub id: String,
     /// Display name.
     pub name: String,
+    /// The id of the environment it belongs to, whose variables it takes
+    /// over; `null` for none.
+    #[serde(default)]
+    pub parent_id: Option<String>,
     /// Its colour; `null` for none.
     #[serde(default)]
     pub color: Option<EnvironmentColorView>,
@@ -78,6 +82,7 @@ impl EnvironmentDraft {
         Self {
             id: environment.id.to_string(),
             name: environment.name.clone(),
+            parent_id: environment.parent.map(|id| id.to_string()),
             color: environment.color.map(Into::into),
             variables: VariableDraft::list(&environment.variables),
             read_only,
@@ -87,11 +92,16 @@ impl EnvironmentDraft {
     /// The environment the editor describes.
     ///
     /// # Errors
-    /// If the id or name is not valid.
+    /// If an id or the name is not valid.
     pub fn to_environment(&self) -> Result<Environment, AppError> {
         Ok(Environment {
             id: self.id.parse().map_err(|_| AppError::UnknownItem)?,
             name: non_empty(&self.name)?.to_owned(),
+            parent: self
+                .parent_id
+                .as_deref()
+                .map(|id| id.parse().map_err(|_| AppError::UnknownItem))
+                .transpose()?,
             color: self.color.map(Into::into),
             variables: VariableDraft::to_variables(&self.variables),
         })

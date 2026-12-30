@@ -16,13 +16,14 @@
   let table = $derived(workspace.environmentTable);
   let collection = $derived(table.collection);
   let environment = $derived(workspace.environments.of(collection));
+  let environments = $derived(workspace.environments.layers(collection));
   /** The request in front, if it is one of this collection. */
   let tab = $derived.by(() => {
     const { active } = workspace.tabs;
     return active?.saved?.collectionId === collection?.id ? active : null;
   });
   let explained = $derived(table.explained ?? table.names[0] ?? null);
-  let steps = $derived(explained === null ? [] : table.origin(explained, environment, tab));
+  let steps = $derived(explained === null ? [] : table.origin(explained, environments, tab));
   let winner = $derived(steps.filter((step) => step.value !== null).at(-1));
 
   // Changed here, in an editor or by git: what is missing changes with it.
@@ -117,6 +118,7 @@
         {table}
         active={environment?.id ?? null}
         onedit={(environmentId) => workspace.editEnvironment(id, environmentId)}
+        onadd={(environmentId) => void workspace.newEnvironment(id, environmentId)}
       />
     {:else}
       <p class="environment-area__note">{i18n.t('env.no_variables')}</p>

@@ -1,8 +1,9 @@
 use ac_domain::collection::ItemId;
 
 use super::*;
+use crate::command::Command;
 use crate::ports::TransportError;
-use crate::test_support::Fixture;
+use crate::test_support::{Fixture, changed};
 use crate::testing::{FakeHttpSender, response};
 use crate::text::keys;
 
@@ -101,6 +102,30 @@ async fn only_runs_a_folder_or_request() {
         .unwrap_err();
     assert_eq!(error.user_text().key, keys::UNKNOWN_ENVIRONMENT);
     assert_eq!(error.user_text().args["name"], "Prod");
+
+    // The same role below two stages: the short name could mean either.
+    for stage in ["INT", "QA"] {
+        let (_, created) = changed(fixture.run(Command::CreateEnvironment {
+            collection_id: fixture.collection.clone(),
+            name: stage.into(),
+            parent_id: None,
+        }));
+        fixture.run(Command::CreateEnvironment {
+            collection_id: fixture.collection.clone(),
+            name: "Customer".into(),
+            parent_id: created,
+        });
+    }
+    let error = fixture
+        .app
+        .run(&fixture.collection, &plan(Some("Customer"), None))
+        .await
+        .unwrap_err();
+    assert_eq!(error.user_text().key, keys::AMBIGUOUS_ENVIRONMENT);
+    assert_eq!(error.user_text().args["paths"], "INT/Customer, QA/Customer");
+    let chosen = plan(Some("QA/Customer"), Some("Auth"));
+    let report = fixture.app.run(&fixture.collection, &chosen).await;
+    assert_eq!(report.unwrap().results.len(), 1);
     let error = fixture
         .app
         .run(&ItemId::new().to_string(), &plan(None, None))

@@ -12,7 +12,7 @@ use ac_domain::collection::{Item, ItemId, Request};
 use super::App;
 use super::secrets::clear_secret_values;
 use crate::command::{CommandAck, QueryResult};
-use crate::error::AppError;
+use crate::error::{AppError, EnvironmentTreeError};
 use crate::ports::{
     BrowserLogin, CollectionStore, HttpSender, Location, OpenedCollection, ScriptRunner,
     SecretVault, StoreError, StoreErrorKind,
@@ -148,12 +148,18 @@ impl<
         let opened = self.current(collection_id)?;
         let id = item_id_from(item_id)?;
         let in_tree = opened.collection.find(id).is_some();
-        let is_environment = opened
+        let environment = opened
             .environments
             .iter()
-            .any(|environment| environment.id == id);
-        if !in_tree && !is_environment {
+            .find(|environment| environment.id == id);
+        if !in_tree && environment.is_none() {
             return Err(AppError::UnknownItem);
+        }
+        // They would lose the variables they take over.
+        if let Some(environment) = environment
+            && opened.environments.iter().any(|e| e.parent == Some(id))
+        {
+            return Err(EnvironmentTreeError::InUse(environment.name.clone()).into());
         }
         let path = location(&opened, id)?.path.clone();
         self.inner.store.remove(&path)?;

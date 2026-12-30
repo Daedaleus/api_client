@@ -16,9 +16,11 @@
     /** The chosen environment's id. */
     active: string | null;
     onedit: (environmentId: string) => void;
+    /** Creates an environment that belongs to this one. */
+    onadd: (environmentId: string) => void;
   }
 
-  let { table, active, onedit }: Props = $props();
+  let { table, active, onedit, onadd }: Props = $props();
 
   const PLACEHOLDERS: Record<Cell['state'], string> = {
     set: 'variables.empty_value',
@@ -57,6 +59,11 @@
                   icon="edit"
                   label={i18n.t('variables.edit', { name: column.name })}
                   onclick={() => onedit(column.id)}
+                />
+                <IconButton
+                  icon="plus"
+                  label={i18n.t('variables.add_below', { name: column.name })}
+                  onclick={() => onadd(column.id)}
                 />
               {/if}
             </span>

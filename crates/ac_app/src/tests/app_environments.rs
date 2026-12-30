@@ -91,6 +91,7 @@ async fn environments_can_be_created_saved_and_deleted() {
     let (tree, created) = changed(fixture.run(Command::CreateEnvironment {
         collection_id: fixture.collection.clone(),
         name: " Staging ".into(),
+        parent_id: None,
     }));
     let staging = created.unwrap();
     assert_eq!(tree.environments.len(), 2);
@@ -146,6 +147,7 @@ async fn invalid_and_read_only_environments_are_refused() {
         fixture.fail(Command::CreateEnvironment {
             collection_id: fixture.collection.clone(),
             name: String::new(),
+            parent_id: None,
         }),
         AppError::EmptyName
     );
@@ -163,6 +165,7 @@ async fn invalid_and_read_only_environments_are_refused() {
     let error = fixture.fail(Command::CreateEnvironment {
         collection_id: fixture.collection.clone(),
         name: "x".into(),
+        parent_id: None,
     });
     assert_eq!(error.user_text().key, keys::STORE_IO);
 }
@@ -210,4 +213,117 @@ async fn variables_requests_expect_are_listed_without_those_flows_set() {
         source: "env.set('orderId', '7');".into(),
     });
     assert_eq!(uses(), ["shop"]);
+}
+
+/// Creates an environment below `parent` with one variable; returns its id.
+fn below(fixture: &Fixture, parent: &str, name: &str, variable: VariableDraft) -> String {
+    let (tree, created) = changed(fixture.run(Command::CreateEnvironment {
+        collection_id: fixture.collection.clone(),
+        name: name.into(),
+        parent_id: Some(parent.into()),
+    }));
+    let id = created.unwrap();
+    let mut draft = tree
+        .environments
+        .into_iter()
+        .find(|environment| environment.id == id)
+        .unwrap();
+    assert_eq!(draft.parent_id.as_deref(), Some(parent));
+    draft.variables.push(variable);
+    fixture.run(Command::SaveEnvironment {
+        collection_id: fixture.collection.clone(),
+        environment: draft,
+    });
+    id
+}
+
+fn variable(name: &str, value: &str, secret: bool) -> VariableDraft {
+    VariableDraft {
+        name: name.into(),
+        value: value.into(),
+        enabled: true,
+        secret,
+    }
+}
+
+/// Sends in `environment` and returns the URL that went out.
+async fn sent_url(fixture: &Fixture, url: &str, environment: &str) -> String {
+    let mut events = fixture.app.subscribe();
+    send(fixture, url, Some(environment)).unwrap();
+    tokio::time::timeout(Duration::from_secs(5), events.recv())
+        .await
+        .expect("run finishes within 5 s")
+        .expect("channel open");
+    fixture.http.sent().last().unwrap().url.to_string()
+}
+
+#[tokio::test]
+async fn a_sub_environment_takes_over_and_overrides_variables() {
+    let http = FakeHttpSender::new()
+        .reply(Ok(response(200, "text/plain", "")))
+        .reply(Ok(response(200, "text/plain", "")));
+    let fixture = Fixture::with_http(http);
+    let mut stage = dev(&fixture);
+    stage.variables.push(variable("key", "st4ge", true));
+    stage.variables.push(variable("user", "nobody", false));
+    fixture.run(Command::SaveEnvironment {
+        collection_id: fixture.collection.clone(),
+        environment: stage,
+    });
+    let customer = below(
+        &fixture,
+        &fixture.dev,
+        "Customer",
+        variable("user", "carl", false),
+    );
+    let url = "{{baseUrl}}/{{user}}?key={{key}}";
+    assert_eq!(
+        sent_url(&fixture, url, &customer).await,
+        "https://dev.example.com/carl?key=st4ge"
+    );
+    assert_eq!(
+        sent_url(&fixture, url, &fixture.dev).await,
+        "https://dev.example.com/nobody?key=st4ge"
+    );
+}
+
+#[tokio::test]
+async fn sub_environments_protect_what_they_belong_to() {
+    let fixture = Fixture::new();
+    let customer = below(
+        &fixture,
+        &fixture.dev,
+        "Customer",
+        variable("user", "carl", false),
+    );
+    let delete = |id: &str| {
+        fixture.app.execute(Command::DeleteItem {
+            collection_id: fixture.collection.clone(),
+            item_id: id.into(),
+        })
+    };
+    assert_eq!(
+        delete(&fixture.dev).unwrap_err().user_text().key,
+        keys::ENVIRONMENT_IN_USE
+    );
+
+    let error = fixture.fail(Command::SaveEnvironment {
+        collection_id: fixture.collection.clone(),
+        environment: EnvironmentDraft {
+            parent_id: Some(customer.clone()),
+            ..dev(&fixture)
+        },
+    });
+    assert_eq!(error.user_text().key, keys::ENVIRONMENT_CYCLE);
+
+    delete(&customer).unwrap();
+    delete(&fixture.dev).unwrap();
+    assert_eq!(
+        fixture.fail(Command::CreateEnvironment {
+            collection_id: fixture.collection.clone(),
+            name: "Customer".into(),
+            parent_id: Some(customer),
+        }),
+        AppError::UnknownItem
+    );
 }

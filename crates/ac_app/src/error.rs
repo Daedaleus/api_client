@@ -82,6 +82,9 @@ pub enum AppError {
     /// No environment of this name in the collection.
     #[error("no environment named {0:?}")]
     UnknownEnvironment(String),
+    /// Something about environments that belong to others.
+    #[error(transparent)]
+    EnvironmentTree(#[from] EnvironmentTreeError),
     /// Nothing in the collection matches what should be run.
     #[error("no folder or request at {0:?}")]
     NothingToRun(String),
@@ -143,6 +146,37 @@ pub enum AppError {
     /// Reading or writing a collection failed.
     #[error(transparent)]
     Store(#[from] StoreError),
+}
+
+/// Why something cannot be done with environments that belong to others.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum EnvironmentTreeError {
+    /// Several environments have this name.
+    #[error("several environments named {name:?}: {}", paths.join(", "))]
+    Ambiguous {
+        /// The name asked for.
+        name: String,
+        /// Their full names (`DEV/Customer`).
+        paths: Vec<String>,
+    },
+    /// An environment would belong to itself, or to one that is gone.
+    #[error("the environment cannot belong to this one")]
+    Cycle,
+    /// An environment that others belong to is not deleted.
+    #[error("other environments belong to {0:?}")]
+    InUse(String),
+}
+
+impl EnvironmentTreeError {
+    fn user_text(&self) -> UserText {
+        match self {
+            Self::Ambiguous { name, paths } => UserText::new(keys::AMBIGUOUS_ENVIRONMENT)
+                .with("name", name.clone())
+                .with("paths", paths.join(", ")),
+            Self::Cycle => UserText::new(keys::ENVIRONMENT_CYCLE),
+            Self::InUse(name) => UserText::new(keys::ENVIRONMENT_IN_USE).with("name", name.clone()),
+        }
+    }
 }
 
 impl AppError {
@@ -208,6 +242,7 @@ impl AppError {
             Self::UnknownEnvironment(name) => {
                 UserText::new(keys::UNKNOWN_ENVIRONMENT).with("name", name.clone())
             }
+            Self::EnvironmentTree(error) => error.user_text(),
             Self::NothingToRun(path) => {
                 UserText::new(keys::NOTHING_TO_RUN).with("path", path.clone())
             }

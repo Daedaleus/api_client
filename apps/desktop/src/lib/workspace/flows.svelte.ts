@@ -110,10 +110,11 @@ export class FlowsState {
   get scriptNames(): ScriptNames {
     const { collection } = this;
     if (!collection) return { requests: [], variables: [] };
-    const environment = this.#environments.of(collection);
     const variables = scopeInfo([
       { source: 'collection', variables: collection.variables },
-      { source: 'environment', variables: environment?.variables ?? [] },
+      ...this.#environments
+        .layers(collection)
+        .map(({ variables }) => ({ source: 'environment' as const, variables })),
     ]);
     return { requests: requestNames(collection), variables: [...variables.keys()] };
   }

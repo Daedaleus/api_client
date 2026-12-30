@@ -1,5 +1,6 @@
 // Which environment is chosen per collection, remembered between starts.
 
+import { environmentLayers, environmentPath } from '../environment-tree';
 import { type KeyValueStorage, readJson, writeJson } from '../storage';
 import type { CollectionView, EnvironmentDraft } from '../types';
 
@@ -26,6 +27,17 @@ export class EnvironmentChoice {
     if (!collection) return null;
     const id = this.#chosen[collection.id];
     return collection.environments.find((environment) => environment.id === id) ?? null;
+  }
+
+  /** The chosen environment after those it belongs to, weakest first. */
+  layers(collection: CollectionView | undefined): EnvironmentDraft[] {
+    return environmentLayers(collection?.environments ?? [], this.of(collection)?.id ?? null);
+  }
+
+  /** The full name of the chosen environment, `null` without one. */
+  pathOf(collection: CollectionView | undefined): string | null {
+    const chosen = this.of(collection);
+    return collection && chosen ? environmentPath(collection.environments, chosen.id) : null;
   }
 
   /** Chooses an environment (`null` = none) for a collection. */

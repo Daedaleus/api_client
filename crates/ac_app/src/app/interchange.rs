@@ -4,6 +4,7 @@
 
 use std::path::Path;
 
+use ac_domain::environment_tree::flattened;
 use ac_domain::exchange::ResolvedRequest;
 use ac_domain::source::ImportSource;
 use ac_interchange::bruno::{self, BrunoFile};
@@ -15,6 +16,7 @@ use ac_interchange::update::source_of;
 use ac_interchange::{ImportError, Imported, ItemSetting, Skipped, SkippedKind, import_collection};
 
 use super::App;
+use super::collections::item_id_from;
 use super::import_url::Download;
 use crate::command::{CommandAck, QueryResult};
 use crate::error::AppError;
@@ -126,10 +128,7 @@ impl<
                 let environment = match environment_id {
                     None => None,
                     Some(id) => Some(
-                        opened
-                            .environments
-                            .iter()
-                            .find(|environment| environment.id.to_string() == id)
+                        flattened(&opened.environments, item_id_from(id)?)
                             .ok_or(AppError::UnknownItem)?,
                     ),
                 };
@@ -140,7 +139,7 @@ impl<
                     })
                 });
                 let flows = flows.collect::<Result<Vec<_>, AppError>>()?;
-                let exported = to_playwright(&opened.collection, environment, &flows);
+                let exported = to_playwright(&opened.collection, environment.as_ref(), &flows);
                 store.write_file(file, exported.spec.as_bytes())?;
                 let mut left_out: Vec<UserText> =
                     exported.left_out.iter().map(skipped_text).collect();

@@ -68,6 +68,7 @@ export function shop(): CollectionView {
       {
         id: 'e1',
         name: 'Dev',
+        parentId: null,
         color: null,
         readOnly: false,
         variables: [

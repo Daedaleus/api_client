@@ -283,6 +283,7 @@
   {#if workspace.editing}
     <EnvironmentEditor
       draft={workspace.editing.draft}
+      environments={workspace.collections.find(workspace.editing.collectionId)?.environments ?? []}
       error={workspace.collections.error}
       onsave={() => workspace.saveEnvironment()}
       oncancel={() => (workspace.editing = null)}

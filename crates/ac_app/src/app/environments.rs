@@ -4,6 +4,7 @@
 use ac_domain::auth::{Auth, effective};
 use ac_domain::collection::ItemId;
 use ac_domain::environment::{Environment, Variable};
+use ac_domain::environment_tree::{can_belong_to, layers};
 use ac_domain::scope::Scope;
 use ac_domain::tls::{CertificateCheck, checks_certificates};
 use ac_domain::transport::{EffectiveTransport, TransportSettings};
@@ -14,7 +15,7 @@ use super::collections::{item_id_from, location, writable};
 use super::item_secrets::ItemSecrets;
 use super::secrets::{Unlocked, clear_secret_values};
 use crate::command::{CommandAck, QueryResult};
-use crate::error::AppError;
+use crate::error::{AppError, EnvironmentTreeError};
 use crate::ports::{
     BrowserLogin, CollectionStore, HttpSender, OpenedCollection, ScriptRunner, SecretError,
     SecretVault,
@@ -38,10 +39,14 @@ impl<
         &self,
         collection_id: &str,
         name: &str,
+        parent: Option<&str>,
     ) -> Result<CommandAck, AppError> {
         let name = non_empty(name)?;
         let opened = self.current(collection_id)?;
-        let environment = Environment::new(name);
+        let mut environment = Environment::new(name);
+        if let Some(parent) = parent {
+            environment.parent = Some(find(&opened, item_id_from(parent)?)?.id);
+        }
         self.inner
             .store
             .create_environment(&opened.root, &environment)?;
@@ -56,6 +61,13 @@ impl<
         let opened = self.current(collection_id)?;
         let mut environment = draft.to_environment()?;
         let stored = find(&opened, environment.id)?;
+        // A parent that is gone already does not keep the rest from being saved.
+        if let Some(parent) = environment.parent
+            && environment.parent != stored.parent
+            && !can_belong_to(&opened.environments, environment.id, parent)
+        {
+            return Err(EnvironmentTreeError::Cycle.into());
+        }
         let file = writable(&opened, environment.id)?;
         self.save_secrets(&opened.root, file, stored, &environment)?;
         clear_secret_values(&mut environment.variables);
@@ -97,15 +109,14 @@ impl<
             .as_deref()
             .map(item_id_from)
             .transpose()?;
-        let unlocked = match context.environment_id.as_deref() {
-            None => None,
-            Some(id) => {
-                let id = item_id_from(id)?;
-                let environment = find(&opened, id)?.clone();
-                let file = &location(&opened, id)?.path;
-                Some(self.unlock(file, environment)?)
+        let mut unlocked = Vec::new();
+        if let Some(id) = context.environment_id.as_deref() {
+            let id = find(&opened, item_id_from(id)?)?.id;
+            for environment in layers(&opened.environments, id) {
+                let file = &location(&opened, environment.id)?.path;
+                unlocked.push(self.unlock(file, environment.clone())?);
             }
-        };
+        }
         let secrets = self.unlock_items(&opened, request)?;
         secrets.fill_collection(&mut opened.collection);
         Ok(Some(Context {
@@ -121,7 +132,8 @@ impl<
 pub(super) struct Context {
     opened: OpenedCollection,
     request: Option<ItemId>,
-    unlocked: Option<Unlocked>,
+    /// The chosen environment after those it belongs to, weakest first.
+    unlocked: Vec<Unlocked>,
     /// The secrets of the collection, its folders and requests.
     secrets: ItemSecrets,
 }
@@ -179,21 +191,28 @@ impl Context {
         own: &[Variable],
         is_secret: impl Fn(&[Variable]) -> bool,
     ) -> Option<SecretError> {
-        let locked = match &self.unlocked {
-            Some(unlocked) if is_secret(&unlocked.environment.variables) => &unlocked.locked,
-            _ if self.item_lists(own).into_iter().any(is_secret) => &self.secrets.locked,
-            _ => return None,
+        let environment = self
+            .unlocked
+            .iter()
+            .rev()
+            .find(|unlocked| is_secret(&unlocked.environment.variables));
+        let locked = match environment {
+            Some(unlocked) => &unlocked.locked,
+            None if self.item_lists(own).into_iter().any(is_secret) => &self.secrets.locked,
+            None => return None,
         };
         Some(locked.clone().unwrap_or(SecretError::NoKey))
     }
 
     /// The values of all secrets that apply to the request, to mask them.
     pub fn secret_values(&self, own: &[Variable]) -> Vec<String> {
-        let environment = self.unlocked.as_ref();
-        let environment = environment.map(|unlocked| unlocked.environment.variables.as_slice());
+        let environments = self
+            .unlocked
+            .iter()
+            .map(|unlocked| unlocked.environment.variables.as_slice());
         self.item_lists(own)
             .into_iter()
-            .chain(environment)
+            .chain(environments)
             .flat_map(secret_values)
             .collect()
     }
@@ -215,7 +234,7 @@ impl Context {
     pub fn scope<'a>(&'a self, own: &'a [Variable]) -> Scope<'a> {
         let collection = &self.opened.collection;
         let mut scope = Scope::new().then(&collection.variables);
-        if let Some(unlocked) = &self.unlocked {
+        for unlocked in &self.unlocked {
             scope = scope.then(&unlocked.environment.variables);
         }
         if let Some(request) = self.request {

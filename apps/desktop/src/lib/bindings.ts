@@ -883,7 +883,9 @@ itemId: string }) & { auth?: never; certificateCheck?: never; collection?: never
 /**  The collection. */
 collectionId: string; 
 /**  Display name. */
-name: string }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; original?: never; parentId?: never; path?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+name: string; 
+/**  The environment it belongs to, if any. */
+parentId?: string | null }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; original?: never; path?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Save an environment edited in the editor (name and variables). */
 ({ type: "saveEnvironment"; 
 /**  The collection. */
@@ -1222,7 +1224,9 @@ itemId: string }) & { auth?: never; certificateCheck?: never; collection?: never
 /**  The collection. */
 collectionId: string; 
 /**  Display name. */
-name: string }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; original?: never; parentId?: never; path?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+name: string; 
+/**  The environment it belongs to, if any. */
+parentId: string | null }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; original?: never; path?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Save an environment edited in the editor (name and variables). */
 ({ type: "saveEnvironment"; 
 /**  The collection. */
@@ -1557,6 +1561,11 @@ export type EnvironmentDraft_Deserialize = {
 	id: string,
 	/**  Display name. */
 	name: string,
+	/**
+	 *  The id of the environment it belongs to, whose variables it takes
+	 *  over; `null` for none.
+	 */
+	parentId?: string | null,
 	/**  Its colour; `null` for none. */
 	color?: EnvironmentColorView | null,
 	/**  Variables in display order. */
@@ -1571,6 +1580,11 @@ export type EnvironmentDraft_Serialize = {
 	id: string,
 	/**  Display name. */
 	name: string,
+	/**
+	 *  The id of the environment it belongs to, whose variables it takes
+	 *  over; `null` for none.
+	 */
+	parentId: string | null,
 	/**  Its colour; `null` for none. */
 	color: EnvironmentColorView | null,
 	/**  Variables in display order. */

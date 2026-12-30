@@ -3,6 +3,7 @@
 // request also closes its tab, creating one opens it, …).
 
 import type { Api } from '../api';
+import { environmentPath } from '../environment-tree';
 import { toUserText } from '../errors';
 import { i18n } from '../i18n/i18n.svelte';
 import { readJson, writeJson, type KeyValueStorage } from '../storage';
@@ -699,8 +700,7 @@ export class Workspace {
   send(tab: RequestTab): Promise<void> {
     const context = this.#context(tab);
     if (!this.isSocket(tab)) {
-      const collection = this.collectionOf(tab);
-      tab.environment = (collection && this.environments.of(collection)?.name) ?? null;
+      tab.environment = this.environments.pathOf(this.collectionOf(tab));
       return this.tabs.send(tab, context);
     }
     const request = this.tabs.outgoing(tab, context);
@@ -754,8 +754,7 @@ export class Workspace {
     const collection = this.collectionOf(tab);
     if (collection && tab.saved) {
       layers.push(collection.variables);
-      const environment = this.environments.of(collection);
-      if (environment) layers.push(environment.variables);
+      layers.push(...this.environments.layers(collection).map(({ variables }) => variables));
       for (const folder of foldersAround(collection, tab.saved.requestId)) {
         layers.push(folder.variables);
       }
@@ -770,8 +769,9 @@ export class Workspace {
     const collection = this.collectionOf(tab);
     if (collection && tab.saved) {
       layers.push({ source: 'collection', variables: collection.variables });
-      const environment = this.environments.of(collection);
-      if (environment) layers.push({ source: 'environment', variables: environment.variables });
+      for (const { variables } of this.environments.layers(collection)) {
+        layers.push({ source: 'environment', variables });
+      }
       for (const folder of foldersAround(collection, tab.saved.requestId)) {
         layers.push({ source: 'folder', variables: folder.variables });
       }
@@ -787,9 +787,9 @@ export class Workspace {
     const { page } = this.tabs;
     if (page) {
       const collection = this.collections.find(page.place.collectionId);
-      const environment = collection && this.environments.of(collection);
-      const lists = [collection?.variables, environment?.variables, page.draft.variables];
-      return [...scopeValues(lists.map((list) => list ?? [])).keys()].filter(Boolean);
+      const environments = this.environments.layers(collection).map(({ variables }) => variables);
+      const lists = [collection?.variables ?? [], ...environments, page.draft.variables];
+      return [...scopeValues(lists).keys()].filter(Boolean);
     }
     const tab = this.tabs.active;
     if (!tab) return [];
@@ -824,10 +824,24 @@ export class Workspace {
     };
   }
 
-  async newEnvironment(collectionId: string): Promise<void> {
-    const name = await this.dialogs.askName({ key: 'dialog.new_environment', args: {} });
+  /** Creates an environment, below the environment `parentId` if given. */
+  async newEnvironment(collectionId: string, parentId: string | null = null): Promise<void> {
+    const environments = this.collections.find(collectionId)?.environments ?? [];
+    const name = await this.dialogs.askName(
+      parentId === null
+        ? { key: 'dialog.new_environment', args: {} }
+        : {
+            key: 'dialog.new_sub_environment',
+            args: { name: environmentPath(environments, parentId) },
+          },
+    );
     if (!name) return;
-    const changed = await this.collections.run({ type: 'createEnvironment', collectionId, name });
+    const changed = await this.collections.run({
+      type: 'createEnvironment',
+      collectionId,
+      name,
+      parentId,
+    });
     if (!changed?.createdId) return;
     this.environments.choose(collectionId, changed.createdId);
     // The table shows it already.

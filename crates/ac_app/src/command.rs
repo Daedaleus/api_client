@@ -172,6 +172,9 @@ pub enum Command {
         collection_id: String,
         /// Display name.
         name: String,
+        /// The environment it belongs to, if any.
+        #[serde(default)]
+        parent_id: Option<String>,
     },
     /// Save an environment edited in the editor (name and variables).
     SaveEnvironment {
