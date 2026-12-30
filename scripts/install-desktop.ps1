@@ -7,7 +7,8 @@
     "CDog" always points to dist\CDog.exe, so after every run it
     starts the newest version. A copy is used instead of target\release so
     that a running app does not block the next build. A running app from
-    dist\ is closed first and started again afterwards.
+    dist\ is closed first and started again afterwards; if it asks about unsaved
+    work, the script stops.
 #>
 $ErrorActionPreference = "Stop"
 $root = Split-Path $PSScriptRoot -Parent
@@ -26,8 +27,10 @@ $wasRunning = $false
 Get-Process | Where-Object { $_.Path -and $_.Path.StartsWith($dist, [StringComparison]::OrdinalIgnoreCase) } | ForEach-Object {
     Write-Host "Closing running app (PID $($_.Id))" -ForegroundColor Yellow
     $script:wasRunning = $true
-    if (-not $_.CloseMainWindow() -or -not $_.WaitForExit(5000)) { $_ | Stop-Process -Force }
-    $_.WaitForExit(5000) | Out-Null
+    # It asks before unsaved work is lost: then nothing is forced.
+    if (-not $_.CloseMainWindow() -or -not $_.WaitForExit(10000)) {
+        throw "The app is still open, perhaps with unsaved work. Close it and run this again."
+    }
 }
 
 Copy-Item $built $target -Force

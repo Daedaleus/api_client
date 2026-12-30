@@ -21,6 +21,12 @@ describe('shortcutFor', () => {
     expect(press('n', { ctrlKey: true })).toBe('newRequest');
     expect(press('e', { ctrlKey: true })).toBe('environment');
     expect(press('k', { ctrlKey: true })).toBe('search');
+    expect(press('w', { ctrlKey: true })).toBe('closeTab');
+    expect(press('Tab', { ctrlKey: true })).toBe('nextTab');
+    expect(press('Tab', { ctrlKey: true, shiftKey: true })).toBe('previousTab');
+    expect(press('T', { ctrlKey: true, shiftKey: true })).toBe('reopenTab');
+    expect(press('PageDown', { ctrlKey: true })).toBe('nextTab');
+    expect(press('PageUp', { ctrlKey: true })).toBe('previousTab');
   });
 
   it('ignores other keys and modifiers', () => {

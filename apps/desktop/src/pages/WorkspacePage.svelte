@@ -23,9 +23,12 @@
   import SocketPanel from '../components/organisms/SocketPanel.svelte';
   import TabBar from '../components/organisms/TabBar.svelte';
   import UpdateArea from '../components/organisms/UpdateArea.svelte';
+  import Splitter from '../components/atoms/Splitter.svelte';
   import VersionNotice from '../components/molecules/VersionNotice.svelte';
   import type { Api } from '../lib/api';
   import type { Appearance } from '../lib/appearance.svelte';
+  import { i18n } from '../lib/i18n/i18n.svelte';
+  import { REQUEST_SHARE, SIDEBAR_WIDTH } from '../lib/layout.svelte';
   import { withCode } from '../lib/json-value';
   import { shortcutFor } from '../lib/shortcuts';
   import { Workspace } from '../lib/workspace/workspace.svelte';
@@ -53,8 +56,10 @@
     });
     void workspace.restore();
     void workspace.version.start();
+    const watching = api.onClose(() => workspace.mayQuit());
     return () => {
       closed = true;
+      void watching.then((stop) => stop());
       unsubscribe?.();
     };
   });
@@ -81,6 +86,14 @@
     const { collectionId } = workspace.tabs;
     untrack(() => workspace.navigation.follow(collectionId));
   });
+
+  const { layout } = workspace;
+  /** The areas, to measure them when dragging starts. */
+  let sidebarArea = $state<HTMLElement>();
+  let editorArea = $state<HTMLElement>();
+  let draftArea = $state<HTMLElement>();
+  /** Pixels of one percent of the request's area. */
+  const onePercent = () => (editorArea?.clientHeight || 100) / 100;
 
   function keydown(event: KeyboardEvent) {
     const action = shortcutFor(event);
@@ -116,6 +129,20 @@
         if (area === 'environments' || area === 'update' || !tab || tab.sending) return;
         void workspace.send(tab);
         break;
+      case 'closeTab':
+      case 'nextTab':
+      case 'previousTab': {
+        // The tabs are only there with the requests.
+        const front = workspace.tabs.active ?? workspace.tabs.page;
+        if (workspace.navigation.besideRequests || !front) break;
+        if (action === 'closeTab') void workspace.closeTab(front);
+        else workspace.tabs.step(action === 'nextTab' ? 1 : -1);
+        break;
+      }
+      case 'reopenTab':
+        if (workspace.navigation.besideRequests) break;
+        void workspace.reopenTab();
+        break;
       case 'search':
         workspace.searching = true;
         break;
@@ -137,9 +164,22 @@
 <div class="workspace-page">
   <AppHeader {workspace} />
   <VersionNotice version={workspace.version} />
-  <div class="workspace-page__body">
+  <div
+    class="workspace-page__body"
+    style:--sidebar-width={layout.sidebarWidth === null ? undefined : `${layout.sidebarWidth}px`}
+  >
     <NavigationRail {workspace} />
-    <Sidebar {workspace} />
+    <div class="workspace-page__sidebar" bind:this={sidebarArea}>
+      <Sidebar {workspace} />
+    </div>
+    <Splitter
+      orientation="vertical"
+      label={i18n.t('layout.sidebar')}
+      measure={() => sidebarArea?.clientWidth ?? 0}
+      value={layout.sidebarWidth}
+      {...SIDEBAR_WIDTH}
+      onresize={(width) => (layout.sidebarWidth = width)}
+    />
     <main class="workspace-page__main">
       {#if workspace.navigation.area === 'flows'}
         <FlowArea {workspace} />
@@ -164,25 +204,43 @@
         {:else if workspace.tabs.active}
           {@const tab = workspace.tabs.active}
           <div class="workspace-page__request">
-            <div class="workspace-page__editor">
-              <RequestEditor
-                {tab}
-                assist={workspace.scriptAssist}
-                onsend={() => workspace.send(tab)}
-                isGrpc={workspace.isGrpc(tab)}
-                onmethods={() => void workspace.openGrpcMethods(tab)}
-                isSocket={workspace.isSocket(tab)}
-                ondisconnect={() => void workspace.tabs.sockets.close(tab)}
-                onsave={() => workspace.save(tab)}
-                variables={workspace.variablesFor(tab)}
-                variableInfo={workspace.variableInfo(tab)}
-                onpickfile={() => workspace.pickFile()}
-                checksCertificates={workspace.checksCertificates(tab)}
-                oncookies={() => void workspace.openCookies(tab)}
-                oncopycurl={() => workspace.curlFor(tab)}
-                onexamples={() => workspace.examples.load(tab)}
-                ondeleteexample={(index) => workspace.examples.remove(tab, index)}
-                oncopysnippet={(language) => workspace.snippetFor(tab, language)}
+            <div class="workspace-page__editor" bind:this={editorArea}>
+              <div
+                class="workspace-page__draft"
+                class:workspace-page__draft--sized={layout.requestShare !== null}
+                style:flex-basis={layout.requestShare === null
+                  ? undefined
+                  : `${layout.requestShare}%`}
+                bind:this={draftArea}
+              >
+                <RequestEditor
+                  {tab}
+                  assist={workspace.scriptAssist}
+                  onsend={() => workspace.send(tab)}
+                  isGrpc={workspace.isGrpc(tab)}
+                  onmethods={() => void workspace.openGrpcMethods(tab)}
+                  isSocket={workspace.isSocket(tab)}
+                  ondisconnect={() => void workspace.tabs.sockets.close(tab)}
+                  onsave={() => workspace.save(tab)}
+                  variables={workspace.variablesFor(tab)}
+                  variableInfo={workspace.variableInfo(tab)}
+                  onpickfile={() => workspace.pickFile()}
+                  checksCertificates={workspace.checksCertificates(tab)}
+                  oncookies={() => void workspace.openCookies(tab)}
+                  oncopycurl={() => workspace.curlFor(tab)}
+                  onexamples={() => workspace.examples.load(tab)}
+                  ondeleteexample={(index) => workspace.examples.remove(tab, index)}
+                  oncopysnippet={(language) => workspace.snippetFor(tab, language)}
+                />
+              </div>
+              <Splitter
+                orientation="horizontal"
+                label={i18n.t('layout.request')}
+                measure={() => (draftArea?.clientHeight ?? 0) / onePercent()}
+                value={layout.requestShare}
+                {...REQUEST_SHARE}
+                pixels={onePercent}
+                onresize={(share) => (layout.requestShare = share)}
               />
               {#if workspace.isSocket(tab)}
                 <SocketPanel
@@ -253,7 +311,25 @@
     display: grid;
     /* Never higher than the window: the areas scroll on their own. */
     grid-template-rows: minmax(0, 1fr);
-    grid-template-columns: 80px minmax(220px, 280px) minmax(0, 1fr);
+    grid-template-columns: 80px var(--sidebar-width, minmax(220px, 280px)) auto minmax(0, 1fr);
+  }
+
+  .workspace-page__sidebar {
+    min-width: 0;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* As high as it has to be, until the user sets how it shares the space. */
+  .workspace-page__draft {
+    flex: none;
+  }
+
+  .workspace-page__draft--sized {
+    --request-panel-height: none;
+
+    overflow-y: auto;
   }
 
   .workspace-page__main {

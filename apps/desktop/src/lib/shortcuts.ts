@@ -2,7 +2,16 @@
 // Ctrl on Windows and Linux, Cmd on macOS.
 
 /** What a shortcut does. */
-export type ShortcutAction = 'send' | 'save' | 'newRequest' | 'environment' | 'search';
+export type ShortcutAction =
+  | 'send'
+  | 'save'
+  | 'newRequest'
+  | 'environment'
+  | 'search'
+  | 'closeTab'
+  | 'nextTab'
+  | 'previousTab'
+  | 'reopenTab';
 
 type KeyEvent = Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'shiftKey' | 'altKey'>;
 
@@ -12,7 +21,8 @@ export function shortcutFor(event: KeyEvent): ShortcutAction | null {
   if (!command || event.altKey) return null;
   const key = event.key.toLowerCase();
   if (key === 'enter') return 'send';
-  if (event.shiftKey) return null;
+  if (key === 'tab') return event.shiftKey ? 'previousTab' : 'nextTab';
+  if (event.shiftKey) return key === 't' ? 'reopenTab' : null;
   switch (key) {
     case 's':
       return 'save';
@@ -22,6 +32,12 @@ export function shortcutFor(event: KeyEvent): ShortcutAction | null {
       return 'environment';
     case 'k':
       return 'search';
+    case 'w':
+      return 'closeTab';
+    case 'pagedown':
+      return 'nextTab';
+    case 'pageup':
+      return 'previousTab';
     default:
       return null;
   }

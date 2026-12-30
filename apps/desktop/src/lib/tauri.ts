@@ -1,3 +1,4 @@
+import { getCurrentWindow } from '@tauri-apps/api/window';
 import { open, save } from '@tauri-apps/plugin-dialog';
 
 import type { Api } from './api';
@@ -19,6 +20,10 @@ export const tauriApi: Api = {
     await commands.openPage(page, i18n.locale);
   },
   onEvent: (handler) => events.appEventMessage.listen((event) => handler(event.payload)),
+  onClose: (mayClose) =>
+    getCurrentWindow().onCloseRequested(async (event) => {
+      if (!(await mayClose())) event.preventDefault();
+    }),
   pickFolder: async (options = {}) => {
     const { title } = options;
     const picked = await open({

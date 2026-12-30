@@ -259,6 +259,16 @@ export class FakeApi implements Api {
     this.opened.push(page);
   }
 
+  /** Asks like the window does when it is closed. */
+  close: () => Promise<boolean> = async () => true;
+
+  async onClose(mayClose: () => Promise<boolean>) {
+    this.close = mayClose;
+    return () => {
+      this.close = async () => true;
+    };
+  }
+
   /** The options of every file and folder dialog opened. */
   picks: { kind: 'file' | 'folder' | 'save'; options: PickOptions | undefined }[] = [];
 

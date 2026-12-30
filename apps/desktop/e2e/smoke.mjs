@@ -2439,4 +2439,64 @@ await waitFor(`!!${stock}.querySelector('.sidebar__tree')`, 'collection unfolded
 steps.push('collections fold and can be renamed');
 check(driver.running(), 'program still running after projects');
 
+// Tabs by keyboard: close one, get it back.
+const tabCount = () => evaluate(`document.querySelectorAll('.tab-bar__tab').length`);
+await pressCtrl('n', 'KeyN');
+await waitFor(`document.querySelector('.url-bar__input')?.value === ''`, 'empty request');
+await evaluate(setValue('.url-bar__input', 'http://localhost/closed-by-mistake'));
+const tabsBefore = await tabCount();
+await pressCtrl('w', 'KeyW');
+await waitFor(
+  `document.querySelectorAll('.tab-bar__tab').length === ${tabsBefore - 1}`,
+  'tab closed with Ctrl+W',
+);
+await evaluate(
+  `window.dispatchEvent(new KeyboardEvent('keydown', { key: 'T', ctrlKey: true, shiftKey: true }))`,
+);
+await waitFor(
+  `document.querySelector('.url-bar__input')?.value === 'http://localhost/closed-by-mistake'`,
+  'closed tab again',
+);
+steps.push('tabs close with the keyboard and come back');
+
+// The line beside the sidebar.
+const sidebarWidth = `document.querySelector('.sidebar').getBoundingClientRect().width`;
+await evaluate(`document.querySelector('.splitter--vertical')
+  .dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }))`);
+await waitFor(`Math.abs(${sidebarWidth} - 180) < 2`, 'narrow sidebar');
+await evaluate(`document.querySelector('.splitter--vertical')
+  .dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))`);
+await waitFor(`${sidebarWidth} > 200`, 'sidebar as designed');
+const shareOfRequest = `document.querySelector('.workspace-page__draft').clientHeight / document.querySelector('.workspace-page__editor').clientHeight`;
+await evaluate(`document.querySelector('.splitter--horizontal')
+  .dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }))`);
+await waitFor(`${shareOfRequest} > 0.5`, 'high request');
+await evaluate(`document.querySelector('.splitter--horizontal')
+  .dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))`);
+steps.push('the areas of the window can be resized');
+
+// Closing the window with an unsaved collection: asks, stays, then ends.
+// WebDriver on Linux cannot press the window's close button.
+if (driver.closeWindow) {
+  const before = await evaluate(collectionCount);
+  await chooseFromMenu('.sidebar__toolbar .menu-button', 'import', 'import-url');
+  await waitFor(`!!document.querySelector('.dialog-host__input')`, 'question for the URL');
+  await evaluate(setValue('.dialog-host__input', `${origin}/spec/openapi.json`));
+  await evaluate(`document.querySelector('.dialog-host [type=submit]').click()`);
+  await waitFor(`${collectionCount} > ${before}`, 'unsaved collection');
+  await waitFor(`!document.querySelector('.dialog-host')`, 'import finished');
+  driver.closeWindow();
+  await waitFor(`!!document.querySelector('.dialog-host__items')`, 'question before closing');
+  await evaluate(`document.querySelector('.dialog-host__actions .button').click()`);
+  await sleep(500);
+  check(driver.running(), 'the program stays open after cancelling');
+  driver.closeWindow();
+  await waitFor(`!!document.querySelector('.dialog-host__items')`, 'question again');
+  // The window ends with the click, so there may be no answer to it.
+  void evaluate(`document.querySelector('.dialog-host [type=submit]').click()`);
+  for (let i = 0; i < 40 && driver.running(); i++) await sleep(250);
+  check(!driver.running(), 'the program ends after confirming');
+  steps.push('closing the window asks about an unsaved collection');
+}
+
 finish(null);

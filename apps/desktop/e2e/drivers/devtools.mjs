@@ -39,12 +39,22 @@ export async function start({ program, env, dataDir, onOutput }) {
     }
   };
 
+  /** Closes the window like its close button; the program may ask first. */
+  const closeWindow = () => {
+    spawnSync('powershell', [
+      '-NoProfile',
+      '-Command',
+      `(Get-Process -Id ${app.pid}).CloseMainWindow()`,
+    ]);
+  };
+
   try {
     const page = await findPage();
     const call = await connect(page.webSocketDebuggerUrl);
     return {
       running,
       stop,
+      closeWindow,
       evaluate: evaluateWith(call),
       pressCtrl: pressCtrlWith(call),
       screenshot: screenshotWith(call),
