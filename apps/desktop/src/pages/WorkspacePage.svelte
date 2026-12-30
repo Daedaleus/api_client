@@ -10,6 +10,7 @@
   import FlowArea from '../components/organisms/FlowArea.svelte';
   import RunArea from '../components/organisms/RunArea.svelte';
   import CurlImportDialog from '../components/organisms/CurlImportDialog.svelte';
+  import SignalRDialog from '../components/organisms/SignalRDialog.svelte';
   import DefaultsPage from '../components/organisms/DefaultsPage.svelte';
   import GrpcMethodsPanel from '../components/organisms/GrpcMethodsPanel.svelte';
   import NavigationRail from '../components/organisms/NavigationRail.svelte';
@@ -229,6 +230,7 @@
     />
   {/if}
   <CurlImportDialog curl={workspace.curl} />
+  <SignalRDialog signalr={workspace.signalr} />
   <QuickSearch {workspace} />
   <SettingsDialog settings={workspace.settings} {appearance} version={workspace.version} />
   {#if workspace.recipients.editing}

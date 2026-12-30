@@ -12,6 +12,7 @@ function workspace() {
   return {
     tabs: { openScratch: vi.fn() },
     curl: { openImport: vi.fn() },
+    signalr: { open: vi.fn() },
     projects: { known: [], current: null },
     createProject: vi.fn(),
     defaults: { open: vi.fn() },
@@ -67,7 +68,9 @@ describe('sidebar menus', () => {
       'import-bruno',
       'import-url',
       'import-curl',
+      'read-signalr',
     ]);
+    expect(fake.signalr.open).toHaveBeenCalledOnce();
     expect(fake.tabs.openScratch).toHaveBeenCalledOnce();
     expect(fake.createCollection).toHaveBeenCalledOnce();
     expect(fake.importCollection.mock.calls).toEqual([

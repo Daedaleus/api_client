@@ -31,6 +31,7 @@ import type {
   UpdateNoteView_Serialize,
   UserText,
   VariableDraft_Serialize,
+  SignalRMessageView_Serialize,
   SocketMessageView,
 } from './bindings';
 
@@ -71,6 +72,7 @@ export type {
   VariableUseView,
 } from './bindings';
 
+export type SignalRMessage = SignalRMessageView_Serialize;
 export type AppEvent = AppEvent_Serialize;
 export type Command = Command_Deserialize;
 export type CommandAck = CommandAck_Serialize;

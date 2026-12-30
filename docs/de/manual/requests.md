@@ -49,6 +49,27 @@ Ein WebSocket-Request wird wie jeder andere gespeichert, sein Body ist die Nachr
 Skripte laufen nicht, Verbindungen stehen nicht im Verlauf, und Läufe und Flows können sie
 nicht benutzen. Schließt du den Tab, endet die Verbindung.
 
+## SignalR- und Blazor-Nachrichten
+
+Blazor-Server-Apps und andere SignalR-Hubs sprechen über einen WebSocket, meist in einem
+binären Format, das ein Proxy oder die Entwicklertools des Browsers als Zeichensalat zeigen.
+*Neu ▸ SignalR-/Blazor-Nachricht lesen …* macht es lesbar: Füge eine oder mehrere
+Nachrichten als Hex, Base64 oder JSON ein und wähle *Lesen*. Auch eine ganze Aufzeichnung
+geht, die Nachrichten stehen dann einzeln in einer Liste.
+
+- Jede Nachricht zeigt, was sie ist, welche Methode sie aufruft und mit welchen Argumenten.
+- Bei Blazor haben die Argumente Namen. Ein Klick oder eine Eingabe ist ein
+  `BeginInvokeDotNetFromJS` mit `DispatchEventAsync`: `eventName` sagt, was passiert ist, und
+  `eventHandlerId`, für welchen Handler der Seite es gilt.
+- `JS.RenderBatch` ist, was der Server auf der Seite ändert: Neue Teile erscheinen als HTML,
+  mit den Ids ihrer Event-Handler.
+
+Kopiere die Bytes der Nachricht, nicht den dafür angezeigten Text, und zwar ab dem ersten
+Byte: Jede binäre Nachricht beginnt mit ihrer Länge. Nichts davon wird irgendwohin gesendet
+oder gespeichert. Die Aufrufe von Blazor sind intern und können sich mit der Version ändern;
+was die App nicht kennt, zeigt sie, wie es ist. Sich mit einem Hub verbinden und seine
+Methoden aufrufen geht noch nicht.
+
 ## gRPC
 
 Eine URL wie `grpc://localhost:50051/shop.Orders/Get` ruft die Methode `Get` des Dienstes

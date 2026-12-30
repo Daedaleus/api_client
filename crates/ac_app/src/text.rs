@@ -97,6 +97,10 @@ pub mod keys {
     pub const GRAPHQL_VARIABLES: &str = "error.graphql_variables";
     /// A pasted text is no usable cURL command. Argument: `detail`.
     pub const CURL_INVALID: &str = "error.curl_invalid";
+    /// A pasted `SignalR` message is neither hex nor Base64 nor JSON.
+    pub const SIGNALR_ENCODING: &str = "error.signalr_encoding";
+    /// Pasted bytes are no `SignalR` messages.
+    pub const SIGNALR_NO_MESSAGES: &str = "error.signalr_no_messages";
     /// A file cannot be imported. Argument: `detail`.
     pub const IMPORT_INVALID: &str = "error.import_invalid";
     /// An import left out a declarative assertion. Arguments: `item`, `assertion`.
@@ -239,7 +243,7 @@ pub mod keys {
 
     /// All keys with the names of their placeholders, checked against the
     /// translation file by a test.
-    pub const ALL: [(&str, &[&str]); 90] = [
+    pub const ALL: [(&str, &[&str]); 92] = [
         (URL_EMPTY, &[]),
         (SOCKET_DIGEST, &[]),
         (SOCKET_MESSAGE_KIND, &[]),
@@ -268,6 +272,8 @@ pub mod keys {
         (FILE_UNREADABLE, &["path", "detail"]),
         (FILE_RELATIVE, &["path"]),
         (CURL_INVALID, &["detail"]),
+        (SIGNALR_ENCODING, &[]),
+        (SIGNALR_NO_MESSAGES, &[]),
         (IMPORT_INVALID, &["detail"]),
         (IMPORT_SKIPPED_ASSERTION, &["item", "assertion"]),
         (IMPORT_SKIPPED_AUTH, &["item", "kind"]),

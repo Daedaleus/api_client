@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::text::UserText;
 
+use crate::view::SignalRMessageView;
 use crate::view::SocketMessageView;
 use crate::view::{
     AuthDraft, CertificateCheckView, CollectionRunSettings, CollectionView, CookieKeyView,
@@ -551,6 +552,11 @@ pub enum Query {
         /// The command.
         text: String,
     },
+    /// Reads captured messages of a `SignalR` hub or Blazor Server app.
+    ReadSignalR {
+        /// One or more, as hex, Base64 or JSON.
+        text: String,
+    },
     /// Who the collection's secrets are encrypted for, and the user's own
     /// public key (created on first use).
     Recipients {
@@ -644,6 +650,13 @@ pub enum QueryResult {
         request: RequestDraft,
         /// Options that were not taken over, as written.
         ignored: Vec<String>,
+    },
+    /// The messages of a `SignalR` hub.
+    SignalRMessages {
+        /// In the order they were sent.
+        messages: Vec<SignalRMessageView>,
+        /// Bytes at the end that are no whole message.
+        unread_bytes: u64,
     },
     /// The recipients.
     Recipients {

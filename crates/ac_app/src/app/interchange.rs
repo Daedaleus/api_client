@@ -244,6 +244,15 @@ pub(super) fn parse_curl(text: &str) -> Result<QueryResult, AppError> {
     })
 }
 
+/// Captured messages of a `SignalR` hub.
+pub(super) fn read_signalr(text: &str) -> Result<QueryResult, AppError> {
+    let decoded = ac_interchange::signalr::decode(text)?;
+    Ok(QueryResult::SignalRMessages {
+        messages: decoded.messages.into_iter().map(Into::into).collect(),
+        unread_bytes: u64::try_from(decoded.unread_bytes).unwrap_or(u64::MAX),
+    })
+}
+
 /// What an import left out, as shown to the user.
 fn skipped_text(skipped: &Skipped) -> UserText {
     let text = match &skipped.what {

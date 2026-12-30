@@ -37,6 +37,7 @@ pub mod response;
 pub mod run_report;
 pub mod scripts;
 pub mod settings;
+pub mod signalr;
 pub mod snippet;
 pub mod socket;
 pub mod transport;
@@ -69,6 +70,7 @@ pub use response::{HeaderView, ResponseView, RunOutcomeView, StatusClassView, Te
 pub use run_report::{RunReport, RunResult, RunResultOutcome, RunStop};
 pub use scripts::ScriptsDraft;
 pub use settings::{ClientCertificateView, ProxyView, SettingsView};
+pub use signalr::{SignalRKindView, SignalRMessageView};
 pub use snippet::{ExportFormatView, SnippetLanguageView};
 pub use socket::SocketMessageView;
 pub use transport::{CookiesView, RedirectsView, TransportDraft};

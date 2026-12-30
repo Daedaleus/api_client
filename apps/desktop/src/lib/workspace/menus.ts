@@ -33,6 +33,8 @@ export function newMenu(workspace: Workspace): MenuItem[] {
       separator,
       entry('import-curl', i18n.t('menu.import_curl'), () => workspace.curl.openImport()),
     ]),
+    separator,
+    entry('read-signalr', i18n.t('menu.read_signalr'), () => workspace.signalr.open()),
   ];
 }
 

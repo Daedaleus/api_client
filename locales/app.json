@@ -330,6 +330,45 @@
     "de": "Das ist kein verwendbarer cURL-Befehl: {detail}",
     "en": "This is no usable cURL command: {detail}"
   },
+  "error.signalr_encoding": {
+    "de": "Das ist weder Hex noch Base64 noch JSON.",
+    "en": "This is neither hex nor Base64 nor JSON."
+  },
+  "error.signalr_no_messages": {
+    "de": "Darin sind keine SignalR-Nachrichten. Fehlt der Anfang? Jede binäre Nachricht beginnt mit ihrer Länge.",
+    "en": "There are no SignalR messages in this. Is the start missing? Every binary message begins with its length."
+  },
+  "menu.read_signalr": {
+    "de": "SignalR-/Blazor-Nachricht lesen …",
+    "en": "Read SignalR/Blazor message …"
+  },
+  "signalr.title": {
+    "de": "SignalR- und Blazor-Nachrichten lesen",
+    "en": "Read SignalR and Blazor messages"
+  },
+  "signalr.hint": {
+    "de": "Eine oder mehrere Nachrichten als Hex, Base64 oder JSON, zum Beispiel aus einem Proxy oder den Entwicklertools des Browsers. Sie werden nirgendwohin gesendet und nicht gespeichert.",
+    "en": "One or more messages as hex, Base64 or JSON, for example from a proxy or the browser's developer tools. They are not sent anywhere and not saved."
+  },
+  "signalr.input": { "de": "Nachrichten", "en": "Messages" },
+  "signalr.close": { "de": "Schließen", "en": "Close" },
+  "signalr.read": { "de": "Lesen", "en": "Read" },
+  "signalr.list": { "de": "Gelesene Nachrichten", "en": "Messages read" },
+  "signalr.content": { "de": "Inhalt der Nachricht", "en": "Content of the message" },
+  "signalr.unread": {
+    "de": "Die letzten {bytes} Bytes sind keine vollständige Nachricht, vielleicht beim Kopieren abgeschnitten.",
+    "en": "The last {bytes} bytes are no complete message, perhaps cut off while copying."
+  },
+  "signalr.kind_handshake": { "de": "Handshake", "en": "Handshake" },
+  "signalr.kind_invocation": { "de": "Aufruf", "en": "Call" },
+  "signalr.kind_streamItem": { "de": "Stream-Eintrag", "en": "Stream item" },
+  "signalr.kind_completion": { "de": "Ergebnis", "en": "Result" },
+  "signalr.kind_streamInvocation": { "de": "Stream-Aufruf", "en": "Stream call" },
+  "signalr.kind_cancelInvocation": { "de": "Stream abgebrochen", "en": "Stream cancelled" },
+  "signalr.kind_ping": { "de": "Ping", "en": "Ping" },
+  "signalr.kind_close": { "de": "Verbindungsende", "en": "Close" },
+  "signalr.kind_ack": { "de": "Bestätigung", "en": "Acknowledgement" },
+  "signalr.kind_sequence": { "de": "Folgenummer", "en": "Sequence number" },
   "snippet.more": { "de": "Als Code …", "en": "As code …" },
   "snippet.copied": { "de": "Code kopiert", "en": "Code copied" },
   "snippet.title": { "de": "Als Code kopieren", "en": "Copy as code" },

@@ -16,6 +16,8 @@
 //!   `HTTPie`).
 //! - [`update`]: a collection compared with a newer version of what it was
 //!   imported from.
+//! - [`signalr`]: captured messages of `SignalR` hubs and Blazor Server apps in
+//!   a readable form.
 //! - [`data_file`]: CSV and JSON data files of a run, one row of variables
 //!   per iteration.
 
@@ -29,6 +31,7 @@ pub mod import;
 mod insomnia;
 mod openapi;
 mod postman;
+pub mod signalr;
 pub mod snippet;
 pub mod update;
 
