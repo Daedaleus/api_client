@@ -67,4 +67,4 @@ pub use settings::{ClientCertificateView, ProxyView, SettingsView};
 pub use snippet::{ExportFormatView, SnippetLanguageView};
 pub use socket::SocketMessageView;
 pub use transport::{CookiesView, RedirectsView, TransportDraft};
-pub use variable::{SendContext, VariableDraft};
+pub use variable::{SendContext, VariableDraft, VariableUseView};

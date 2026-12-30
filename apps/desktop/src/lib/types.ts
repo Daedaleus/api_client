@@ -64,6 +64,7 @@ export type {
   TestResultView,
   TransportDraft,
   UserText,
+  VariableUseView,
 } from './bindings';
 
 export type AppEvent = AppEvent_Serialize;

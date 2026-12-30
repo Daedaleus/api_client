@@ -166,3 +166,48 @@ async fn invalid_and_read_only_environments_are_refused() {
     });
     assert_eq!(error.user_text().key, keys::STORE_IO);
 }
+
+#[tokio::test]
+async fn variables_requests_expect_are_listed_without_those_flows_set() {
+    let fixture = Fixture::new();
+    let (_, created) = changed(fixture.run(Command::CreateRequest {
+        collection_id: fixture.collection.clone(),
+        parent_id: fixture.collection.clone(),
+        name: "Order".into(),
+    }));
+    let id = created.unwrap();
+    let QueryResult::Request { mut request } = fixture
+        .app
+        .query(crate::command::Query::Request {
+            collection_id: fixture.collection.clone(),
+            request_id: id.clone(),
+        })
+        .unwrap()
+    else {
+        panic!("no request");
+    };
+    request.url = "{{shop}}/orders/{{orderId}}".into();
+    fixture.run(Command::SaveRequest {
+        collection_id: fixture.collection.clone(),
+        request,
+    });
+    let uses = || {
+        let answer = fixture.app.query(crate::command::Query::VariableUses {
+            collection_id: fixture.collection.clone(),
+        });
+        let Ok(QueryResult::VariableUses { uses }) = answer else {
+            panic!("no uses: {answer:?}");
+        };
+        uses.into_iter()
+            .filter(|variable| variable.request_ids.contains(&id))
+            .map(|variable| variable.name)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(uses(), ["orderId", "shop"]);
+    fixture.run(Command::CreateFlow {
+        collection_id: fixture.collection.clone(),
+        name: "order".into(),
+        source: "env.set('orderId', '7');".into(),
+    });
+    assert_eq!(uses(), ["shop"]);
+}

@@ -6,7 +6,7 @@ import type { CollectionsState } from './collections.svelte';
 import type { RequestTab } from './request-tab.svelte';
 import type { TabsState } from './tabs.svelte';
 
-export type Area = 'requests' | 'flows' | 'runs' | 'history';
+export type Area = 'requests' | 'flows' | 'runs' | 'environments' | 'history';
 
 export class Navigation {
   area = $state<Area>('requests');
@@ -44,7 +44,7 @@ export class Navigation {
 
   /** An area of its own instead of the request tabs is shown. */
   get besideRequests(): boolean {
-    return this.area === 'flows' || this.area === 'runs';
+    return this.area === 'flows' || this.area === 'runs' || this.area === 'environments';
   }
 
   choose(collectionId: string | null): void {

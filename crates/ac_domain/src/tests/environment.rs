@@ -86,3 +86,10 @@ fn secret_values_are_masked_in_debug_output() {
     assert!(debug.contains("\"***\""));
     assert!(debug.contains("\"https://staging.example.com\""));
 }
+
+#[test]
+fn placeholder_names_are_found_like_when_filling() {
+    let names = |text| placeholder_names(text).collect::<Vec<_>>();
+    assert_eq!(names("{{a}}/{{ b }}?{{a}}{{open"), ["a", "b", "a"]);
+    assert_eq!(names("none"), [""; 0]);
+}

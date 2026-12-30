@@ -5,7 +5,7 @@ On macOS use **Cmd** instead of **Ctrl**.
 | Keys | Action |
 |---|---|
 | **Ctrl+Enter** | Send the active request – also from the script and body editors; in the areas *Flows* and *Runs* start the flow or the run |
-| **Ctrl+S** | Save the active request or flow |
+| **Ctrl+S** | Save the active request, flow or environments |
 | **Ctrl+N** | New request (an unsaved tab) |
 | **Ctrl+E** | Go to the environment picker |
 | **Ctrl+K** | Find a request in all open collections |

@@ -7,18 +7,19 @@ use ac_domain::environment::{Environment, Variable};
 use ac_domain::scope::Scope;
 use ac_domain::tls::{CertificateCheck, checks_certificates};
 use ac_domain::transport::{EffectiveTransport, TransportSettings};
+use ac_domain::usage::variable_uses;
 
 use super::App;
 use super::collections::{item_id_from, location, writable};
 use super::secrets::Unlocked;
-use crate::command::CommandAck;
+use crate::command::{CommandAck, QueryResult};
 use crate::error::AppError;
 use crate::ports::{
     BrowserLogin, CollectionStore, HttpSender, OpenedCollection, ScriptRunner, SecretVault,
 };
 use crate::ports::{HistoryStore, ScriptAssist, SettingsStore};
 use crate::view::collection::non_empty;
-use crate::view::{EnvironmentDraft, SendContext};
+use crate::view::{EnvironmentDraft, SendContext, VariableUseView};
 
 impl<
     H: HttpSender,
@@ -59,6 +60,25 @@ impl<
             .store
             .save_environment(file, &without_secret_values(environment))?;
         self.reload(&opened.root, None)
+    }
+
+    /// Which variables the requests expect from the collection or an
+    /// environment. A flow that cannot be read only means a hint too many.
+    pub(super) fn query_variable_uses(&self, collection_id: &str) -> Result<QueryResult, AppError> {
+        let opened = self.current(collection_id)?;
+        let flows: Vec<String> = opened
+            .flows
+            .iter()
+            .filter_map(|flow| self.inner.store.read_text(&flow.path).ok())
+            .collect();
+        let uses = variable_uses(&opened.collection, &flows)
+            .into_iter()
+            .map(|(name, requests)| VariableUseView {
+                name,
+                request_ids: requests.iter().map(ToString::to_string).collect(),
+            })
+            .collect();
+        Ok(QueryResult::VariableUses { uses })
     }
 
     /// The collection, request and environment a request is sent in, with

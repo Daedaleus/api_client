@@ -153,6 +153,27 @@ describe('WorkspacePage', () => {
     expect(screen.getByRole('combobox', { name: 'Environment' })).toHaveFocus();
   });
 
+  it('saves the environments with Ctrl+S in their area', async () => {
+    const { api } = await setup();
+    const recipients = { own: 'age1me', recipients: [] };
+    api.queryAnswers.push(
+      { type: 'variableUses', uses: [] },
+      { type: 'recipients', recipients },
+      { type: 'variableUses', uses: [] },
+      { type: 'recipients', recipients },
+    );
+    const rail = screen.getByRole('navigation', { name: 'Areas' });
+    await userEvent.click(within(rail).getByRole('button', { name: 'Environment' }));
+    await userEvent.type(await screen.findByLabelText('baseUrl in Dev'), '/v2');
+    api.answers.push(changed(shop()));
+    await fireEvent.keyDown(window, { key: 's', ctrlKey: true });
+    await waitFor(() => expect(api.commands.at(-1)?.type).toBe('saveEnvironment'));
+    // Nothing is sent from here.
+    const count = api.commands.length;
+    await fireEvent.keyDown(window, { key: 'Enter', ctrlKey: true });
+    expect(api.commands).toHaveLength(count);
+  });
+
   it('moves a request by dragging it in the tree', async () => {
     const { api } = await setup();
     const health = screen.getByRole('button', { name: 'GET Health' });

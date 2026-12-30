@@ -54,6 +54,13 @@
     !collection,
   )}
   {@render item(
+    'environments',
+    i18n.t('env.label'),
+    () => workspace.go('environments'),
+    area === 'environments',
+    !collection,
+  )}
+  {@render item(
     'history',
     i18n.t('history.title'),
     () => workspace.go('history'),

@@ -378,6 +378,7 @@ impl<
                 request_id,
             } => self.query_request(&collection_id, &request_id),
             Query::Recipients { collection_id } => self.query_recipients(&collection_id),
+            Query::VariableUses { collection_id } => self.query_variable_uses(&collection_id),
             Query::Examples {
                 collection_id,
                 request_id,

@@ -900,6 +900,71 @@
     "de": "Empfänger der Secrets",
     "en": "Secret recipients"
   },
+  "variables.title": { "de": "Variablen", "en": "Variables" },
+  "variables.heading": { "de": "Umgebungen von „{name}“", "en": "Environments of “{name}”" },
+  "variables.intro": {
+    "de": "Alle Werte nebeneinander. Leere Felder erben von der Collection.",
+    "en": "All values side by side. Empty fields inherit from the collection."
+  },
+  "variables.new": { "de": "Neue Variable", "en": "New variable" },
+  "variables.discard": { "de": "Verwerfen", "en": "Discard" },
+  "variables.variable": { "de": "Variable", "en": "Variable" },
+  "variables.collection": { "de": "Collection", "en": "Collection" },
+  "variables.request": { "de": "Request", "en": "Request" },
+  "variables.active": { "de": "aktiv", "en": "active" },
+  "variables.edit": { "de": "Umgebung „{name}“ bearbeiten", "en": "Edit environment “{name}”" },
+  "variables.remove": { "de": "Variable „{name}“ überall entfernen", "en": "Remove variable “{name}” everywhere" },
+  "variables.explain": { "de": "Zeigen, welcher Wert gilt", "en": "Show which value wins" },
+  "variables.value_of": { "de": "{name} in {where}", "en": "{name} in {where}" },
+  "variables.secret_of": { "de": "{name} in {where} als Secret", "en": "{name} in {where} as a secret" },
+  "variables.empty_value": { "de": "leerer Text", "en": "empty text" },
+  "variables.empty": { "de": "leer", "en": "empty" },
+  "variables.inherited": { "de": "geerbt", "en": "inherited" },
+  "variables.missing": { "de": "fehlt", "en": "missing" },
+  "variables.off": { "de": "ausgeschaltet", "en": "switched off" },
+  "variables.off_hint": {
+    "de": "Die Variable ist in dieser Umgebung ausgeschaltet. Ein neuer Wert schaltet sie ein.",
+    "en": "The variable is switched off in this environment. A new value switches it on."
+  },
+  "variables.stored_secret": { "de": "••••••••", "en": "••••••••" },
+  "variables.stored_secret_hint": {
+    "de": "Verschlüsselt gespeichert. Ein neuer Wert ersetzt den alten.",
+    "en": "Stored encrypted. A new value replaces the old one."
+  },
+  "variables.missing_values": { "de": "Fehlende Werte", "en": "Missing values" },
+  "variables.missing_in": {
+    "de": "fehlt in {where}. Requests, die es brauchen: {count}",
+    "en": "is missing in {where}. Requests that need it: {count}"
+  },
+  "variables.missing_nowhere": {
+    "de": "ist nirgends gesetzt. Requests, die es brauchen: {count}",
+    "en": "is not set anywhere. Requests that need it: {count}"
+  },
+  "variables.readers": { "de": "Wer Secrets lesen kann", "en": "Who can read the secrets" },
+  "variables.readers_intro": {
+    "de": "Secrets liegen verschlüsselt in der Collection und dürfen ins Git.",
+    "en": "Secrets are stored encrypted in the collection and may go into git."
+  },
+  "variables.no_readers": {
+    "de": "Noch niemand festgelegt. Beim ersten Secret kommt dein Schlüssel dazu.",
+    "en": "Nobody yet. Your key is added with the first secret."
+  },
+  "variables.change_readers": { "de": "Empfänger ändern …", "en": "Change recipients …" },
+  "variables.which": { "de": "Welcher Wert gilt?", "en": "Which value wins?" },
+  "variables.which_intro": {
+    "de": "Weiter rechts gewinnt. Beispiel: {name}",
+    "en": "Further right wins. Example: {name}"
+  },
+  "variables.which_request": {
+    "de": "Weiter rechts gewinnt. Beispiel: {name} in „{request}“",
+    "en": "Further right wins. Example: {name} in “{request}”"
+  },
+  "variables.not_set": { "de": "nicht gesetzt", "en": "not set" },
+  "variables.sent": { "de": "Gesendet wird:", "en": "Sent:" },
+  "variables.not_sent": {
+    "de": "Kein Wert: Ein Request damit wird nicht gesendet.",
+    "en": "No value: a request that uses it is not sent."
+  },
   "recipients.title": {
     "de": "Empfänger der Secrets",
     "en": "Secret recipients"

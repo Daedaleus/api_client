@@ -16,7 +16,7 @@ Variables can be defined in several places:
 | Where | Applies to | Edited in |
 |---|---|---|
 | Collection | every request of the collection | collection menu → *Collection variables & auth* |
-| Environment | every request, while the environment is chosen | the environment picker → *Edit environment* |
+| Environment | every request, while the environment is chosen | *Environment* in the navigation, or the environment picker → *Edit environment* |
 | Folder | requests in the folder and its subfolders | folder menu → *Folder variables & auth* |
 | Request | this request only | the request's *Variables* section |
 | Scripts | following requests of the collection, until it is closed | `env.set(…)` in a [script](../scripting.md) |
@@ -37,6 +37,25 @@ An environment is a set of variables you switch between – *Dev*,
 The environment picker sits at the top right (for requests of a
 collection). **Ctrl+E** jumps to it. Choose *No environment* to send without
 one. The choice is remembered per collection.
+
+### All environments side by side
+
+*Environment* in the navigation shows every variable of the collection as a
+row, with a column for the collection and one per environment.
+
+- An empty field **inherits** the collection's value. Type to set a value,
+  empty the field to inherit again. **Ctrl+S** or *Save* writes all changes.
+- **Missing** marks a value that requests need and that neither the
+  environment nor the collection has. The list above the table leads to
+  those requests. Variables that a script or a flow sets with a fixed name
+  (`env.set('token', …)`) are not reported.
+- The lock next to a value turns it into a secret. A stored secret shows as
+  dots; typing replaces it.
+- The page also lists who can read the secrets, and explains for the variable
+  you click which value wins – for the request in front, if there is one.
+
+The pencil in a column opens that environment alone: rename or delete it, or
+switch variables off.
 
 ## Secrets
 

@@ -1942,6 +1942,10 @@ ignored: string[] } |
 { type: "recipients"; 
 /**  The recipients and the user's own key. */
 recipients: RecipientsView } | 
+/**  The variables the requests expect. */
+{ type: "variableUses"; 
+/**  By name; variables that scripts set while running are left out. */
+uses: VariableUseView[] } | 
 /**  The source of a flow. */
 { type: "flow"; 
 /**  TypeScript. */
@@ -2003,6 +2007,10 @@ ignored: string[] } |
 { type: "recipients"; 
 /**  The recipients and the user's own key. */
 recipients: RecipientsView } | 
+/**  The variables the requests expect. */
+{ type: "variableUses"; 
+/**  By name; variables that scripts set while running are left out. */
+uses: VariableUseView[] } | 
 /**  The source of a flow. */
 { type: "flow"; 
 /**  TypeScript. */
@@ -2066,6 +2074,13 @@ text: string }) & { collectionId?: never; id?: never; name?: never; requestId?: 
  *  public key (created on first use).
  */
 ({ type: "recipients"; 
+/**  The collection. */
+collectionId: string }) & { id?: never; name?: never; requestId?: never; text?: never } | 
+/**
+ *  Which variables the requests of a collection expect from it or the
+ *  chosen environment.
+ */
+({ type: "variableUses"; 
 /**  The collection. */
 collectionId: string }) & { id?: never; name?: never; requestId?: never; text?: never } | 
 /**  The response examples of a saved request. */
@@ -2135,6 +2150,13 @@ text: string }) & { collectionId?: never; id?: never; name?: never; requestId?: 
  *  public key (created on first use).
  */
 ({ type: "recipients"; 
+/**  The collection. */
+collectionId: string }) & { id?: never; name?: never; requestId?: never; text?: never } | 
+/**
+ *  Which variables the requests of a collection expect from it or the
+ *  chosen environment.
+ */
+({ type: "variableUses"; 
 /**  The collection. */
 collectionId: string }) & { id?: never; name?: never; requestId?: never; text?: never } | 
 /**  The response examples of a saved request. */
@@ -2679,6 +2701,14 @@ export type VariableDraft_Serialize = {
 	enabled: boolean,
 	/**  Stored encrypted (ADR S4); only environments have secrets. */
 	secret: boolean,
+};
+
+/**  A variable that requests expect from the collection or an environment. */
+export type VariableUseView = {
+	/**  Its name. */
+	name: string,
+	/**  The requests that use it, in tree order. */
+	requestIds: string[],
 };
 
 /* Tauri Specta runtime */
