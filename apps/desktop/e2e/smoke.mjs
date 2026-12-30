@@ -1171,22 +1171,39 @@ check(
   loginInUrl?.collection?.variables?.[0]?.value === `${origin}/api/v3`,
   'login in the address is used, but not written into the collection',
 );
-// Updating: what the user changed stays, the rest follows the source.
+// Updating, all in the window: nothing is written before the user says so,
+// what they changed stays unless they decide otherwise.
 const specUrl = `${origin}/spec/changing.json`;
-const changing = await evaluate(`window.__TAURI_INTERNALS__.invoke('import_url', {
-  url: ${JSON.stringify(specUrl)},
-})`);
-const updateSpec = () =>
-  evaluate(`window.__TAURI_INTERNALS__.invoke('update_from_url', {
-    collectionId: ${JSON.stringify(changing.collection.id)},
-    url: ${JSON.stringify(specUrl)},
-  })`);
-check(
-  (await updateSpec()).notes.length === 0,
-  'an unchanged source updates nothing (files keep what was imported)',
+const unsavedFolder = path.dirname(unsavedRoot);
+const unsavedBefore = new Set(readdirSync(unsavedFolder));
+const inSidebar = (name) =>
+  `[...document.querySelectorAll('.sidebar__collection')].find((entry) => entry.textContent.includes(${JSON.stringify(name)}))`;
+await chooseFromMenu('.sidebar__toolbar .menu-button', 'import', 'import-url');
+await waitFor(`!!document.querySelector('.dialog-host__input')`, 'question for the URL');
+await evaluate(setValue('.dialog-host__input', specUrl));
+await evaluate(`document.querySelector('.dialog-host [type=submit]').click()`);
+await waitFor(`!!${inSidebar('Changing API')}`, 'collection to update imported');
+const changingRoot = path.join(
+  unsavedFolder,
+  readdirSync(unsavedFolder).find((name) => !unsavedBefore.has(name)),
 );
-const orderFile = path.join(changing.collection.root, 'create-order.toml');
-const orderBefore = readFileSync(orderFile, 'utf8');
+const compareWithSource = async (shown, what) => {
+  await evaluate(`${inSidebar('Changing API')}.querySelector('.menu-button').click()`);
+  for (const id of ['update', 'update-url']) {
+    await waitFor(`!!document.querySelector('.menu [data-item="${id}"]')`, `menu entry ${id}`);
+    await evaluate(`document.querySelector('.menu [data-item="${id}"]').click()`);
+  }
+  await waitFor(`!!document.querySelector('.dialog-host__input')`, 'suggested address');
+  await evaluate(`document.querySelector('.dialog-host [type=submit]').click()`);
+  return waitFor(shown, what);
+};
+await compareWithSource(
+  `!document.querySelector('.dialog-host__input') && !!document.querySelector('.dialog-host')`,
+  'an unchanged source has nothing to update',
+);
+await evaluate(`document.querySelector('.dialog-host .button--primary').click()`);
+const orderFile = path.join(changingRoot, 'create-order.toml');
+const orderBefore = readFileSync(orderFile, 'utf8').replace('Creates it.', 'My notes.');
 writeFileSync(
   orderFile,
   `${orderBefore}\n[request.auth]\ntype = "bearer"\ntoken = "{{mine}}"\n\n[request.scripts]\npost_response = "log('mine')"\n`,
@@ -1197,26 +1214,36 @@ changingSpec = {
     '/orders': {
       post: {
         ...changingSpec.paths['/orders'].post,
+        description: 'Creates an order.',
         requestBody: { content: { 'application/json': { example: { item: 2 } } } },
       },
     },
     '/health': { get: { summary: 'Health check' } },
   },
 };
-const updatedSpec = await updateSpec();
-const updateNotes = updatedSpec.notes.map((note) => `${note.key} ${note.args.item}`).join(', ');
-const orderAfter = readFileSync(orderFile, 'utf8');
+const updateShown = await compareWithSource(text('.update-area__changes'), 'preview of the update');
 check(
-  updateNotes ===
-    'update.changed_body Create order, update.added Health check, update.gone Get order',
-  `update lists what happened (${updateNotes})`,
+  ['My notes.', 'Creates an order.', 'Health check', 'Get order'].every((part) =>
+    updateShown.includes(part),
+  ),
+  'the preview shows both versions, new and missing requests',
 );
 check(
+  !readFileSync(orderFile, 'utf8').includes('"item": 2') &&
+    !existsSync(path.join(changingRoot, 'health-check.toml')),
+  'nothing is written before the user says so',
+);
+await evaluate(`document.querySelectorAll('.update-area__choice input')[1].click()`);
+await evaluate(`document.querySelector('.update-area__header .button--primary').click()`);
+await waitFor(`!document.querySelector('.update-area')`, 'update taken over');
+const orderAfter = readFileSync(orderFile, 'utf8');
+check(
   orderAfter.includes('"item": 2') &&
+    orderAfter.includes('Creates an order.') &&
     orderAfter.includes('{{mine}}') &&
     orderAfter.includes("log('mine')") &&
-    existsSync(path.join(changing.collection.root, 'health-check.toml')),
-  'update replaces the body and keeps auth and scripts',
+    existsSync(path.join(changingRoot, 'health-check.toml')),
+  'update takes over the body and the chosen docs, keeps auth and scripts',
 );
 check(driver.running(), 'program still running after importing');
 

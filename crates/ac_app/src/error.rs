@@ -109,6 +109,9 @@ pub enum AppError {
     /// "Save as" for a collection that is saved already.
     #[error("collection is saved already")]
     AlreadySaved,
+    /// There is no checked update to carry out (any more).
+    #[error("no update was checked")]
+    NoUpdate,
     /// The collection is not open.
     #[error("collection is not open")]
     UnknownCollection,
@@ -210,6 +213,7 @@ impl AppError {
             }
             Self::UnknownCollection => UserText::new(keys::UNKNOWN_COLLECTION),
             Self::AlreadySaved => UserText::new(keys::ALREADY_SAVED),
+            Self::NoUpdate => UserText::new(keys::NO_UPDATE),
             Self::Download(detail) => {
                 UserText::new(keys::IMPORT_DOWNLOAD).with("detail", detail.clone())
             }

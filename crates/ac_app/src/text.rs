@@ -137,32 +137,6 @@ pub mod keys {
     /// A relative `OpenAPI` server. Placeholders: `item`, `url`.
     pub const IMPORT_RELATIVE_SERVER: &str = "import.relative_server";
     // What an update of a collection did. Argument: `item`.
-    /// A request is new.
-    pub const UPDATE_ADDED: &str = "update.added";
-    /// A collection variable is new.
-    pub const UPDATE_VARIABLE_ADDED: &str = "update.variable_added";
-    /// A request is no longer in the source.
-    pub const UPDATE_GONE: &str = "update.gone";
-    /// An update replaced the name.
-    pub const UPDATE_CHANGED_NAME: &str = "update.changed_name";
-    /// An update kept the name the user changed.
-    pub const UPDATE_KEPT_NAME: &str = "update.kept_name";
-    /// An update replaced method and URL.
-    pub const UPDATE_CHANGED_URL: &str = "update.changed_url";
-    /// An update kept method and URL the user changed.
-    pub const UPDATE_KEPT_URL: &str = "update.kept_url";
-    /// An update replaced the headers.
-    pub const UPDATE_CHANGED_HEADERS: &str = "update.changed_headers";
-    /// An update kept the headers the user changed.
-    pub const UPDATE_KEPT_HEADERS: &str = "update.kept_headers";
-    /// An update replaced the body.
-    pub const UPDATE_CHANGED_BODY: &str = "update.changed_body";
-    /// An update kept the body the user changed.
-    pub const UPDATE_KEPT_BODY: &str = "update.kept_body";
-    /// An update replaced the documentation.
-    pub const UPDATE_CHANGED_DOCS: &str = "update.changed_docs";
-    /// An update kept the documentation the user changed.
-    pub const UPDATE_KEPT_DOCS: &str = "update.kept_docs";
     /// An import from a URL got nothing usable. Placeholder: `detail`.
     pub const IMPORT_DOWNLOAD: &str = "error.import_download";
     /// An import from a URL needs a login. The UI asks for one and tries
@@ -224,6 +198,8 @@ pub mod keys {
     pub const UNKNOWN_COLLECTION: &str = "error.unknown_collection";
     /// "Save as" for a saved collection.
     pub const ALREADY_SAVED: &str = "error.already_saved";
+    /// No update was checked that could be carried out.
+    pub const NO_UPDATE: &str = "error.no_update";
     /// The item does not exist (any more), e.g. changed outside the app.
     pub const UNKNOWN_ITEM: &str = "error.unknown_item";
     /// New items can only be created in the collection or a folder.
@@ -247,7 +223,7 @@ pub mod keys {
 
     /// All keys with the names of their placeholders, checked against the
     /// translation file by a test.
-    pub const ALL: [(&str, &[&str]); 82] = [
+    pub const ALL: [(&str, &[&str]); 83] = [
         (URL_EMPTY, &[]),
         (SOCKET_DIGEST, &[]),
         (SOCKET_MESSAGE_KIND, &[]),
@@ -323,6 +299,7 @@ pub mod keys {
         (DATA_FILE_FORMAT, &["path"]),
         (UNKNOWN_COLLECTION, &[]),
         (ALREADY_SAVED, &[]),
+        (NO_UPDATE, &[]),
         (UNKNOWN_ITEM, &[]),
         (NOT_A_FOLDER, &[]),
         (MOVE_INTO_ITSELF, &[]),

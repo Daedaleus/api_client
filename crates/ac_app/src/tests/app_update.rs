@@ -5,7 +5,7 @@ use crate::error::AppError;
 use crate::test_support::Fixture;
 use crate::testing::{FakeHttpSender, response};
 use crate::text::keys;
-use crate::view::CollectionView;
+use crate::view::{CollectionView, SourceFieldView, TakenFieldView, UpdateKindView};
 
 const URL: &str = "https://bob:pw@shop.example/openapi.json?group=v1#top";
 
@@ -30,15 +30,28 @@ fn imported(ack: CommandAck) -> Box<CollectionView> {
     }
 }
 
-fn updated(ack: CommandAck) -> (Box<CollectionView>, Vec<String>) {
+/// What an update would do, e.g. `Changed(Docs) List`.
+fn checked(ack: CommandAck) -> Vec<String> {
     match ack {
-        CommandAck::CollectionUpdated { collection, notes } => (
-            collection,
-            notes
-                .iter()
-                .map(|note| format!("{} {}", note.key, note.args["item"]))
-                .collect(),
-        ),
+        CommandAck::UpdateChecked { notes } => notes
+            .iter()
+            .map(|note| match note.field {
+                Some(field) => format!("{:?}({field:?}) {}", note.kind, note.item),
+                None => format!("{:?} {}", note.kind, note.item),
+            })
+            .collect(),
+        other => panic!("expected a comparison: {other:?}"),
+    }
+}
+
+/// Carries out the checked update.
+fn apply(fixture: &Fixture, id: &str, taken: Vec<TakenFieldView>) -> Box<CollectionView> {
+    let ack = fixture.app.execute(Command::ApplyUpdate {
+        collection_id: id.to_owned(),
+        taken,
+    });
+    match ack.unwrap() {
+        CommandAck::CollectionUpdated { collection } => collection,
         other => panic!("expected an update: {other:?}"),
     }
 }
@@ -80,18 +93,28 @@ async fn a_collection_is_updated_from_the_url_it_came_from() {
     let url = source_url(&fixture, &id).unwrap();
     assert_eq!(url, "https://shop.example/openapi.json?group=v1");
 
-    let (collection, notes) = updated(fixture.app.update_from_url(&id, &url, None).await.unwrap());
-    assert_eq!(collection.id, id);
-    assert!(collection.temporary);
+    let check = || async {
+        checked(
+            fixture
+                .app
+                .check_update_from_url(&id, &url, None)
+                .await
+                .unwrap(),
+        )
+    };
+    let before = fixture
+        .store
+        .collection(std::path::Path::new(&collection.root));
+    let notes = check().await;
     assert_eq!(
         notes,
-        [
-            "update.changed_docs List",
-            "update.added One",
-            "update.added Cats",
-            "update.added Cat"
-        ]
+        ["Changed(Docs) List", "Added One", "Added Cats", "Added Cat"]
     );
+    let root = std::path::Path::new(&collection.root);
+    assert_eq!(fixture.store.collection(root), before, "only compared");
+    let collection = apply(&fixture, &id, Vec::new());
+    assert_eq!(collection.id, id);
+    assert!(collection.temporary);
     let stored = fixture
         .store
         .collection(std::path::Path::new(&collection.root));
@@ -101,7 +124,7 @@ async fn a_collection_is_updated_from_the_url_it_came_from() {
         .collect();
     assert_eq!(names, ["pets/List", "pets/One", "cats/Cats", "cats/Cat"]);
 
-    let (_, notes) = updated(fixture.app.update_from_url(&id, &url, None).await.unwrap());
+    let notes = check().await;
     assert_eq!(notes.len(), 0, "nothing new: {notes:?}");
 }
 
@@ -114,20 +137,22 @@ async fn a_file_updates_a_collection_too() {
         "variable": [{"key": "tenant", "value": "a"}], "item": []}"#;
     fixture.store.add_file("postman.json", with_variable);
     let update = |file: &str| {
-        fixture.app.execute(Command::UpdateCollection {
+        fixture.app.execute(Command::CheckUpdate {
             collection_id: fixture.collection.clone(),
             file: file.into(),
         })
     };
     assert_eq!(source_url(&fixture, &fixture.collection), None);
-    let (_, notes) = updated(update("pets.json").unwrap());
+    let notes = checked(update("pets.json").unwrap());
     assert_eq!(
         notes,
-        ["update.variable_added baseUrl", "update.added List"],
+        ["VariableAdded baseUrl", "Added List"],
         "a collection made by hand gains the requests"
     );
-    let (_, notes) = updated(update("postman.json").unwrap());
-    assert_eq!(notes, ["update.variable_added tenant", "update.gone List"]);
+    apply(&fixture, &fixture.collection, Vec::new());
+    let notes = checked(update("postman.json").unwrap());
+    assert_eq!(notes, ["VariableAdded tenant", "Gone List"]);
+    apply(&fixture, &fixture.collection, Vec::new());
     let stored = fixture.store.collection(&fixture.root);
     assert_eq!(stored.variables.len(), 2);
     assert_eq!(source_url(&fixture, &fixture.collection), None);
@@ -152,15 +177,24 @@ async fn nothing_is_written_if_a_changed_request_is_read_only() {
     fixture
         .store
         .mark_read_only(requests(&before.items)[0].1.id);
-    let error = fixture
+    let apply = || {
+        fixture.app.execute(Command::ApplyUpdate {
+            collection_id: collection.id.clone(),
+            taken: Vec::new(),
+        })
+    };
+    assert_eq!(apply().unwrap_err().user_text().key, keys::NO_UPDATE);
+    fixture
         .app
-        .execute(Command::UpdateCollection {
+        .execute(Command::CheckUpdate {
             collection_id: collection.id.clone(),
             file: "v2.json".into(),
         })
-        .unwrap_err();
-    assert!(matches!(error, AppError::Store(_)));
-    assert_eq!(fixture.store.collection(root), before);
+        .unwrap();
+    for _ in 0..2 {
+        assert!(matches!(apply().unwrap_err(), AppError::Store(_)));
+        assert_eq!(fixture.store.collection(root), before);
+    }
 }
 
 #[tokio::test]
@@ -178,24 +212,63 @@ async fn addresses_with_a_secret_are_remembered_without_their_query() {
     );
 }
 
-#[test]
-fn every_note_has_its_own_text() {
-    use super::note_text;
-    use ac_domain::source::SourceField;
-    use ac_interchange::update::{Note, NoteKind};
-    let mut kinds = vec![NoteKind::Added, NoteKind::VariableAdded, NoteKind::Gone];
-    kinds.extend(SourceField::ALL.map(NoteKind::Updated));
-    kinds.extend(SourceField::ALL.map(NoteKind::Kept));
-    let texts: std::collections::HashSet<_> = kinds
-        .iter()
-        .map(|&kind| {
-            note_text(&Note {
-                item: "x".into(),
-                kind,
+#[tokio::test]
+async fn the_user_decides_where_both_changed_something() {
+    let fixture = Fixture::new();
+    fixture.store.add_file("v1.json", description(LIST));
+    fixture.store.add_file("v2.json", description(LIST_V2));
+    let collection = imported(
+        fixture
+            .app
+            .execute(Command::ImportCollection {
+                file: "v1.json".into(),
+                path: Some("pets".into()),
             })
-            .key
+            .unwrap(),
+    );
+    let root = std::path::Path::new("pets");
+    let mut request = requests(&fixture.store.collection(root).items)[0].1.clone();
+    request.docs = "Mine".into();
+    fixture
+        .app
+        .execute(Command::SaveRequest {
+            collection_id: collection.id.clone(),
+            request: crate::view::RequestDraft::from_request(&request, false),
         })
-        .collect();
-    assert_eq!(texts.len(), kinds.len());
-    assert!(texts.contains(keys::UPDATE_KEPT_BODY));
+        .unwrap();
+    let ack = fixture
+        .app
+        .execute(Command::CheckUpdate {
+            collection_id: collection.id.clone(),
+            file: "v2.json".into(),
+        })
+        .unwrap();
+    let CommandAck::UpdateChecked { notes } = ack else {
+        panic!("expected a comparison");
+    };
+    let note = &notes[0];
+    assert_eq!(note.kind, UpdateKindView::Conflict);
+    assert_eq!(note.method.as_deref(), Some("GET"));
+    assert_eq!(note.mine.as_deref(), Some("Mine"));
+    assert_eq!(note.theirs.as_deref(), Some("All pets."));
+    let taken = TakenFieldView {
+        request_id: note.request_id.clone().unwrap(),
+        field: note.field.unwrap(),
+    };
+    apply(&fixture, &collection.id, vec![taken]);
+    let stored = fixture.store.collection(root);
+    assert_eq!(requests(&stored.items)[0].1.docs, "All pets.");
+}
+
+#[test]
+fn fields_have_the_same_names_on_both_sides() {
+    use ac_domain::source::SourceField;
+    for field in SourceField::ALL {
+        let view = SourceFieldView::from(field);
+        assert_eq!(SourceField::from(view), field);
+        assert_eq!(
+            serde_json::to_value(view).unwrap(),
+            serde_json::json!(field.as_str())
+        );
+    }
 }

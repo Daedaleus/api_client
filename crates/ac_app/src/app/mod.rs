@@ -142,6 +142,8 @@ struct Inner<H, S, V, B, R, A, Y, Z> {
     sockets: Mutex<sockets::Sockets>,
     /// Open collections that are not saved yet (in a temporary folder).
     temporary: Mutex<HashSet<ItemId>>,
+    /// The update the user is looking at.
+    pending_update: Mutex<Option<update::PendingUpdate>>,
     /// Why the saved settings could not be applied at start, if so.
     settings_problem: Mutex<Option<UserText>>,
 }
@@ -192,6 +194,7 @@ impl<
                 sockets: Mutex::default(),
                 open: Mutex::new(Vec::new()),
                 temporary: Mutex::default(),
+                pending_update: Mutex::default(),
                 settings_problem: Mutex::default(),
             }),
         }
@@ -289,10 +292,14 @@ impl<
             Command::ImportCollection { file, path } => {
                 self.import_collection(&file, path.as_deref())
             }
-            Command::UpdateCollection {
+            Command::CheckUpdate {
                 collection_id,
                 file,
-            } => self.update_from_file(&collection_id, &file),
+            } => self.check_update_from_file(&collection_id, &file),
+            Command::ApplyUpdate {
+                collection_id,
+                taken,
+            } => self.apply_update(&collection_id, &taken),
             Command::ExportCollection {
                 collection_id,
                 format,

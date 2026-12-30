@@ -28,6 +28,7 @@ import type {
   FlowTestResult_Serialize,
   FlowTimelineEntry_Serialize,
   TreeItemView_Serialize,
+  UpdateNoteView_Serialize,
   UserText,
   VariableDraft_Serialize,
   SocketMessageView,
@@ -101,6 +102,9 @@ export type FlowTimelineEntry = FlowTimelineEntry_Serialize;
 export type FlowRequestResult = FlowRequestResult_Serialize;
 /** How a run of a collection or folder should go. */
 export type CollectionRunSettings = CollectionRunSettings_Deserialize;
+
+/** An entry of an update from the source. */
+export type UpdateNote = UpdateNoteView_Serialize;
 
 /** A message of a WebSocket connection. */
 export type SocketMessage = SocketMessageView;

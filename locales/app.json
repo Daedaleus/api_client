@@ -262,37 +262,6 @@
     "de": "{host} hat Benutzername oder Passwort nicht akzeptiert.",
     "en": "{host} did not accept the username or password."
   },
-  "update.added": { "de": "Neu: „{item}“", "en": "New: “{item}”" },
-  "update.variable_added": { "de": "Neue Variable der Collection: {item}", "en": "New collection variable: {item}" },
-  "update.gone": {
-    "de": "„{item}“ ist nicht mehr in der Quelle, bleibt aber erhalten",
-    "en": "“{item}” is no longer in the source, but stays"
-  },
-  "update.changed_name": { "de": "„{item}“: Name aktualisiert", "en": "“{item}”: name updated" },
-  "update.kept_name": {
-    "de": "„{item}“: Name weicht von der Quelle ab, deine Fassung bleibt",
-    "en": "“{item}”: name differs from the source, yours stays"
-  },
-  "update.changed_url": { "de": "„{item}“: Methode/URL aktualisiert", "en": "“{item}”: method/URL updated" },
-  "update.kept_url": {
-    "de": "„{item}“: Methode/URL weicht von der Quelle ab, deine Fassung bleibt",
-    "en": "“{item}”: method/URL differs from the source, yours stays"
-  },
-  "update.changed_headers": { "de": "„{item}“: Header aktualisiert", "en": "“{item}”: headers updated" },
-  "update.kept_headers": {
-    "de": "„{item}“: Header weicht von der Quelle ab, deine Fassung bleibt",
-    "en": "“{item}”: headers differs from the source, yours stays"
-  },
-  "update.changed_body": { "de": "„{item}“: Body aktualisiert", "en": "“{item}”: body updated" },
-  "update.kept_body": {
-    "de": "„{item}“: Body weicht von der Quelle ab, deine Fassung bleibt",
-    "en": "“{item}”: body differs from the source, yours stays"
-  },
-  "update.changed_docs": { "de": "„{item}“: Doku aktualisiert", "en": "“{item}”: docs updated" },
-  "update.kept_docs": {
-    "de": "„{item}“: Doku weicht von der Quelle ab, deine Fassung bleibt",
-    "en": "“{item}”: docs differs from the source, yours stays"
-  },
   "update.menu": { "de": "Aus Quelle aktualisieren", "en": "Update from source" },
   "update.from_url": { "de": "Von einer URL …", "en": "From a URL …" },
   "update.from_file": { "de": "Aus einer Datei …", "en": "From a file …" },
@@ -300,10 +269,41 @@
   "update.title_file": { "de": "Neue Fassung der Quelle wählen", "en": "Choose the newer version of the source" },
   "update.filter_file": { "de": "OpenAPI, Postman, Insomnia, HAR, Bruno", "en": "OpenAPI, Postman, Insomnia, HAR, Bruno" },
   "update.done": { "de": "Collection aktualisiert", "en": "Collection updated" },
-  "update.intro": {
-    "de": "Auth, Variablen und Skripte sind unverändert. Das ist passiert:",
-    "en": "Auth, variables and scripts are unchanged. This is what happened:"
+  "update.preview_title": { "de": "„{name}“ aus der Quelle aktualisieren", "en": "Update “{name}” from its source" },
+  "update.apply": { "de": "Änderungen übernehmen ({count})", "en": "Take over changes ({count})" },
+  "update.apply_nothing": { "de": "Alles so lassen", "en": "Leave everything as it is" },
+  "update.conflicts": { "de": "Braucht deine Entscheidung", "en": "Needs your decision" },
+  "update.conflicts_note": {
+    "de": "Deine Fassung weicht von der Quelle ab. Ohne Auswahl bleibt deine.",
+    "en": "Your version differs from the source. Yours stays unless you choose otherwise."
   },
+  "update.mine": { "de": "Deine Fassung", "en": "Your version" },
+  "update.theirs": { "de": "Quelle", "en": "Source" },
+  "update.keep_mine": { "de": "Meine behalten", "en": "Keep mine" },
+  "update.take_theirs": { "de": "Quelle nehmen", "en": "Take the source’s" },
+  "update.changes": { "de": "Wird übernommen", "en": "Will be taken over" },
+  "update.before": { "de": "Vorher", "en": "Before" },
+  "update.after": { "de": "Nachher", "en": "After" },
+  "update.gone": { "de": "Nicht mehr in der Quelle", "en": "No longer in the source" },
+  "update.gone_note": {
+    "de": "Diese Requests bleiben erhalten, bis du sie löschst.",
+    "en": "These requests stay until you delete them."
+  },
+  "update.stays": { "de": "bleibt", "en": "stays" },
+  "update.new": { "de": "neu", "en": "new" },
+  "update.new_variable": { "de": "neue Variable", "en": "new variable" },
+  "update.empty": { "de": "(leer)", "en": "(empty)" },
+  "update.field_name": { "de": "Name", "en": "Name" },
+  "update.field_url": { "de": "Methode/URL", "en": "Method/URL" },
+  "update.field_headers": { "de": "Header", "en": "Headers" },
+  "update.field_body": { "de": "Body", "en": "Body" },
+  "update.field_docs": { "de": "Doku", "en": "Docs" },
+  "update.untouched": { "de": "Bleibt, wie es ist", "en": "Stays as it is" },
+  "update.untouched_auth": { "de": "Authentifizierung", "en": "Authentication" },
+  "update.untouched_variables": { "de": "Werte der Variablen", "en": "Values of variables" },
+  "update.untouched_scripts": { "de": "Skripte und Tests", "en": "Scripts and tests" },
+  "update.untouched_environments": { "de": "Umgebungen und Secrets", "en": "Environments and secrets" },
+  "update.untouched_flows": { "de": "Flows und Beispiele", "en": "Flows and examples" },
   "update.up_to_date": { "de": "Alles ist schon auf dem Stand der Quelle.", "en": "Everything already matches the source." },
   "import.done": { "de": "Import abgeschlossen", "en": "Import finished" },
   "import.skipped_intro": {
@@ -707,6 +707,7 @@
   "nav.title": { "de": "Bereiche", "en": "Areas" },
   "nav.requests": { "de": "Requests", "en": "Requests" },
   "nav.flows": { "de": "Flows", "en": "Flows" },
+  "nav.update": { "de": "Update", "en": "Update" },
   "nav.runs": { "de": "Läufe", "en": "Runs" },
   "nav.needs_collection": { "de": "Dafür zuerst eine Collection öffnen", "en": "Open a collection first" },
   "header.collection": { "de": "Collection wechseln", "en": "Switch collection" },
@@ -1189,6 +1190,10 @@
   "error.script_pre_request": {
     "de": "Skript vor dem Request: {detail}",
     "en": "Pre-request script: {detail}"
+  },
+  "error.no_update": {
+    "de": "Diese Aktualisierung ist nicht mehr aktuell. Starte sie noch einmal.",
+    "en": "This update is out of date. Start it again."
   },
   "error.already_saved": {
     "de": "Die Collection ist bereits gespeichert.",
