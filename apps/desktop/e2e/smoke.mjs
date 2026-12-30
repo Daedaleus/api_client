@@ -1215,12 +1215,74 @@ await evaluate(`document.querySelector('.dialog-host [type=submit]').click()`);
 await waitFor(`!!document.querySelector('.dialog-host [type=password]')`, 'question for the login');
 await evaluate(setValue('.dialog-host [type=text]', 'reader'));
 await evaluate(setValue('.dialog-host [type=password]', 'e2e-only'));
+await evaluate(`document.querySelector('.dialog-host [type=checkbox]').click()`);
 await evaluate(`document.querySelector('.dialog-host [type=submit]').click()`);
 await waitFor(
   `!document.querySelector('.dialog-host') && ${collectionCount} > ${importedBefore}`,
   'collection imported with a login',
 );
 steps.push('description behind HTTP Basic imported after asking for the login');
+// A remembered login is encrypted in the collection and used for updates;
+// secrets of the collection itself are in the same file.
+const invoke = (command, args) =>
+  evaluate(`window.__TAURI_INTERNALS__.invoke('${command}', ${JSON.stringify(args)})`);
+const privateSpec = `${origin}/spec/private.json`;
+const remembering = await invoke('import_url', {
+  url: privateSpec,
+  login: { username: 'reader', password: 'e2e-only', remember: true },
+});
+const rememberingId = remembering.collection.id;
+const updateAck = await invoke('check_update_from_url', {
+  collectionId: rememberingId,
+  url: privateSpec,
+  login: null,
+});
+check(updateAck?.type === 'updateChecked', 'the update uses the remembered login');
+const inherited = { redirects: 'inherit', timeoutSeconds: null, cookies: 'inherit' };
+const noScripts = { preRequest: '', postResponse: '' };
+await invoke('execute', {
+  command: {
+    type: 'saveDefaults',
+    collectionId: rememberingId,
+    itemId: rememberingId,
+    variables: [{ name: 'shared', value: 'e2e-shared', enabled: true, secret: true }],
+    auth: { kind: 'none' },
+    certificateCheck: 'inherit',
+    scripts: noScripts,
+    docs: '',
+    transport: inherited,
+  },
+});
+const curlOf = await invoke('query', {
+  query: {
+    type: 'curl',
+    method: 'GET',
+    url: `${origin}/{{shared}}`,
+    headers: [],
+    pathParams: [],
+    body: { kind: 'none' },
+    variables: [],
+    auth: { kind: 'inherit' },
+    certificateCheck: 'inherit',
+    transport: inherited,
+    scripts: noScripts,
+    context: { collectionId: rememberingId, requestId: null, environmentId: null },
+  },
+});
+check(curlOf?.command?.includes('/e2e-shared'), 'a secret of the collection is used');
+const rememberingRoot = remembering.collection.root;
+const collectionSecrets = readFileSync(
+  path.join(rememberingRoot, 'secrets', '.collection.age'),
+  'utf8',
+);
+check(
+  collectionSecrets.startsWith('-----BEGIN AGE ENCRYPTED FILE-----') &&
+    !['collection.toml', '.source.toml'].some((name) =>
+      /e2e-(only|shared)/.test(readFileSync(path.join(rememberingRoot, name), 'utf8')),
+    ),
+  'login and secret of the collection are only stored encrypted',
+);
+await invoke('execute', { command: { type: 'closeCollection', collectionId: rememberingId } });
 const loginInUrl = await evaluate(`window.__TAURI_INTERNALS__.invoke('import_url', {
   url: ${JSON.stringify(`${origin.replace('://', '://reader:e2e-only@')}/spec/private.json`)},
 })`);

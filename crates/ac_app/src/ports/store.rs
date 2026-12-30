@@ -11,6 +11,7 @@ use ac_domain::environment::Environment;
 use ac_domain::example::ResponseExample;
 use ac_domain::source::ImportSource;
 
+use super::SecretsOf;
 use super::project::{OpenedProject, ProjectChange};
 use crate::text::{UserText, keys};
 
@@ -162,20 +163,19 @@ pub trait CollectionStore: Send + Sync + 'static {
     /// If it cannot be written.
     fn write_new_file(&self, file: &Path, bytes: &[u8]) -> Result<bool, StoreError>;
 
-    /// The encrypted secrets of the environment in `environment_file`;
-    /// `None` if it has none.
+    /// The encrypted secrets of an environment or a collection; `None` if
+    /// it has none.
     ///
     /// # Errors
     /// If they exist but cannot be read.
-    fn read_secrets(&self, environment_file: &Path) -> Result<Option<Vec<u8>>, StoreError>;
+    fn read_secrets(&self, of: SecretsOf<'_>) -> Result<Option<Vec<u8>>, StoreError>;
 
-    /// Replaces the encrypted secrets of an environment; `None` moves them to
-    /// the trash (the environment has no secrets any more).
+    /// Replaces the encrypted secrets of an environment or a collection;
+    /// `None` moves them to the trash (it has no secrets any more).
     ///
     /// # Errors
     /// If they cannot be written or moved.
-    fn write_secrets(&self, environment_file: &Path, data: Option<&[u8]>)
-    -> Result<(), StoreError>;
+    fn write_secrets(&self, of: SecretsOf<'_>, data: Option<&[u8]>) -> Result<(), StoreError>;
 
     /// The public keys secrets in the collection `root` are encrypted for;
     /// empty if none are set up yet.
@@ -321,15 +321,11 @@ impl<T: CollectionStore> CollectionStore for Arc<T> {
     fn write_new_file(&self, file: &Path, bytes: &[u8]) -> Result<bool, StoreError> {
         T::write_new_file(self, file, bytes)
     }
-    fn read_secrets(&self, environment_file: &Path) -> Result<Option<Vec<u8>>, StoreError> {
-        T::read_secrets(self, environment_file)
+    fn read_secrets(&self, of: SecretsOf<'_>) -> Result<Option<Vec<u8>>, StoreError> {
+        T::read_secrets(self, of)
     }
-    fn write_secrets(
-        &self,
-        environment_file: &Path,
-        data: Option<&[u8]>,
-    ) -> Result<(), StoreError> {
-        T::write_secrets(self, environment_file, data)
+    fn write_secrets(&self, of: SecretsOf<'_>, data: Option<&[u8]>) -> Result<(), StoreError> {
+        T::write_secrets(self, of, data)
     }
     fn recipients(&self, root: &Path) -> Result<Vec<String>, StoreError> {
         T::recipients(self, root)

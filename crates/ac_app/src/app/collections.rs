@@ -10,6 +10,7 @@ use std::path::{Path, PathBuf};
 use ac_domain::collection::{Item, ItemId, Request};
 
 use super::App;
+use super::secrets::clear_secret_values;
 use crate::command::{CommandAck, QueryResult};
 use crate::error::AppError;
 use crate::ports::{
@@ -70,11 +71,13 @@ impl<
         draft: &RequestDraft,
     ) -> Result<CommandAck, AppError> {
         let opened = self.current(collection_id)?;
-        let request = draft.to_request()?;
-        let Some(Item::Request(_)) = opened.collection.find(request.id) else {
+        let mut request = draft.to_request()?;
+        let Some(Item::Request(stored)) = opened.collection.find(request.id) else {
             return Err(AppError::UnknownItem);
         };
         let file = writable(&opened, request.id)?;
+        self.save_item_secrets(&opened, request.id, &stored.variables, &request.variables)?;
+        clear_secret_values(&mut request.variables);
         self.inner.store.save_request(file, &request)?;
         self.reload(&opened.root, None)
     }

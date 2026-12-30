@@ -1,16 +1,19 @@
 //! Secret variable values (ADR S4): decrypted only for sending, encrypted
-//! again when an environment with changed secrets is saved. The UI never
-//! receives them.
+//! again when something with changed secrets is saved. The UI never receives
+//! them. Those of environments are handled here, those of the collection,
+//! its folders and requests in `item_secrets`.
 
 use std::collections::BTreeSet;
 use std::path::Path;
 
-use ac_domain::environment::{Environment, UnresolvedVariable};
+use ac_domain::environment::{Environment, UnresolvedVariable, Variable};
 
 use super::App;
+use super::environments::Context;
 use crate::error::AppError;
 use crate::ports::{
-    BrowserLogin, CollectionStore, HttpSender, ScriptRunner, SecretError, SecretValues, SecretVault,
+    BrowserLogin, CollectionStore, HttpSender, ScriptRunner, SecretError, SecretValues,
+    SecretVault, SecretsOf,
 };
 use crate::ports::{HistoryStore, ScriptAssist, SettingsStore};
 
@@ -46,12 +49,12 @@ impl<
         if !unlocked.environment.has_secrets() {
             return Ok(unlocked);
         }
-        let Some(data) = self.inner.store.read_secrets(file)? else {
-            return Ok(unlocked);
-        };
-        match self.inner.vault.decrypt(&data) {
-            Ok(values) => fill(&mut unlocked.environment, &values),
-            Err(reason) => unlocked.locked = Some(reason),
+        match self.stored_secrets(SecretsOf::Environment(file)) {
+            Ok(values) => fill(&mut unlocked.environment.variables, |name| {
+                values.get(name).cloned()
+            }),
+            Err(AppError::Secret(reason)) => unlocked.locked = Some(reason),
+            Err(error) => return Err(error),
         }
         Ok(unlocked)
     }
@@ -67,39 +70,42 @@ impl<
         stored: &Environment,
         edited: &Environment,
     ) -> Result<(), AppError> {
-        let secrets = edited.variables.iter().filter(|variable| variable.secret);
-        let new_values = secrets.clone().any(|variable| !variable.value.is_empty());
-        if !new_values && secret_names(stored) == secret_names(edited) {
+        if !secrets_changed(&stored.variables, &edited.variables) {
             return Ok(());
         }
-        let mut kept = if secrets.clone().any(|variable| variable.value.is_empty()) {
-            self.stored_secrets(file)?
+        let of = SecretsOf::Environment(file);
+        let keeps = edited
+            .variables
+            .iter()
+            .any(|variable| variable.secret && variable.value.is_empty());
+        let kept = if keeps {
+            self.stored_secrets(of)?
         } else {
             SecretValues::new()
         };
-        let values: SecretValues = secrets
-            .filter_map(|variable| {
-                let name = variable.name.trim();
-                let value = if variable.value.is_empty() {
-                    kept.remove(name)?
-                } else {
-                    variable.value.clone()
-                };
-                Some((name.to_owned(), value))
-            })
-            .collect();
-        if values.is_empty() {
-            return Ok(self.inner.store.write_secrets(file, None)?);
-        }
-        let data = self.inner.vault.encrypt(&values, &self.recipients(root)?)?;
-        Ok(self.inner.store.write_secrets(file, Some(&data))?)
+        self.write_values(root, of, &merged(&edited.variables, kept))
     }
 
-    fn stored_secrets(&self, file: &Path) -> Result<SecretValues, AppError> {
-        match self.inner.store.read_secrets(file)? {
+    /// The decrypted values; none if there are no secrets.
+    pub(super) fn stored_secrets(&self, of: SecretsOf<'_>) -> Result<SecretValues, AppError> {
+        match self.inner.store.read_secrets(of)? {
             Some(data) => Ok(self.inner.vault.decrypt(&data)?),
             None => Ok(SecretValues::new()),
         }
+    }
+
+    /// Encrypts `values` for the recipients of the collection in `root`.
+    pub(super) fn write_values(
+        &self,
+        root: &Path,
+        of: SecretsOf<'_>,
+        values: &SecretValues,
+    ) -> Result<(), AppError> {
+        if values.is_empty() {
+            return Ok(self.inner.store.write_secrets(of, None)?);
+        }
+        let data = self.inner.vault.encrypt(values, &self.recipients(root)?)?;
+        Ok(self.inner.store.write_secrets(of, Some(&data))?)
     }
 
     /// Who secrets of the collection are encrypted for; the first time only
@@ -115,19 +121,51 @@ impl<
     }
 }
 
-fn fill(environment: &mut Environment, values: &SecretValues) {
-    for variable in &mut environment.variables {
+/// Gives every secret without a value the one `value` knows for its name.
+pub(super) fn fill(variables: &mut [Variable], value: impl Fn(&str) -> Option<String>) {
+    for variable in variables {
         if variable.secret
-            && let Some(value) = values.get(variable.name.trim())
+            && variable.value.is_empty()
+            && let Some(value) = value(variable.name.trim())
         {
-            variable.value.clone_from(value);
+            variable.value = value;
         }
     }
 }
 
-fn secret_names(environment: &Environment) -> BTreeSet<&str> {
-    environment
-        .variables
+/// Whether saving `edited` over `stored` changes secrets: a new value, or
+/// other names.
+pub(super) fn secrets_changed(stored: &[Variable], edited: &[Variable]) -> bool {
+    let new_value = |variable: &Variable| variable.secret && !variable.value.is_empty();
+    edited.iter().any(new_value) || secret_names(stored) != secret_names(edited)
+}
+
+/// The secrets of `edited`; those without a value keep the one in `kept`.
+pub(super) fn merged(edited: &[Variable], mut kept: SecretValues) -> SecretValues {
+    edited
+        .iter()
+        .filter(|variable| variable.secret)
+        .filter_map(|variable| {
+            let name = variable.name.trim();
+            let value = if variable.value.is_empty() {
+                kept.remove(name)?
+            } else {
+                variable.value.clone()
+            };
+            Some((name.to_owned(), value))
+        })
+        .collect()
+}
+
+/// Secret values never go to the store in plain text.
+pub(super) fn clear_secret_values(variables: &mut [Variable]) {
+    for variable in variables.iter_mut().filter(|variable| variable.secret) {
+        variable.value.clear();
+    }
+}
+
+fn secret_names(variables: &[Variable]) -> BTreeSet<&str> {
+    variables
         .iter()
         .filter(|variable| variable.secret)
         .map(|variable| variable.name.trim())
@@ -135,25 +173,26 @@ fn secret_names(environment: &Environment) -> BTreeSet<&str> {
 }
 
 /// A missing value for a secret is reported as such, with the reason it
-/// could not be decrypted.
-pub(super) fn explain(error: AppError, unlocked: Option<&Unlocked>) -> AppError {
+/// could not be decrypted. `own` are the request's own variables.
+pub(super) fn explain(error: AppError, context: Option<&Context>, own: &[Variable]) -> AppError {
     let AppError::UnresolvedVariable(UnresolvedVariable(name)) = &error else {
         return error;
     };
-    let Some(unlocked) = unlocked else {
-        return error;
+    let is_secret = |variables: &[Variable]| {
+        variables
+            .iter()
+            .any(|variable| variable.secret && variable.enabled && variable.name.trim() == name)
     };
-    let is_secret = unlocked
-        .environment
-        .variables
-        .iter()
-        .any(|variable| variable.secret && variable.enabled && variable.name.trim() == name);
-    if !is_secret {
-        return error;
-    }
-    AppError::SecretUnavailable {
-        name: name.clone(),
-        reason: unlocked.locked.clone().unwrap_or(SecretError::NoKey),
+    let reason = match context {
+        Some(context) => context.locked_secret(own, is_secret),
+        None => is_secret(own).then_some(SecretError::NoKey),
+    };
+    match reason {
+        Some(reason) => AppError::SecretUnavailable {
+            name: name.clone(),
+            reason,
+        },
+        None => error,
     }
 }
 

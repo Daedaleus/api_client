@@ -87,7 +87,7 @@ describe('updating a collection from its source', () => {
     await done;
     expect(api.updates.map(({ login }) => login)).toEqual([
       null,
-      { username: 'alice', password: 'pw' },
+      { username: 'alice', password: 'pw', remember: false },
     ]);
 
     expect(workspace.navigation.area).toBe('update');

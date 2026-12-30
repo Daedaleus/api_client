@@ -165,8 +165,9 @@ async fn variables_are_saved_for_the_collection_folders_and_requests() {
     save(&fixture, &fixture.auth.clone(), vec![plain("v", "2")]).unwrap();
 
     let tree = fixture.tree();
-    // Only environments have secrets: elsewhere a secret row is plain.
-    assert_eq!(tree.variables, [plain("token", "abc")]);
+    let mut hidden = plain("token", "");
+    hidden.secret = true;
+    assert_eq!(tree.variables, [hidden]);
     let TreeItemView::Folder { variables, .. } = &tree.items[0] else {
         panic!("expected the Auth folder");
     };

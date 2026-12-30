@@ -28,7 +28,10 @@ describe('cURL', () => {
     expect(await workspace.curlFor(tab)).toBeNull();
     expect(tab.error?.key).toBe('error.variable_unknown');
 
-    api.queryAnswers.push({ type: 'recipients', recipients: { own: 'a', recipients: [] } });
+    api.queryAnswers.push({
+      type: 'recipients',
+      recipients: { own: 'a', recipients: [], sourceLogin: false },
+    });
     expect(await workspace.curlFor(tab)).toBeNull();
     expect(tab.error?.args.detail).toBe('unexpected answer recipients');
   });

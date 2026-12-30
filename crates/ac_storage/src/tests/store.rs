@@ -78,19 +78,40 @@ fn environments_go_through_the_port() {
     assert_eq!(names, ["Development", "Staging"]);
 
     let dev_file = &reopened.locations[&dev.id].path;
-    assert_eq!(store.read_secrets(dev_file).unwrap(), None);
-    store.write_secrets(dev_file, Some(b"armored")).unwrap();
     assert_eq!(
-        store.read_secrets(dev_file).unwrap().as_deref(),
+        store
+            .read_secrets(SecretsOf::Environment(dev_file))
+            .unwrap(),
+        None
+    );
+    store
+        .write_secrets(SecretsOf::Environment(dev_file), Some(b"armored"))
+        .unwrap();
+    assert_eq!(
+        store
+            .read_secrets(SecretsOf::Environment(dev_file))
+            .unwrap()
+            .as_deref(),
         Some(&b"armored"[..])
     );
-    store.write_secrets(dev_file, None).unwrap();
-    assert_eq!(store.read_secrets(dev_file).unwrap(), None);
+    store
+        .write_secrets(SecretsOf::Environment(dev_file), None)
+        .unwrap();
+    assert_eq!(
+        store
+            .read_secrets(SecretsOf::Environment(dev_file))
+            .unwrap(),
+        None
+    );
     assert!(root.join("secrets").join(".trashed-dev.age").is_file());
-    store.write_secrets(dev_file, None).unwrap();
+    store
+        .write_secrets(SecretsOf::Environment(dev_file), None)
+        .unwrap();
 
     // Removing an environment discards its secrets too.
-    store.write_secrets(dev_file, Some(b"armored")).unwrap();
+    store
+        .write_secrets(SecretsOf::Environment(dev_file), Some(b"armored"))
+        .unwrap();
     store.remove(dev_file).unwrap();
     assert_eq!(store.open(&root).unwrap().environments.len(), 1);
     assert!(!root.join("secrets").join("dev.age").exists());

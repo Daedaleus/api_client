@@ -13,8 +13,8 @@ use ac_domain::script::ScriptPhase;
 use ac_domain::tls::checks_certificates;
 use std::sync::atomic::Ordering;
 
-use super::environments::Context;
-use super::secrets::{Unlocked, explain};
+use super::environments::{Context, own_variables, secrets_of};
+use super::secrets::explain;
 use super::{App, Inner};
 use crate::command::{CommandAck, RunId};
 use crate::error::AppError;
@@ -27,7 +27,7 @@ use crate::ports::{HistoryStore, ScriptAssist, SettingsStore};
 use crate::resolve::{Entered, Prepared, Purpose, resolve_request};
 use crate::signing::{Signer, aws, digest};
 use crate::text::UserText;
-use crate::view::{HeaderDraft, OutgoingRequest, ParamDraft, VariableDraft};
+use crate::view::{HeaderDraft, OutgoingRequest, ParamDraft};
 
 impl<
     H: HttpSender,
@@ -96,7 +96,7 @@ impl<
         purpose: Purpose,
     ) -> Result<Prepared, AppError> {
         let context = self.context(outgoing.context.as_ref())?;
-        let own = VariableDraft::to_plain_variables(&outgoing.variables);
+        let own = own_variables(context.as_ref(), &outgoing.variables);
         let runtime = self.runtime_variables(outgoing);
         let variables = scope(context.as_ref(), &own, &runtime).values();
         let headers: Vec<_> = outgoing.headers.iter().map(HeaderDraft::to_entry).collect();
@@ -134,34 +134,19 @@ impl<
                 }
             },
         };
-        let unlocked = context
-            .as_ref()
-            .and_then(|context| context.unlocked.as_ref());
-        let mut prepared =
-            resolve_request(&entered, &variables).map_err(|error| explain(error, unlocked))?;
+        let mut prepared = resolve_request(&entered, &variables)
+            .map_err(|error| explain(error, context.as_ref(), &own))?;
         let api_key = match &auth {
             Auth::ApiKey { name, .. } => Some(name.clone()),
             _ => None,
         };
-        prepared.masking = Masking::new(secrets_of(unlocked), api_key);
+        prepared.masking = Masking::new(secrets_of(context.as_ref(), &own), api_key);
         if prepared.request.transport.cookies {
             let collection = outgoing.context.as_ref().map(|c| c.collection_id.as_str());
             prepared.cookies = Some(self.cookie_jar(collection));
         }
         Ok(prepared)
     }
-}
-
-/// The secret values of the environment, to mask them.
-pub(super) fn secrets_of(unlocked: Option<&Unlocked>) -> impl Iterator<Item = String> {
-    unlocked.into_iter().flat_map(|unlocked| {
-        unlocked
-            .environment
-            .variables
-            .iter()
-            .filter(|variable| variable.secret && variable.enabled)
-            .map(|variable| variable.value.clone())
-    })
 }
 
 /// The variables of a request, weakest first: collection, environment,

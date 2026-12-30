@@ -11,6 +11,7 @@ use crate::command::Command;
 use crate::ports::{DefaultSettings, NoAssist, NoCookieStore, NoHistory};
 use crate::testing::{FakeBrowserLogin, FakeHttpSender, FakeScriptRunner, FakeVault, MemoryStore};
 use crate::text::keys;
+use crate::view::VariableDraft;
 use crate::view::{AuthDraft, BodyDraft};
 
 type TestApp = App<

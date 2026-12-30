@@ -6,6 +6,7 @@ use ac_domain::collection::{Item, RequestDefaults};
 
 use super::App;
 use super::collections::{item_id_from, writable};
+use super::secrets::clear_secret_values;
 use crate::command::CommandAck;
 use crate::error::AppError;
 use crate::ports::{BrowserLogin, CollectionStore, HttpSender, ScriptRunner, SecretVault};
@@ -41,16 +42,19 @@ impl<
     ) -> Result<CommandAck, AppError> {
         let opened = self.current(collection_id)?;
         let id = item_id_from(item_id)?;
-        let defaults = RequestDefaults {
+        let mut defaults = RequestDefaults {
             scripts: draft.scripts.to_scripts(),
             transport: draft.transport.to_settings(),
-            variables: VariableDraft::to_plain_variables(draft.variables),
+            variables: VariableDraft::to_variables(draft.variables),
             auth: draft.auth.to_auth(),
             certificate_check: draft.certificate_check.to_check(),
             docs: draft.docs.to_owned(),
         };
         if id == opened.collection.id {
             writable(&opened, id)?;
+            let stored = &opened.collection.variables;
+            self.save_item_secrets(&opened, id, stored, &defaults.variables)?;
+            clear_secret_values(&mut defaults.variables);
             self.inner
                 .store
                 .save_collection_defaults(&opened.root, &defaults)?;
@@ -61,6 +65,8 @@ impl<
                 None => return Err(AppError::UnknownItem),
             };
             let dir = writable(&opened, id)?;
+            self.save_item_secrets(&opened, id, &folder.variables, &defaults.variables)?;
+            clear_secret_values(&mut defaults.variables);
             self.inner
                 .store
                 .save_folder_defaults(dir, folder.id, &folder.name, &defaults)?;

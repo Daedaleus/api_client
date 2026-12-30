@@ -11,15 +11,17 @@ use ac_domain::usage::variable_uses;
 
 use super::App;
 use super::collections::{item_id_from, location, writable};
-use super::secrets::Unlocked;
+use super::item_secrets::ItemSecrets;
+use super::secrets::{Unlocked, clear_secret_values};
 use crate::command::{CommandAck, QueryResult};
 use crate::error::AppError;
 use crate::ports::{
-    BrowserLogin, CollectionStore, HttpSender, OpenedCollection, ScriptRunner, SecretVault,
+    BrowserLogin, CollectionStore, HttpSender, OpenedCollection, ScriptRunner, SecretError,
+    SecretVault,
 };
 use crate::ports::{HistoryStore, ScriptAssist, SettingsStore};
 use crate::view::collection::non_empty;
-use crate::view::{EnvironmentDraft, SendContext, VariableUseView};
+use crate::view::{EnvironmentDraft, SendContext, VariableDraft, VariableUseView};
 
 impl<
     H: HttpSender,
@@ -52,13 +54,12 @@ impl<
         draft: &EnvironmentDraft,
     ) -> Result<CommandAck, AppError> {
         let opened = self.current(collection_id)?;
-        let environment = draft.to_environment()?;
+        let mut environment = draft.to_environment()?;
         let stored = find(&opened, environment.id)?;
         let file = writable(&opened, environment.id)?;
         self.save_secrets(&opened.root, file, stored, &environment)?;
-        self.inner
-            .store
-            .save_environment(file, &without_secret_values(environment))?;
+        clear_secret_values(&mut environment.variables);
+        self.inner.store.save_environment(file, &environment)?;
         self.reload(&opened.root, None)
     }
 
@@ -82,7 +83,7 @@ impl<
     }
 
     /// The collection, request and environment a request is sent in, with
-    /// the environment's secrets decrypted if possible.
+    /// their secrets decrypted if possible.
     pub(super) fn context(
         &self,
         context: Option<&SendContext>,
@@ -90,7 +91,7 @@ impl<
         let Some(context) = context else {
             return Ok(None);
         };
-        let opened = self.current(&context.collection_id)?;
+        let mut opened = self.current(&context.collection_id)?;
         let request = context
             .request_id
             .as_deref()
@@ -105,10 +106,13 @@ impl<
                 Some(self.unlock(file, environment)?)
             }
         };
+        let secrets = self.unlock_items(&opened, request)?;
+        secrets.fill_collection(&mut opened.collection);
         Ok(Some(Context {
             opened,
             request,
             unlocked,
+            secrets,
         }))
     }
 }
@@ -117,7 +121,9 @@ impl<
 pub(super) struct Context {
     opened: OpenedCollection,
     request: Option<ItemId>,
-    pub unlocked: Option<Unlocked>,
+    unlocked: Option<Unlocked>,
+    /// The secrets of the collection, its folders and requests.
+    secrets: ItemSecrets,
 }
 
 impl Context {
@@ -156,6 +162,54 @@ impl Context {
         }
     }
 
+    /// The request's own variables as edited, with the stored values of its
+    /// secrets.
+    pub fn own_variables(&self, drafts: &[VariableDraft]) -> Vec<Variable> {
+        let mut variables = VariableDraft::to_variables(drafts);
+        if let Some(request) = self.request {
+            self.secrets.fill(request, &mut variables);
+        }
+        variables
+    }
+
+    /// Why a secret has no value: `is_secret` tells whether a list defines
+    /// it. `None` if no list does.
+    pub fn locked_secret(
+        &self,
+        own: &[Variable],
+        is_secret: impl Fn(&[Variable]) -> bool,
+    ) -> Option<SecretError> {
+        let locked = match &self.unlocked {
+            Some(unlocked) if is_secret(&unlocked.environment.variables) => &unlocked.locked,
+            _ if self.item_lists(own).into_iter().any(is_secret) => &self.secrets.locked,
+            _ => return None,
+        };
+        Some(locked.clone().unwrap_or(SecretError::NoKey))
+    }
+
+    /// The values of all secrets that apply to the request, to mask them.
+    pub fn secret_values(&self, own: &[Variable]) -> Vec<String> {
+        let environment = self.unlocked.as_ref();
+        let environment = environment.map(|unlocked| unlocked.environment.variables.as_slice());
+        self.item_lists(own)
+            .into_iter()
+            .chain(environment)
+            .flat_map(secret_values)
+            .collect()
+    }
+
+    /// The variables of the collection, the folders around the request and
+    /// the request.
+    fn item_lists<'a>(&'a self, own: &'a [Variable]) -> Vec<&'a [Variable]> {
+        let collection = &self.opened.collection;
+        let mut lists = vec![collection.variables.as_slice(), own];
+        if let Some(request) = self.request {
+            let folders = collection.folders_around(request);
+            lists.extend(folders.iter().map(|folder| folder.variables.as_slice()));
+        }
+        lists
+    }
+
     /// The variable lists for the request, weakest first; `own` are the
     /// request's own variables as edited (see [`ac_domain::scope`]).
     pub fn scope<'a>(&'a self, own: &'a [Variable]) -> Scope<'a> {
@@ -181,14 +235,29 @@ fn find(opened: &OpenedCollection, id: ItemId) -> Result<&Environment, AppError>
         .ok_or(AppError::UnknownItem)
 }
 
-/// Secret values never go to the store in plain text.
-fn without_secret_values(mut environment: Environment) -> Environment {
-    for variable in &mut environment.variables {
-        if variable.secret {
-            variable.value.clear();
-        }
+/// The values of the enabled secrets in `variables`.
+pub(super) fn secret_values(variables: &[Variable]) -> impl Iterator<Item = String> {
+    variables
+        .iter()
+        .filter(|variable| variable.secret && variable.enabled)
+        .map(|variable| variable.value.clone())
+}
+
+/// The request's own variables as edited; the values of its stored secrets
+/// are filled in.
+pub(super) fn own_variables(context: Option<&Context>, drafts: &[VariableDraft]) -> Vec<Variable> {
+    match context {
+        Some(context) => context.own_variables(drafts),
+        None => VariableDraft::to_variables(drafts),
     }
-    environment
+}
+
+/// Every secret value that applies, to mask it.
+pub(super) fn secrets_of(context: Option<&Context>, own: &[Variable]) -> Vec<String> {
+    match context {
+        Some(context) => context.secret_values(own),
+        None => secret_values(own).collect(),
+    }
 }
 
 #[cfg(test)]

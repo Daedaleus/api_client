@@ -40,7 +40,7 @@ class TableApi extends FakeApi {
   override async query(query: Parameters<FakeApi['query']>[0]) {
     if (query.type === 'variableUses') return { type: 'variableUses' as const, uses: this.uses };
     if (query.type === 'recipients') {
-      const recipients = { own: 'age1me', recipients: this.recipients };
+      const recipients = { own: 'age1me', recipients: this.recipients, sourceLogin: false };
       return { type: 'recipients' as const, recipients };
     }
     return super.query(query);

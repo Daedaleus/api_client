@@ -11,4 +11,6 @@ pub struct RecipientsView {
     pub own: String,
     /// Public keys in `.age-recipients`, in file order.
     pub recipients: Vec<String>,
+    /// Whether the login of the import source is remembered with them.
+    pub source_login: bool,
 }

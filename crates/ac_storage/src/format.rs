@@ -50,6 +50,10 @@ pub const SECRETS_FOLDER: &str = "secrets";
 pub const FLOWS_FOLDER: &str = "flows";
 /// End of the name of a flow file (`order.flow.ts`).
 pub const FLOW_SUFFIX: &str = ".flow.ts";
+/// Name (without extension) of the secrets file of the collection itself,
+/// in [`SECRETS_FOLDER`]. No environment can be called that: hidden files
+/// are no environments.
+pub const COLLECTION_SECRETS: &str = ".collection";
 /// Extension of encrypted secrets files.
 pub const SECRETS_EXTENSION: &str = "age";
 /// File in the collection root listing who secrets are encrypted for.

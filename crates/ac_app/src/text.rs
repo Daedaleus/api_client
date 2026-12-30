@@ -56,6 +56,8 @@ pub mod keys {
     /// Recipients not changed: an environment's secrets cannot be decrypted.
     /// Argument: `environment`.
     pub const SECRET_NOT_REENCRYPTED: &str = "error.secret_not_reencrypted";
+    /// The secrets of the collection itself cannot be re-encrypted.
+    pub const SECRET_COLLECTION_NOT_REENCRYPTED: &str = "error.secret_collection_not_reencrypted";
     /// None of the user's keys can decrypt the secrets.
     pub const SECRET_NO_KEY: &str = "error.secret_no_key";
     /// Nobody to encrypt the secrets for.
@@ -235,7 +237,7 @@ pub mod keys {
 
     /// All keys with the names of their placeholders, checked against the
     /// translation file by a test.
-    pub const ALL: [(&str, &[&str]); 89] = [
+    pub const ALL: [(&str, &[&str]); 90] = [
         (URL_EMPTY, &[]),
         (SOCKET_DIGEST, &[]),
         (SOCKET_MESSAGE_KIND, &[]),
@@ -253,6 +255,7 @@ pub mod keys {
         (VARIABLE_UNKNOWN, &["name"]),
         (SECRET_UNAVAILABLE, &["name"]),
         (SECRET_NOT_REENCRYPTED, &["environment"]),
+        (SECRET_COLLECTION_NOT_REENCRYPTED, &[]),
         (SECRET_NO_KEY, &[]),
         (SECRET_NO_RECIPIENTS, &[]),
         (SECRET_INVALID_RECIPIENT, &["recipient"]),

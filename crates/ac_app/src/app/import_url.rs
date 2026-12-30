@@ -28,6 +28,14 @@ const SECRET_NAMES: [&str; 7] = [
     "credential",
 ];
 
+/// Where an import was downloaded from.
+pub(super) struct Download<'a> {
+    /// The address to remember for updates.
+    pub url: Url,
+    /// The login the user entered for it.
+    pub login: Option<&'a LoginView>,
+}
+
 /// The server wants to know who asks.
 const UNAUTHORIZED: u16 = 401;
 
@@ -46,8 +54,8 @@ impl<
     /// `url` and opens it as an unsaved collection. Relative servers of the
     /// description are resolved against `url`. Nothing is sent but a plain
     /// `GET` of the address the user entered, with `login` as HTTP Basic.
-    /// The login is used for this download only: it is neither kept nor
-    /// written into the collection, also not one that is part of `url`.
+    /// The login is kept only if it says so, encrypted in the collection; one
+    /// that is part of `url` never is.
     ///
     /// # Errors
     /// If the address is invalid, the server asks for a (different) login
@@ -58,8 +66,8 @@ impl<
         url: &str,
         login: Option<&LoginView>,
     ) -> Result<CommandAck, AppError> {
-        let (imported, source_url) = self.download(url, login).await?;
-        self.store_import(&imported, None, Some(source_url))
+        let (imported, url) = self.download(url, login).await?;
+        self.store_import(&imported, None, Some(Download { url, login }))
     }
 
     /// What is at `url`, and the address to remember for updates.
@@ -67,7 +75,7 @@ impl<
         &self,
         url: &str,
         login: Option<&LoginView>,
-    ) -> Result<(Imported, String), AppError> {
+    ) -> Result<(Imported, Url), AppError> {
         let url = resolve_url(url)?;
         let public_url = without_login(&url);
         let mut headers = vec![Header::new(header::ACCEPT, IMPORT_ACCEPT)];
@@ -125,7 +133,7 @@ fn without_login(url: &Url) -> Url {
 /// The address as it is stored in the collection, which may be shared:
 /// without fragment, and without the query if it looks like it holds a
 /// secret.
-fn remembered(mut url: Url) -> String {
+fn remembered(mut url: Url) -> Url {
     url.set_fragment(None);
     let secret = url.query_pairs().any(|(name, _)| {
         let name = name.to_ascii_lowercase();
@@ -134,7 +142,7 @@ fn remembered(mut url: Url) -> String {
     if secret {
         url.set_query(None);
     }
-    url.into()
+    url
 }
 
 /// Whether a user name and password can answer the 401: the server offers

@@ -9,6 +9,7 @@ use std::sync::{MutexGuard, PoisonError};
 use ac_domain::collection::{Collection, Folder, ItemId, RequestDefaults};
 use ac_domain::source::ImportSource;
 use ac_interchange::update::{AddedRequest, Taken, folder_named, update};
+use url::Url;
 
 use super::App;
 use super::collections::{item_id_from, writable};
@@ -16,14 +17,22 @@ use crate::command::{CommandAck, QueryResult};
 use crate::error::AppError;
 use crate::ports::{BrowserLogin, CollectionStore, HttpSender, ScriptRunner, SecretVault};
 use crate::ports::{HistoryStore, OpenedCollection, ScriptAssist, SettingsStore};
+use crate::resolve::resolve_url;
 use crate::view::{LoginView, TakenFieldView};
 
 /// A newer version of a source, compared but not taken over yet.
 pub(super) struct PendingUpdate {
     collection: ItemId,
-    imported: Collection,
+    imported: PendingImport,
+}
+
+/// The newer version and where it is from.
+struct PendingImport {
+    collection: Collection,
     /// Where it was downloaded from; `None` for a file.
-    url: Option<String>,
+    url: Option<Url>,
+    /// The login entered for it, to be remembered or not.
+    login: Option<LoginView>,
 }
 
 impl<
@@ -38,7 +47,8 @@ impl<
 > App<H, S, V, B, R, A, Y, Z>
 {
     /// Downloads `url` like [`App::import_from_url`] and compares an open
-    /// collection with it. Nothing is written until
+    /// collection with it. Without `login`, the remembered one is used.
+    /// Nothing is written until
     /// [`Command::ApplyUpdate`](crate::Command::ApplyUpdate).
     ///
     /// # Errors
@@ -49,8 +59,18 @@ impl<
         url: &str,
         login: Option<&LoginView>,
     ) -> Result<CommandAck, AppError> {
-        let (imported, source_url) = self.download(url, login).await?;
-        self.check_update(collection_id, imported.collection, Some(source_url))
+        let remembered = match login {
+            Some(_) => None,
+            None => self.source_login(&self.current(collection_id)?, &resolve_url(url)?)?,
+        };
+        let used = login.or(remembered.as_ref());
+        let (imported, source_url) = self.download(url, used).await?;
+        let imported = PendingImport {
+            collection: imported.collection,
+            url: Some(source_url),
+            login: login.cloned(),
+        };
+        self.check_update(collection_id, imported)
     }
 
     /// Compares an open collection with a file.
@@ -60,7 +80,12 @@ impl<
         file: &str,
     ) -> Result<CommandAck, AppError> {
         let imported = self.read_import(Path::new(file))?;
-        self.check_update(collection_id, imported.collection, None)
+        let imported = PendingImport {
+            collection: imported.collection,
+            url: None,
+            login: None,
+        };
+        self.check_update(collection_id, imported)
     }
 
     /// The address the collection was imported or last updated from.
@@ -75,17 +100,20 @@ impl<
     fn check_update(
         &self,
         collection_id: &str,
-        imported: Collection,
-        url: Option<String>,
+        imported: PendingImport,
     ) -> Result<CommandAck, AppError> {
         let opened = self.current(collection_id)?;
         let known = self.inner.store.import_source(&opened.root)?;
         let known = known.unwrap_or_default().requests;
-        let update = update(&opened.collection, &known, &imported, &Taken::new());
+        let update = update(
+            &opened.collection,
+            &known,
+            &imported.collection,
+            &Taken::new(),
+        );
         *self.pending_update() = Some(PendingUpdate {
             collection: opened.collection.id,
             imported,
-            url,
         });
         Ok(CommandAck::UpdateChecked {
             notes: update.notes.into_iter().map(Into::into).collect(),
@@ -115,7 +143,7 @@ impl<
         let update = update(
             &opened.collection,
             &known.requests,
-            &checked.imported,
+            &checked.imported.collection,
             &taken,
         );
         // Everything that cannot be written is found before the first change.
@@ -124,6 +152,14 @@ impl<
             .iter()
             .map(|request| Ok((writable(&opened, request.id)?, request)))
             .collect::<Result<Vec<_>, AppError>>()?;
+        if let PendingImport {
+            url: Some(url),
+            login: Some(login),
+            ..
+        } = &checked.imported
+        {
+            self.keep_source_login(&opened, url, login)?;
+        }
         if !update.variables.is_empty() {
             writable(&opened, opened.collection.id)?;
             let defaults = with_variables(&opened.collection, update.variables);
@@ -134,7 +170,7 @@ impl<
         }
         self.create_added(&opened, &update.added)?;
         let source = ImportSource {
-            url: checked.url.clone().or(known.url),
+            url: checked.imported.url.clone().map(Into::into).or(known.url),
             requests: update.source,
         };
         store.write_import_source(&opened.root, &source)?;

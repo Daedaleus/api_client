@@ -267,8 +267,12 @@
   },
   "import.title_login": { "de": "Anmeldung nötig", "en": "Login needed" },
   "import.login_note": {
-    "de": "Die Zugangsdaten werden nur für diesen Import verwendet und nicht gespeichert.",
-    "en": "The login is used for this import only and not stored."
+    "de": "Gemerkt werden sie verschlüsselt in der Collection. Lesen können sie nur die Empfänger ihrer Secrets, am Anfang also nur du.",
+    "en": "It is stored encrypted in the collection. Only the recipients of its secrets can read it, so at first only you."
+  },
+  "import.login_remember": {
+    "de": "Zugangsdaten für spätere Updates merken",
+    "en": "Remember the login for later updates"
   },
   "import.login_rejected": {
     "de": "{host} hat Benutzername oder Passwort nicht akzeptiert.",
@@ -1085,6 +1089,11 @@
   },
   "recipients.copy": { "de": "Kopieren", "en": "Copy" },
   "recipients.copied": { "de": "Kopiert", "en": "Copied" },
+  "recipients.source_login": {
+    "de": "Die Zugangsdaten der Importquelle sind mit gespeichert.",
+    "en": "The login of the import source is stored with them."
+  },
+  "recipients.forget_login": { "de": "Vergessen", "en": "Forget" },
   "recipients.list": { "de": "Empfänger", "en": "Recipients" },
   "recipients.you": { "de": "du", "en": "you" },
   "recipients.remove": {
@@ -1194,9 +1203,13 @@
     "de": "Empfänger nicht geändert: Die Secrets der Umgebung „{environment}“ kannst du nicht entschlüsseln, also auch nicht neu verschlüsseln.",
     "en": "Recipients not changed: you cannot decrypt the secrets of the environment “{environment}”, so they cannot be re-encrypted."
   },
+  "error.secret_collection_not_reencrypted": {
+    "de": "Empfänger nicht geändert: Die Secrets der Collection kannst du nicht entschlüsseln, also auch nicht neu verschlüsseln.",
+    "en": "Recipients not changed: you cannot decrypt the secrets of the collection, so they cannot be re-encrypted."
+  },
   "error.secret_no_key": {
-    "de": "Keiner deiner Schlüssel kann die Secrets dieser Umgebung entschlüsseln. Bitte jemanden aus dem Team, dich in .age-recipients einzutragen und neu zu verschlüsseln.",
-    "en": "None of your keys can decrypt the secrets of this environment. Ask someone on the team to add you to .age-recipients and re-encrypt."
+    "de": "Keiner deiner Schlüssel kann diese Secrets entschlüsseln. Bitte jemanden aus dem Team, dich in .age-recipients einzutragen und neu zu verschlüsseln.",
+    "en": "None of your keys can decrypt these secrets. Ask someone on the team to add you to .age-recipients and re-encrypt."
   },
   "error.secret_no_recipients": {
     "de": "Es gibt niemanden, für den die Secrets verschlüsselt werden können.",

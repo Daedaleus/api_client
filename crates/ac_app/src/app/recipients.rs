@@ -1,15 +1,13 @@
 //! Who a collection's secrets are encrypted for (ADR S4): listing them with
-//! the user's own key, and changing them, which re-encrypts the secrets of
-//! every environment.
-
-use std::path::PathBuf;
+//! the user's own key, and changing them, which re-encrypts all secrets.
 
 use super::App;
 use super::collections::location;
 use crate::command::{CommandAck, QueryResult};
 use crate::error::AppError;
 use crate::ports::{
-    BrowserLogin, CollectionStore, HttpSender, ScriptRunner, SecretError, SecretValues, SecretVault,
+    BrowserLogin, CollectionStore, HttpSender, ScriptRunner, SecretError, SecretValues,
+    SecretVault, SecretsOf,
 };
 use crate::ports::{HistoryStore, ScriptAssist, SettingsStore};
 use crate::view::RecipientsView;
@@ -31,12 +29,13 @@ impl<
             recipients: RecipientsView {
                 own: self.inner.vault.own_recipient()?,
                 recipients: self.inner.store.recipients(&opened.root)?,
+                source_login: self.has_source_login(&opened)?,
             },
         })
     }
 
-    /// Sets the recipients and re-encrypts every environment's secrets for
-    /// them. Everything is decrypted and encrypted before anything is
+    /// Sets the recipients and re-encrypts the secrets of the collection and
+    /// every environment for them. Everything is decrypted and encrypted before anything is
     /// written, so a secret the user cannot decrypt leaves all as it was.
     pub(super) fn set_recipients(
         &self,
@@ -54,10 +53,14 @@ impl<
         if self.inner.store.recipients(&opened.root)? == recipients {
             return self.reload(&opened.root, None);
         }
-        let mut sealed: Vec<(PathBuf, SecretValues)> = Vec::new();
+        let mut places = vec![(SecretsOf::Collection(&opened.root), None)];
         for environment in &opened.environments {
             let file = &location(&opened, environment.id)?.path;
-            let Some(data) = self.inner.store.read_secrets(file)? else {
+            places.push((SecretsOf::Environment(file), Some(&environment.name)));
+        }
+        let mut sealed: Vec<(SecretsOf<'_>, SecretValues)> = Vec::new();
+        for (of, environment) in places {
+            let Some(data) = self.inner.store.read_secrets(of)? else {
                 continue;
             };
             let values =
@@ -65,20 +68,20 @@ impl<
                     .vault
                     .decrypt(&data)
                     .map_err(|reason| AppError::NotReencrypted {
-                        environment: environment.name.clone(),
+                        environment: environment.cloned(),
                         reason,
                     })?;
-            sealed.push((file.clone(), values));
+            sealed.push((of, values));
         }
         let encrypted = sealed
             .iter()
-            .map(|(file, values)| Ok((file, self.inner.vault.encrypt(values, &recipients)?)))
+            .map(|(of, values)| Ok((*of, self.inner.vault.encrypt(values, &recipients)?)))
             .collect::<Result<Vec<_>, AppError>>()?;
         self.inner
             .store
             .write_recipients(&opened.root, &recipients)?;
-        for (file, data) in encrypted {
-            self.inner.store.write_secrets(file, Some(&data))?;
+        for (of, data) in encrypted {
+            self.inner.store.write_secrets(of, Some(&data))?;
         }
         self.reload(&opened.root, None)
     }

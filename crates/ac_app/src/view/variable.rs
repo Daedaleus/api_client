@@ -16,7 +16,7 @@ pub struct VariableDraft {
     pub value: String,
     /// Used when sending.
     pub enabled: bool,
-    /// Stored encrypted (ADR S4); only environments have secrets.
+    /// Stored encrypted (ADR S4).
     #[serde(default)]
     pub secret: bool,
 }
@@ -40,23 +40,10 @@ impl VariableDraft {
             .collect()
     }
 
-    /// The variables of an environment editor (secrets allowed).
+    /// The variables these rows describe.
     #[must_use]
     pub fn to_variables(drafts: &[Self]) -> Vec<Variable> {
         drafts.iter().map(Self::to_variable).collect()
-    }
-
-    /// The variables of a collection, folder or request: these have no
-    /// secrets, so a row marked secret is taken as a plain one.
-    #[must_use]
-    pub fn to_plain_variables(drafts: &[Self]) -> Vec<Variable> {
-        drafts
-            .iter()
-            .map(|draft| Variable {
-                secret: false,
-                ..draft.to_variable()
-            })
-            .collect()
     }
 
     fn to_variable(&self) -> Variable {

@@ -26,6 +26,7 @@ fn alice() -> LoginView {
     LoginView {
         username: "alice".into(),
         password: "wonder:land".into(),
+        remember: false,
     }
 }
 

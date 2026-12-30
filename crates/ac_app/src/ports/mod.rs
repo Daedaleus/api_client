@@ -44,7 +44,7 @@ pub use project::{OpenedProject, ProjectChange};
 pub use script::{
     ScriptError, ScriptJob, ScriptOutcome, ScriptRequest, ScriptResponse, ScriptRunner, TestResult,
 };
-pub use secrets::{SecretError, SecretValues, SecretVault};
+pub use secrets::{SecretError, SecretValues, SecretVault, SecretsOf};
 pub use settings::{DefaultSettings, SettingsError, SettingsStore};
 pub use socket::{SOCKET_BUFFER, SocketEvent, SocketIncoming, SocketOutgoing};
 pub use store::{

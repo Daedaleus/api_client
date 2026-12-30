@@ -7,6 +7,8 @@
 //! - `collections`: open collections and changes to them.
 //! - `environments`: environments of open collections.
 //! - `secrets`: secret variable values (decrypt for sending, encrypt on save).
+//! - `item_secrets`: secrets of the collection, its folders and requests, and
+//!   the login of its import source.
 //! - `recipients`: who secrets are encrypted for, re-encrypting on change.
 //! - `runner`: running a collection's requests one after another (CLI).
 //! - `flow_host`: what a running flow can do with the app.
@@ -38,6 +40,7 @@ mod grpc;
 mod history;
 mod import_url;
 mod interchange;
+mod item_secrets;
 mod projects;
 mod recipients;
 mod responses;
@@ -324,6 +327,9 @@ impl<
                 collection_id,
                 recipients,
             } => self.set_recipients(&collection_id, &recipients),
+            Command::ForgetSourceLogin { collection_id } => {
+                self.forget_source_login(&collection_id)
+            }
             Command::SaveCookie {
                 collection_id,
                 original,

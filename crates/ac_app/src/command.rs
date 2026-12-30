@@ -253,13 +253,18 @@ pub enum Command {
         path: String,
     },
     /// Set who the collection's secrets are encrypted for and re-encrypt
-    /// the secrets of every environment. Nothing changes if any of them
-    /// cannot be decrypted.
+    /// all secrets. Nothing changes if any of them cannot be decrypted.
     SetRecipients {
         /// The collection.
         collection_id: String,
         /// Public keys (`age1…`, `ssh-ed25519 …`, `ssh-rsa …`).
         recipients: Vec<String>,
+    },
+    /// Forget the remembered login of the server the collection was imported
+    /// from.
+    ForgetSourceLogin {
+        /// The collection.
+        collection_id: String,
     },
     /// Add a cookie to a jar, or replace `original` with it.
     SaveCookie {

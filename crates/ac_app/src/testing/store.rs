@@ -14,7 +14,7 @@ use ac_domain::source::ImportSource;
 
 use super::lock;
 use crate::ports::{
-    CollectionStore, FlowFile, Location, OpenedCollection, OpenedProject, ProjectChange,
+    CollectionStore, FlowFile, Location, OpenedCollection, OpenedProject, ProjectChange, SecretsOf,
     StoreError, StoreErrorKind, TextFile,
 };
 
@@ -26,7 +26,7 @@ const FLOWS: &str = "flows";
 pub struct MemoryStore {
     collections: Mutex<HashMap<PathBuf, Collection>>,
     environments: Mutex<HashMap<PathBuf, Vec<Environment>>>,
-    /// Encrypted secrets by environment file.
+    /// Encrypted secrets by environment file or collection folder.
     secrets: Mutex<HashMap<PathBuf, Vec<u8>>>,
     /// Recipients by collection root.
     recipients: Mutex<HashMap<PathBuf, Vec<String>>>,
@@ -87,6 +87,17 @@ impl MemoryStore {
     /// Stores encrypted secrets for the environment `id` in `root`.
     pub fn set_secrets(&self, root: &Path, id: ItemId, data: Vec<u8>) {
         lock(&self.secrets).insert(environment_path(root, id), data);
+    }
+
+    /// The encrypted secrets stored for the collection itself.
+    #[must_use]
+    pub fn collection_secrets(&self, root: &Path) -> Option<Vec<u8>> {
+        lock(&self.secrets).get(root).cloned()
+    }
+
+    /// Stores encrypted secrets for the collection itself.
+    pub fn set_collection_secrets(&self, root: &Path, data: Vec<u8>) {
+        lock(&self.secrets).insert(root.to_owned(), data);
     }
 
     /// The recipients set up for the collection at `root`.
@@ -474,21 +485,17 @@ impl CollectionStore for MemoryStore {
         self.write_file(file, bytes).map(|()| true)
     }
 
-    fn read_secrets(&self, environment_file: &Path) -> Result<Option<Vec<u8>>, StoreError> {
+    fn read_secrets(&self, of: SecretsOf<'_>) -> Result<Option<Vec<u8>>, StoreError> {
         self.check_failure()?;
-        Ok(lock(&self.secrets).get(environment_file).cloned())
+        Ok(lock(&self.secrets).get(path_of(of)).cloned())
     }
 
-    fn write_secrets(
-        &self,
-        environment_file: &Path,
-        data: Option<&[u8]>,
-    ) -> Result<(), StoreError> {
+    fn write_secrets(&self, of: SecretsOf<'_>, data: Option<&[u8]>) -> Result<(), StoreError> {
         self.check_failure()?;
         let mut secrets = lock(&self.secrets);
         match data {
-            Some(data) => secrets.insert(environment_file.to_owned(), data.to_vec()),
-            None => secrets.remove(environment_file),
+            Some(data) => secrets.insert(path_of(of).to_owned(), data.to_vec()),
+            None => secrets.remove(path_of(of)),
         };
         Ok(())
     }
@@ -629,6 +636,12 @@ impl MemoryStore {
 
 /// Folder of the made-up environment paths.
 const ENVIRONMENTS: &str = "environments";
+
+fn path_of(of: SecretsOf<'_>) -> &Path {
+    match of {
+        SecretsOf::Environment(path) | SecretsOf::Collection(path) => path,
+    }
+}
 
 fn environment_path(root: &Path, id: ItemId) -> PathBuf {
     root.join(ENVIRONMENTS).join(id.to_string())

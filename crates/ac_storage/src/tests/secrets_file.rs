@@ -6,8 +6,12 @@ use super::*;
 fn secrets_files_sit_next_to_their_environment_by_name() {
     let path = Path::new("api").join("environments").join("dev.toml");
     assert_eq!(
-        secrets_path(&path),
+        secrets_path(SecretsOf::Environment(&path)),
         Path::new("api").join("secrets").join("dev.age")
+    );
+    assert_eq!(
+        secrets_path(SecretsOf::Collection(Path::new("api"))),
+        Path::new("api").join("secrets").join(".collection.age")
     );
 }
 
@@ -15,19 +19,24 @@ fn secrets_files_sit_next_to_their_environment_by_name() {
 fn reads_and_writes_encrypted_secrets() {
     let (_temp, root) = shop_api();
     let dev = root.join("environments").join("dev.toml");
-    assert_eq!(read_secrets(&dev).unwrap(), None);
+    assert_eq!(read_secrets(SecretsOf::Environment(&dev)).unwrap(), None);
 
     let armored = b"-----BEGIN AGE ENCRYPTED FILE-----\nabc\n-----END AGE ENCRYPTED FILE-----\n";
-    write_secrets(&dev, armored).unwrap();
-    assert_eq!(read_secrets(&dev).unwrap().as_deref(), Some(&armored[..]));
+    write_secrets(SecretsOf::Environment(&dev), armored).unwrap();
+    assert_eq!(
+        read_secrets(SecretsOf::Environment(&dev))
+            .unwrap()
+            .as_deref(),
+        Some(&armored[..])
+    );
     assert!(root.join("secrets").join("dev.age").is_file());
 
-    let error = write_secrets(&dev, &[0xff, 0xfe]).unwrap_err();
+    let error = write_secrets(SecretsOf::Environment(&dev), &[0xff, 0xfe]).unwrap_err();
     assert!(matches!(error, StorageError::Invalid { .. }), "{error}");
 
     std::fs::create_dir_all(root.join("secrets").join("dir.age")).unwrap();
     let dir = root.join("environments").join("dir.toml");
-    assert!(read_secrets(&dir).is_err());
+    assert!(read_secrets(SecretsOf::Environment(&dir)).is_err());
 }
 
 #[test]

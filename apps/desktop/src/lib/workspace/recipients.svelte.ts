@@ -13,6 +13,8 @@ export interface RecipientsEdit {
   own: string;
   /** Public keys, edited in place. */
   list: string[];
+  /** The login of the import source is remembered with the secrets. */
+  sourceLogin: boolean;
 }
 
 export class RecipientsState {
@@ -41,9 +43,10 @@ export class RecipientsState {
     try {
       const result = await this.#api.query({ type: 'recipients', collectionId });
       if (result.type !== 'recipients') throw new Error(`unexpected answer ${result.type}`);
-      const { own, recipients } = result.recipients;
+      const { own, recipients, sourceLogin } = result.recipients;
       // No list yet: the user's own key is the natural start.
-      this.editing = { collectionId, own, list: recipients.length > 0 ? recipients : [own] };
+      const list = recipients.length > 0 ? recipients : [own];
+      this.editing = { collectionId, own, list, sourceLogin };
     } catch (error) {
       this.#collections.error = toUserText(error);
     }
@@ -59,6 +62,22 @@ export class RecipientsState {
 
   remove(index: number): void {
     this.editing?.list.splice(index, 1);
+  }
+
+  /** Forgets the login of the import source at once. */
+  async forgetLogin(): Promise<void> {
+    const editing = this.editing;
+    if (!editing) return;
+    this.error = null;
+    try {
+      await this.#api.execute({
+        type: 'forgetSourceLogin',
+        collectionId: editing.collectionId,
+      });
+      editing.sourceLogin = false;
+    } catch (error) {
+      this.error = toUserText(error);
+    }
   }
 
   close(): void {

@@ -87,8 +87,14 @@ export class RequestTab {
     );
   }
 
-  /** The current draft is what is on disk now. */
+  /**
+   * The current draft is what is on disk now. Secrets just entered are stored
+   * encrypted; from here on they only show that there is one.
+   */
   markSaved(): void {
+    for (const variable of this.draft.variables) {
+      if (variable.secret && variable.value !== '') variable.value = '';
+    }
     this.#savedSnapshot = snapshot(this.draft);
   }
 
