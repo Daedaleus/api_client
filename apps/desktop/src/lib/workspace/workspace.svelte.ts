@@ -115,6 +115,9 @@ export class Workspace {
     this.collections = new CollectionsState(api, storage);
     this.tabs = new TabsState(api);
     this.navigation = new Navigation(this.collections, this.tabs);
+    this.tabs.onopened = () => {
+      if (this.navigation.besideRequests) this.go('requests');
+    };
     this.environments = new EnvironmentChoice(storage);
     this.recipients = new RecipientsState(api, this.collections);
     this.cookies = new CookiesState(api, this.dialogs);
@@ -124,8 +127,15 @@ export class Workspace {
     this.examples = new ExamplesState(api, this.dialogs);
     this.history = new HistoryState(api, this.tabs, this.dialogs);
     this.settings = new SettingsState(api);
-    this.runner = new RunnerState(api, this.collections, this.tabs);
-    this.flows = new FlowsState(api, this.collections, this.tabs, this.dialogs);
+    this.runner = new RunnerState(api, this.collections, this.tabs, this.environments);
+    this.flows = new FlowsState({
+      api,
+      collections: this.collections,
+      tabs: this.tabs,
+      dialogs: this.dialogs,
+      environments: this.environments,
+      storage,
+    });
   }
 
   /** The collection a tab's request belongs to (none for scratch tabs). */
@@ -148,16 +158,43 @@ export class Workspace {
     );
   }
 
-  /** Opens the runner for a collection or folder, with the collection's environment. */
+  /** Shows the runs of a collection or folder. */
   openRunner(collectionId: string, itemId: string, name: string): void {
-    const environment = this.environments.of(this.collections.find(collectionId));
-    this.runner.open({ collectionId, itemId, name }, environment?.id ?? null);
+    this.runner.open({ collectionId, itemId, name });
+    this.go('runs');
   }
 
-  /** Opens the flows of a collection, with its environment. */
-  openFlows(collectionId: string, name: string): Promise<void> {
-    const environment = this.environments.of(this.collections.find(collectionId));
-    return this.flows.open({ collectionId, name }, environment?.id ?? null);
+  /** Shows the flows of a collection. */
+  async openFlows(collectionId: string): Promise<void> {
+    this.go('flows');
+    await this.flows.open(collectionId);
+  }
+
+  /** Shows the area of flows or runs: as it was left, unless another collection is chosen. */
+  async showArea(area: 'flows' | 'runs'): Promise<void> {
+    const { chosen, current } = this.navigation;
+    const last = area === 'flows' ? this.flows.shown : (this.runner.shown?.collectionId ?? null);
+    const open = this.collections.find(chosen ?? last ?? '') ?? current;
+    if (!open) return;
+    if (area === 'flows') await this.openFlows(open.id);
+    else if (last === open.id) this.go('runs');
+    else this.openRunner(open.id, open.id, open.name);
+  }
+
+  /** Chooses one collection (`null`: all); flows and runs change with it. */
+  async chooseCollection(collectionId: string | null): Promise<void> {
+    this.navigation.choose(collectionId);
+    const { area } = this.navigation;
+    if (collectionId !== null && (area === 'flows' || area === 'runs')) await this.showArea(area);
+  }
+
+  /** The collection whose environment applies to what is shown (none for an unsaved request). */
+  get environmentCollection(): CollectionView | undefined {
+    const { area, current } = this.navigation;
+    if (area === 'flows') return this.collections.find(this.flows.shown ?? '');
+    if (area === 'runs') return this.collections.find(this.runner.shown?.collectionId ?? '');
+    const tab = this.tabs.active;
+    return tab ? this.collectionOf(tab) : current;
   }
 
   /** Listens for run results and history changes; resolves to an unsubscribe function. */

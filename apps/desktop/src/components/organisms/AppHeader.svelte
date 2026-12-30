@@ -8,9 +8,8 @@
   let { workspace }: { workspace: Workspace } = $props();
 
   let collections = $derived(workspace.collections.collections);
-  let tab = $derived(workspace.tabs.active);
   // An unsaved request belongs to no collection: no environment applies to it.
-  let collection = $derived(tab ? workspace.collectionOf(tab) : workspace.navigation.current);
+  let collection = $derived(workspace.environmentCollection);
 </script>
 
 <header class="app-header">
@@ -20,7 +19,7 @@
     <CollectionPicker
       {collections}
       chosen={workspace.navigation.chosen}
-      onchoose={(id) => workspace.navigation.choose(id)}
+      onchoose={(id) => void workspace.chooseCollection(id)}
     />
   {/if}
   <button type="button" class="app-header__search" onclick={() => (workspace.searching = true)}>

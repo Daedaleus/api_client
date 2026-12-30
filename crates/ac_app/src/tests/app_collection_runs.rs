@@ -238,3 +238,35 @@ async fn data_rows_set_the_iterations() {
         ]
     );
 }
+
+#[tokio::test]
+async fn one_iteration_can_be_repeated_with_its_data() {
+    let fixture =
+        Fixture::with_http(FakeHttpSender::new().reply(Ok(response(200, "text/plain", "again"))));
+    let mut health = fixture.draft(&fixture.health);
+    health.url = "https://health.example.com/{{user}}".into();
+    fixture.save(health).unwrap();
+    fixture.store.add_file("rows.csv", "user\nalice\nbob\n");
+    let mut events = fixture.app.subscribe();
+    let settings = |iteration| CollectionRunSettings {
+        item_id: Some(fixture.health.clone()),
+        data_file: Some("rows.csv".into()),
+        only_iteration: Some(iteration),
+        ..CollectionRunSettings::default()
+    };
+    let ack = start(&fixture, settings(2)).unwrap();
+    assert!(matches!(
+        ack,
+        CommandAck::CollectionRunStarted { total: 1, .. }
+    ));
+    let (results, _) = follow(&mut events).await;
+    assert_eq!(results.len(), 1);
+    assert_eq!(results[0].result.iteration, 2);
+    assert_eq!(
+        fixture.http.sent()[0].url.to_string(),
+        "https://health.example.com/bob"
+    );
+    // An iteration the run does not have (the file got shorter) sends nothing.
+    start(&fixture, settings(3)).unwrap();
+    assert!(follow(&mut events).await.0.is_empty());
+}

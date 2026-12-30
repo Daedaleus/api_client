@@ -205,6 +205,7 @@ pub fn run(
         None => Vec::new(),
     };
     let plan = RunPlan {
+        only_iteration: None,
         environment: args.env.clone(),
         only: args.only.clone(),
         only_item: None,

@@ -98,7 +98,7 @@ describe('sidebar menus', () => {
     expect(fake.updateFromUrl).toHaveBeenCalledWith('c1');
     expect(fake.updateFromFile).toHaveBeenCalledWith('c1');
     expect(fake.openRunner).toHaveBeenCalledWith('c1', 'c1', 'Shop');
-    expect(fake.openFlows).toHaveBeenCalledWith('c1', 'Shop');
+    expect(fake.openFlows).toHaveBeenCalledWith('c1');
     expect(fake.newRequest).toHaveBeenCalledWith('c1', 'c1');
     expect(fake.newFolder).toHaveBeenCalledWith('c1', 'c1');
     expect(fake.defaults.open).toHaveBeenCalledWith('c1', 'c1');

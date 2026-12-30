@@ -1,7 +1,7 @@
 // The collection runner: sends the requests of a collection or folder one
 // after another in the backend, shows each result as it arrives and opens a
-// result's request with its response. The dialog can be hidden while a run
-// goes on; opening it again for the same collection or folder shows it.
+// result's request with its response. A single result can be repeated with
+// its data. A run goes on while another area is shown.
 
 import type { Api } from '../api';
 import { toUserText } from '../errors';
@@ -9,13 +9,13 @@ import { i18n } from '../i18n/i18n.svelte';
 import type {
   AppEvent,
   CollectionRunSettings,
-  EnvironmentDraft,
   RunOutcome,
   RunResult,
   RunStop,
   UserText,
 } from '../types';
 import type { CollectionsState } from './collections.svelte';
+import type { EnvironmentChoice } from './environments.svelte';
 import type { TabsState } from './tabs.svelte';
 
 /** What a run covers: a collection (its own id as `itemId`) or a folder. */
@@ -25,9 +25,8 @@ export interface RunTarget {
   name: string;
 }
 
-/** The settings as the dialog edits them (numbers as typed). */
+/** The settings as the form edits them (numbers as typed). */
 export interface RunnerForm {
-  environmentId: string | null;
   /** Empty: once per data row. */
   iterations: string;
   dataFile: string | null;
@@ -45,14 +44,22 @@ export interface RunEntry {
   outcome: RunOutcome;
 }
 
+/** The results of one request, one per iteration. */
+export interface RunRow {
+  requestId: string;
+  method: string;
+  path: string[];
+  /** By number of the iteration. */
+  cells: Map<number, RunEntry>;
+}
+
 /** Status codes from here on count as failed, unless allowed. */
 const FIRST_ERROR_STATUS = 400;
 /** The data files a run reads. */
 const DATA_EXTENSIONS = ['csv', 'json'];
 
-function emptyForm(environmentId: string | null): RunnerForm {
+function emptyForm(): RunnerForm {
   return {
-    environmentId,
     iterations: '',
     dataFile: null,
     delayMs: '0',
@@ -77,14 +84,18 @@ function wholeNumber(text: string): number | null | undefined {
 }
 
 export class RunnerState {
-  /** The dialog's run target, if the dialog is open. */
+  /** What the area runs. */
   shown = $state<RunTarget | null>(null);
-  form = $state<RunnerForm>(emptyForm(null));
+  form = $state<RunnerForm>(emptyForm());
   /** The run on its way, if any. */
   running = $state<number | null>(null);
   /** How many requests the run sends if nothing stops it. */
   total = $state(0);
   entries = $state<RunEntry[]>([]);
+  /** The result whose details are shown (its `runId`). */
+  selectedRun = $state<number | null>(null);
+  /** The result that is being repeated (its `runId`). */
+  repeating = $state<number | null>(null);
   /** Why the last run ended early, if it did. */
   stopped = $state<RunStop | null>(null);
   /** The last run is over. */
@@ -96,18 +107,49 @@ export class RunnerState {
   readonly #tabs: TabsState;
   /** The target of the last run, so reopening shows its results. */
   #last: RunTarget | null = null;
-  /** Whether the last run counted error statuses as passed. */
-  #allowedErrorStatus = false;
+  /** The settings of the last run, for repeating one of its results. */
+  #lastSettings: CollectionRunSettings | null = null;
+  readonly #environments: EnvironmentChoice;
 
-  constructor(api: Api, collections: CollectionsState, tabs: TabsState) {
+  constructor(
+    api: Api,
+    collections: CollectionsState,
+    tabs: TabsState,
+    environments: EnvironmentChoice,
+  ) {
     this.#api = api;
     this.#collections = collections;
     this.#tabs = tabs;
+    this.#environments = environments;
   }
 
-  /** The environments to choose from. */
-  get environments(): EnvironmentDraft[] {
-    return this.shown ? (this.#collections.find(this.shown.collectionId)?.environments ?? []) : [];
+  /** The result whose details are shown. */
+  get selected(): RunEntry | undefined {
+    return this.entries.find((entry) => entry.runId === this.selectedRun);
+  }
+
+  /** The results as a table: a row per request, in the order they were sent. */
+  get rows(): RunRow[] {
+    // Built anew for each reader, never changed afterwards.
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity
+    const rows = new Map<string, RunRow>();
+    for (const entry of this.entries) {
+      const { requestId, result } = entry;
+      let row = rows.get(requestId);
+      if (!row) {
+        // eslint-disable-next-line svelte/prefer-svelte-reactivity
+        row = { requestId, method: result.method, path: result.path, cells: new Map() };
+        rows.set(requestId, row);
+      }
+      row.cells.set(result.iteration, entry);
+    }
+    return [...rows.values()];
+  }
+
+  /** The numbers of the iterations with results. */
+  get iterations(): number[] {
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity
+    return [...new Set(this.entries.map((entry) => entry.result.iteration))].sort((a, b) => a - b);
   }
 
   /** Results that passed and failed so far. */
@@ -116,37 +158,27 @@ export class RunnerState {
     return { passed: passedCount, failed: this.entries.length - passedCount };
   }
 
-  /** The results come from more than one iteration. */
-  get iterated(): boolean {
-    return this.entries.some((entry) => entry.result.iteration > 1);
-  }
-
   passed(entry: RunEntry): boolean {
-    return passed(entry.result, this.#allowedErrorStatus);
+    return passed(entry.result, this.#lastSettings?.allowErrorStatus ?? false);
   }
 
   /**
-   * Opens the dialog for `target` with the collection's chosen environment;
-   * for the target of the last run its settings and results stay.
+   * Shows `target`; for the target of the last run its settings and results
+   * stay, and while another one runs, that is shown.
    */
-  open(target: RunTarget, environmentId: string | null): void {
+  open(target: RunTarget): void {
     const same =
       this.#last?.collectionId === target.collectionId && this.#last.itemId === target.itemId;
     if (!same && this.running === null) {
-      this.form = emptyForm(environmentId);
+      this.form = emptyForm();
       this.entries = [];
+      this.selectedRun = null;
       this.finished = false;
       this.stopped = null;
       this.#last = null;
     }
     this.error = null;
     this.shown = same || this.running === null ? target : this.#last;
-  }
-
-  /** Hides the dialog; a run goes on. */
-  close(): void {
-    this.shown = null;
-    this.error = null;
   }
 
   async pickDataFile(): Promise<void> {
@@ -167,6 +199,32 @@ export class RunnerState {
     if (!target || this.running !== null) return;
     const settings = this.#settings(target);
     if (!settings) return;
+    const total = await this.#run(target, settings);
+    if (total === null) return;
+    this.#last = target;
+    this.#lastSettings = settings;
+    this.total = total;
+    this.entries = [];
+    this.selectedRun = null;
+    this.stopped = null;
+    this.finished = false;
+  }
+
+  /** Sends one result's request again, with the data of its iteration. */
+  async repeat(entry: RunEntry): Promise<void> {
+    if (!this.#last || !this.#lastSettings || this.running !== null) return;
+    const { environmentId } = this.#environment(this.#last);
+    const started = await this.#run(this.#last, {
+      ...this.#lastSettings,
+      environmentId,
+      itemId: entry.requestId,
+      onlyIteration: entry.result.iteration,
+    });
+    if (started !== null) this.repeating = entry.runId;
+  }
+
+  /** Starts a run; how many requests it sends, or `null` (with an error). */
+  async #run(target: RunTarget, settings: CollectionRunSettings): Promise<number | null> {
     this.error = null;
     try {
       const ack = await this.#api.execute({
@@ -175,16 +233,17 @@ export class RunnerState {
         settings,
       });
       if (ack.type !== 'collectionRunStarted') throw new Error(`unexpected answer ${ack.type}`);
-      this.#last = target;
-      this.#allowedErrorStatus = settings.allowErrorStatus ?? false;
       this.running = ack.collectionRunId;
-      this.total = ack.total;
-      this.entries = [];
-      this.stopped = null;
-      this.finished = false;
+      return ack.total;
     } catch (error) {
       this.error = toUserText(error);
+      return null;
     }
+  }
+
+  #environment({ collectionId }: RunTarget): { environmentId: string | null } {
+    const collection = this.#collections.find(collectionId);
+    return { environmentId: this.#environments.of(collection)?.id ?? null };
   }
 
   /** Stops the run after the request on its way. */
@@ -200,20 +259,29 @@ export class RunnerState {
   /** Takes the results and the end of the run on its way. */
   handle(event: AppEvent): void {
     if (event.type === 'collectionRunProgress' && event.collectionRunId === this.running) {
-      this.entries.push({
+      const entry = {
         runId: event.runId,
         requestId: event.requestId,
         result: event.result,
         outcome: event.outcome,
-      });
+      };
+      const repeated = this.entries.findIndex(({ runId }) => runId === this.repeating);
+      if (repeated < 0) {
+        this.entries.push(entry);
+      } else {
+        this.entries[repeated] = entry;
+        this.selectedRun = entry.runId;
+      }
     } else if (event.type === 'collectionRunFinished' && event.collectionRunId === this.running) {
       this.running = null;
       this.finished = true;
-      this.stopped = event.stopped ?? null;
+      // How a repeated request went says nothing about the run before.
+      if (this.repeating === null) this.stopped = event.stopped ?? null;
+      this.repeating = null;
     }
   }
 
-  /** Opens the result's request in a tab with this response; the dialog hides. */
+  /** Opens the result's request in a tab with this response. */
   async openEntry(entry: RunEntry): Promise<void> {
     const target = this.#last;
     if (!target) return;
@@ -224,7 +292,6 @@ export class RunnerState {
         tab.outcome = entry.outcome;
         tab.outcomeRun = entry.runId;
       }
-      this.close();
     } catch (error) {
       this.error = toUserText(error);
     }
@@ -244,7 +311,7 @@ export class RunnerState {
     }
     return {
       itemId: target.itemId,
-      environmentId: this.form.environmentId,
+      ...this.#environment(target),
       iterations,
       dataFile: this.form.dataFile,
       delayMs: delayMs ?? 0,

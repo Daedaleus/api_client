@@ -242,11 +242,46 @@ describe('WorkspacePage', () => {
     expect(await screen.findByText('Health')).toBeInTheDocument();
 
     await userEvent.click(rail.getByRole('button', { name: 'Runs' }));
-    expect(await screen.findByRole('dialog')).toHaveTextContent('Shop');
-    await userEvent.click(screen.getByRole('button', { name: 'Close' }));
-    api.queryAnswers.push({ type: 'collection', collection: shop() });
+    expect(await screen.findByRole('heading', { name: 'Run “Shop”' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Environment' })).toBeInTheDocument();
+    api.answers.push({ type: 'collectionRunStarted', collectionRunId: 3, total: 2 });
+    await fireEvent.keyDown(window, { key: 'Enter', ctrlKey: true });
+    await waitFor(() => expect(api.commands.at(-1)?.type).toBe('startCollectionRun'));
+    api.handler?.({ type: 'collectionRunFinished', collectionRunId: 3, stopped: null });
+  });
+
+  it('writes a flow next to the tree and goes back to requests', async () => {
+    const { api } = await setup();
+    const rail = within(screen.getByRole('navigation', { name: 'Areas' }));
+    api.queryAnswers.push(
+      { type: 'collection', collection: { ...shop(), flows: ['order'] } },
+      { type: 'flow', source: "test('a', async () => {" },
+    );
     await userEvent.click(rail.getByRole('button', { name: 'Flows' }));
-    expect(await screen.findByRole('dialog')).toHaveTextContent('Flows of “Shop”');
+    expect(await screen.findByRole('textbox', { name: 'Code of the flow' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Send “Health” in the flow' }));
+    expect(await screen.findByRole('button', { name: 'order •' })).toBeInTheDocument();
+    api.answers.push({ type: 'flowSaved' });
+    await fireEvent.keyDown(window, { key: 's', ctrlKey: true });
+    await waitFor(() =>
+      expect(api.commands.at(-1)).toMatchObject({
+        type: 'saveFlow',
+        source: `test('a', async () => {\n  await send("Health");`,
+      }),
+    );
+    api.answers.push({ type: 'collectionRunStarted', collectionRunId: 5, total: 1 });
+    await fireEvent.keyDown(window, { key: 'Enter', ctrlKey: true });
+    await waitFor(() => expect(api.commands.at(-1)?.type).toBe('startFlowRun'));
+
+    // Another collection chosen in the header stays with the flows.
+    api.queryAnswers.push({ type: 'collection', collection: { ...shop(), flows: ['order'] } });
+    await userEvent.selectOptions(
+      screen.getByRole('combobox', { name: 'Switch collection' }),
+      'Shop',
+    );
+    expect(screen.getByRole('textbox', { name: 'Code of the flow' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'GET Health' }));
+    expect(await screen.findByRole('textbox', { name: 'URL' })).toBeInTheDocument();
   });
 
   it('shows the environment of the request in front only', async () => {

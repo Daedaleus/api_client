@@ -35,6 +35,15 @@ export function requestNames(collection: CollectionView): RequestName[] {
   return [...names.values()];
 }
 
+/** The path of the request `id` as flows name it. */
+export function requestPath(collection: CollectionView, id: string): string | null {
+  const place = locate(collection, id);
+  if (!place) return null;
+  const folders = foldersAround(collection, id);
+  const item = (folders.at(-1)?.items ?? collection.items)[place.index];
+  return [...folders, item].map((part) => part?.name).join('/');
+}
+
 /** The path of the first request as flows name it, e.g. `Auth/Login`. */
 export function firstRequestPath(collection: CollectionView): string | null {
   return requestNames(collection)[0]?.path ?? null;

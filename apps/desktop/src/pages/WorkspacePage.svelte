@@ -6,8 +6,8 @@
   import EnvironmentEditor from '../components/organisms/EnvironmentEditor.svelte';
   import RecipientsDialog from '../components/organisms/RecipientsDialog.svelte';
   import CookiesDialog from '../components/organisms/CookiesDialog.svelte';
-  import FlowsDialog from '../components/organisms/FlowsDialog.svelte';
-  import RunnerDialog from '../components/organisms/RunnerDialog.svelte';
+  import FlowArea from '../components/organisms/FlowArea.svelte';
+  import RunArea from '../components/organisms/RunArea.svelte';
   import CurlImportDialog from '../components/organisms/CurlImportDialog.svelte';
   import DefaultsDialog from '../components/organisms/DefaultsDialog.svelte';
   import GrpcMethodsDialog from '../components/organisms/GrpcMethodsDialog.svelte';
@@ -62,6 +62,13 @@
     return () => clearTimeout(timer);
   });
 
+  // The same for the text of a flow.
+  $effect(() => {
+    void [workspace.flows.source, workspace.flows.selected, workspace.flows.dirty];
+    const timer = setTimeout(() => workspace.flows.rememberDraft(), REMEMBER_DELAY);
+    return () => clearTimeout(timer);
+  });
+
   // A choice of one collection moves on with the tab in front.
   $effect(() => {
     const tab = workspace.tabs.active;
@@ -72,8 +79,14 @@
     const action = shortcutFor(event);
     if (action === null) return;
     const tab = workspace.tabs.active;
+    const { area } = workspace.navigation;
     switch (action) {
       case 'save':
+        if (area === 'flows') {
+          void workspace.flows.save();
+          break;
+        }
+        if (area === 'runs') return;
         if (!tab?.saved) return;
         void workspace.save(tab);
         break;
@@ -81,6 +94,10 @@
         workspace.tabs.openScratch();
         break;
       case 'send':
+        if (area === 'flows' || area === 'runs') {
+          void (area === 'flows' ? workspace.flows.run('selected') : workspace.runner.start());
+          break;
+        }
         if (!tab || tab.sending) return;
         void workspace.send(tab);
         break;
@@ -108,8 +125,12 @@
     <NavigationRail {workspace} />
     <Sidebar {workspace} />
     <main class="workspace-page__main">
-      <TabBar {workspace} />
-      {#if workspace.tabs.active}
+      {#if workspace.navigation.area === 'flows'}
+        <FlowArea flows={workspace.flows} assist={workspace.flowAssist} />
+      {:else if workspace.navigation.area === 'runs'}
+        <RunArea runner={workspace.runner} />
+      {:else if workspace.tabs.active}
+        <TabBar {workspace} />
         {@const tab = workspace.tabs.active}
         <div class="workspace-page__editor">
           <RequestEditor
@@ -167,8 +188,6 @@
     <RecipientsDialog recipients={workspace.recipients} />
   {/if}
   <CookiesDialog cookies={workspace.cookies} />
-  <FlowsDialog flows={workspace.flows} assist={workspace.flowAssist} />
-  <RunnerDialog runner={workspace.runner} />
   <DialogHost dialogs={workspace.dialogs} />
 </div>
 

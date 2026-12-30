@@ -6,7 +6,12 @@
   import { EditorState, StateEffect, type Extension } from '@codemirror/state';
   import { EditorView, placeholder as placeholderText } from '@codemirror/view';
 
-  import { editing, replaceText } from '../../lib/code-editing';
+  import {
+    editing,
+    goToLine as showLine,
+    insertLine as addLine,
+    replaceText,
+  } from '../../lib/code-editing';
   import { complete, toDiagnostics, type ScriptAssist } from '../../lib/script-assist';
 
   interface Props {
@@ -16,9 +21,11 @@
     placeholder?: string;
     /** Checker and completion; without it a plain code editor. */
     assist?: ScriptAssist | undefined;
+    /** As high as its container, scrolling inside. */
+    fill?: boolean;
   }
 
-  let { value = $bindable(), label, placeholder = '', assist }: Props = $props();
+  let { value = $bindable(), label, placeholder = '', assist, fill = false }: Props = $props();
 
   let host = $state<HTMLDivElement>();
   let view: EditorView | undefined;
@@ -33,12 +40,27 @@
   /** The script editor is at least a few lines high. */
   const size = EditorView.theme({ '.cm-content': { minHeight: '7.5em' } });
 
+  const filled = EditorView.theme({
+    '&': { height: '100%' },
+    '.cm-scroller': { overflow: 'auto' },
+  });
+
+  /** Adds a line of code at the cursor. */
+  export function insertLine(code: string): void {
+    if (view) addLine(view, code);
+  }
+
+  /** Shows a line and puts the cursor there. */
+  export function goToLine(line: number): void {
+    if (view) showLine(view, line);
+  }
+
   function extensions(): Extension[] {
     const base: Extension[] = [
       editing(label, (text) => (value = text)),
       javascript({ typescript: true }),
       placeholderText(placeholder),
-      size,
+      fill ? filled : size,
     ];
     if (!assist) return base;
     const checker = assist;
@@ -82,10 +104,14 @@
   });
 </script>
 
-<div class="script-editor" bind:this={host}></div>
+<div class="script-editor" class:script-editor--fill={fill} bind:this={host}></div>
 
 <style>
   .script-editor {
     min-width: 0;
+  }
+
+  .script-editor--fill {
+    height: 100%;
   }
 </style>

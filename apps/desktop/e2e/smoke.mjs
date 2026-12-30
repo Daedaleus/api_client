@@ -1446,6 +1446,10 @@ check(
 
 // Every sent request is in the history, the secret of step 6 never.
 const historyFile = path.join(webviewData, 'history.jsonl');
+const historyLength = () =>
+  readFileSync(historyFile, 'utf8')
+    .split('\n')
+    .filter((line) => line.trim()).length;
 const historyText = readFileSync(historyFile, 'utf8');
 check(
   historyText.includes('/echo') && historyText.includes('"version":1'),
@@ -1673,30 +1677,43 @@ check(true, 'request went through the configured proxy');
 // --- 26. Collection runner ------------------------------------------------------
 
 // The folder "Products" runs twice from its menu; every request of each
-// iteration shows up in the dialog, and a result opens as a tab with its
+// iteration shows up in the table, and a result opens as a tab with its
 // response.
 await chooseFromItemMenu('Products', 'run');
-await waitFor(`!!document.querySelector('.runner-dialog form')`, 'runner dialog');
-await evaluate(setValue('.runner-dialog input.runner-dialog__input', '2'));
-await evaluate(`document.querySelector('.runner-dialog [type=submit]').click()`);
-const runNames = await waitFor(
+await waitFor(`!!document.querySelector('.run-area')`, 'runs');
+await evaluate(setValue('.run-area input.run-area__input', '2'));
+await evaluate(`document.querySelector('.run-area [type=submit]').click()`);
+const RUN_ROWS = `[...document.querySelectorAll('.run-table tbody tr')].map((row) => ({
+  name: row.querySelector('.run-table__path').textContent,
+  results: row.querySelectorAll('.run-table__result').length,
+}))`;
+const runDone = (rows) =>
   `(() => {
-    const done = !!document.querySelector('.runner-dialog [type=submit]');
-    const names = [...document.querySelectorAll('.runner-dialog__name')].map((name) => name.textContent);
-    return done && names.length > 0 ? names : null;
-  })()`,
-  'runner results',
-);
-const firstIteration = runNames.slice(0, runNames.length / 2);
+    const rows = ${rows};
+    return document.querySelector('.run-area [type=submit]') && rows.length > 0 ? rows : null;
+  })()`;
+const runRows = await waitFor(runDone(RUN_ROWS), 'run results');
 check(
-  runNames.length % 2 === 0 &&
-    firstIteration.some((name) => name.endsWith(` / ${copyFile}`)) &&
-    JSON.stringify(firstIteration) === JSON.stringify(runNames.slice(runNames.length / 2)),
-  `runner ran the folder twice (${firstIteration.join(', ')})`,
+  runRows.some(({ name }) => name.endsWith(` / ${copyFile}`)) &&
+    runRows.every(({ results }) => results === 2),
+  `runner ran the folder twice (${runRows.map(({ name }) => name).join(', ')})`,
 );
-await evaluate(`document.querySelector('.runner-dialog__result').click()`);
+// One result alone, in its place.
+await evaluate(`document.querySelectorAll('.run-table__result')[1].click()`);
+await waitFor(`!!document.querySelector('.run-details')`, 'details of the result');
+const summary = () => evaluate(`document.querySelector('.run-area__status').textContent.trim()`);
+const summaryBefore = await summary();
+const historyBefore = historyLength();
+await evaluate(`document.querySelector('.run-details .button').click()`);
+for (let attempt = 0; attempt < 50 && historyLength() === historyBefore; attempt += 1) {
+  await new Promise((resolve) => setTimeout(resolve, 100));
+}
+check(historyLength() === historyBefore + 1, 'repeating sent exactly one request');
+await waitFor(runDone(RUN_ROWS), 'repeated result');
+check((await summary()) === summaryBefore, 'a single result was repeated in its place');
+await evaluate(`document.querySelectorAll('.run-details .button')[1].click()`);
 await waitFor(
-  `!document.querySelector('.runner-dialog') && !!document.querySelector('.response-body__text')`,
+  `!document.querySelector('.run-area') && !!document.querySelector('.response-body__text')`,
   'run result opened as a tab',
 );
 check(true, 'run result opened with its response');
@@ -1758,12 +1775,12 @@ await evaluate(
 );
 await waitFor(`!!document.querySelector('.menu [data-item="flows"]')`, 'menu entry flows');
 await evaluate(`document.querySelector('.menu [data-item="flows"]').click()`);
-await waitFor(`!!document.querySelector('.flows-dialog__list')`, 'flows dialog');
-await evaluate(`document.querySelector('.flows-dialog__list > .button').click()`);
+await waitFor(`!!document.querySelector('.flow-area__list')`, 'flows');
+await evaluate(`document.querySelector('.flow-area__list > .button').click()`);
 await waitFor(`!!document.querySelector('.dialog-host input')`, 'name of the flow');
 await evaluate(setValue('.dialog-host input', 'Smoke flow'));
 await evaluate(`document.querySelector('.dialog-host [type=submit]').click()`);
-await waitFor(`!!document.querySelector('.flows-dialog .cm-content')`, 'flow editor');
+await waitFor(`!!document.querySelector('.flow-area .cm-content')`, 'flow editor');
 const flowFile = path.join(collectionDir, 'flows', 'smoke-flow.flow.ts');
 check(
   readFileSync(flowFile, 'utf8').includes('await send('),
@@ -1771,7 +1788,7 @@ check(
 );
 // Suggestions: requests in `send`, and what TypeScript and the API know.
 const typeInFlow = (text) => `(() => {
-  document.querySelector('.flows-dialog .cm-content').focus();
+  document.querySelector('.flow-area .cm-content').focus();
   document.execCommand('selectAll');
   document.execCommand('insertText', false, ${JSON.stringify(text)});
 })()`;
@@ -1792,7 +1809,7 @@ check(true, 'flow editor suggests the requests of the collection');
 check(
   await evaluate(`(() => {
     const background = (selector) =>
-      getComputedStyle(document.querySelector('.flows-dialog ' + selector)).backgroundColor;
+      getComputedStyle(document.querySelector('.flow-area ' + selector)).backgroundColor;
     return background('.cm-tooltip') === background('.cm-gutters');
   })()`),
   'suggestions have the colours of the theme',
@@ -1806,6 +1823,17 @@ await flowSuggestions('expect');
 await evaluate(typeInFlow('awa'));
 await flowSuggestions('await');
 check(true, 'flow editor suggests the API and TypeScript');
+// The tree stays next to the editor; its plus adds a request to the flow.
+await evaluate(typeInFlow("test('x', async () => {"));
+await evaluate(
+  `[...document.querySelectorAll('.tree-node__row')].find((row) => row.textContent.includes(${JSON.stringify(copyFile)})).querySelector('.icon-button').click()`,
+);
+check(
+  await evaluate(
+    `document.querySelector('.flow-area .cm-content').textContent.includes(${JSON.stringify(`await send("Products/${copyFile}");`)})`,
+  ),
+  'a request from the tree was inserted into the flow',
+);
 writeFileSync(path.join(collectionDir, 'flows', 'users.csv'), 'name\nAda\nBob\n');
 const flowSource = `test.each(dataFile('users.csv'))('greets $name', { retries: 1 }, (user) => {
   expect(user.name).toHaveLength(3);
@@ -1820,14 +1848,14 @@ test('fails', async () => {
 });
 `;
 await evaluate(`(() => {
-  document.querySelector('.flows-dialog .cm-content').focus();
+  document.querySelector('.flow-area .cm-content').focus();
   document.execCommand('selectAll');
   document.execCommand('insertText', false, ${JSON.stringify(flowSource)});
 })()`);
-await evaluate(`document.querySelector('.flows-dialog__run .button--primary').click()`);
+await evaluate(`document.querySelector('.flow-area__header .button--primary').click()`);
 const flowResults = await waitFor(
   `(() => {
-    const done = !!document.querySelector('.flows-dialog__run .button--primary');
+    const done = !!document.querySelector('.flow-area__header .button--primary');
     const results = document.querySelector('.flow-results')?.textContent;
     return done && results ? results : null;
   })()`,
@@ -1852,7 +1880,7 @@ check(
 );
 // A request in the timeline opens with the response it got.
 await evaluate(`document.querySelector('.flow-timeline__open').click()`);
-await waitFor(`!document.querySelector('.flows-dialog')`, 'flows dialog closed');
+await waitFor(`!document.querySelector('.flow-area')`, 'request area');
 await waitFor(
   `document.querySelector('.tab-bar [aria-selected="true"]')?.textContent.includes(${JSON.stringify(copyFile)}) && document.querySelector('.response')?.textContent.includes('200')`,
   'response of the flow',

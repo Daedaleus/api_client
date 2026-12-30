@@ -1,6 +1,6 @@
 import { currentCompletions, startCompletion } from '@codemirror/autocomplete';
 import { EditorView } from '@codemirror/view';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
+import { render, screen, waitFor, within } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -8,7 +8,7 @@ import { i18n } from '../../lib/i18n/i18n.svelte';
 import type { CollectionView, FlowResult, FlowTimelineEntry } from '../../lib/types';
 import { Workspace } from '../../lib/workspace/workspace.svelte';
 import { changed, FakeApi, memoryStorage, OK, shop } from '../../test/fake-api';
-import FlowsDialog from './FlowsDialog.svelte';
+import FlowArea from './FlowArea.svelte';
 
 const withFlows = (...flows: string[]): CollectionView => ({ ...shop(), flows });
 const source = (text: string) => ({ type: 'flow', source: text }) as const;
@@ -65,7 +65,7 @@ const order: FlowResult = {
   ],
 };
 
-/** The dialog for `Shop` with these flows; the first one is `source of a`. */
+/** The area for `Shop` with these flows; the first one is `source of a`. */
 async function setup(...flows: string[]) {
   const api = new FakeApi();
   const storage = memoryStorage({ activeEnvironments: JSON.stringify({ c1: 'e1' }) });
@@ -74,10 +74,9 @@ async function setup(...flows: string[]) {
   await workspace.connect();
   api.queryAnswers.push({ type: 'collection', collection: withFlows(...flows) });
   if (flows.length > 0) api.queryAnswers.push(source('source of a'));
-  render(FlowsDialog, { flows: workspace.flows, assist: workspace.flowAssist });
-  await workspace.openFlows('c1', 'Shop');
-  await screen.findByRole('dialog', { name: 'Flows of “Shop”' });
-  return { api, workspace, flows: workspace.flows };
+  render(FlowArea, { flows: workspace.flows, assist: workspace.flowAssist });
+  await workspace.openFlows('c1');
+  return { api, workspace, storage, flows: workspace.flows };
 }
 
 /** Answers the open question with `ok`. */
@@ -100,7 +99,7 @@ const editor = () =>
   EditorView.findFromDOM(screen.getByRole('textbox', { name: 'Code of the flow' }))!;
 const click = (name: string) => userEvent.click(screen.getByRole('button', { name }));
 
-describe('FlowsDialog', () => {
+describe('FlowArea', () => {
   beforeEach(() => i18n.setLocale('en'));
 
   it('creates a flow that sends the first request, and saves changes', async () => {
@@ -117,7 +116,7 @@ describe('FlowsDialog', () => {
     editor().dispatch({ changes: { from: 0, insert: '// new\n' } });
     expect(await screen.findByRole('button', { name: 'my-order •' })).toBeInTheDocument();
     api.answers.push({ type: 'flowSaved' });
-    await fireEvent.keyDown(screen.getByRole('dialog'), { key: 's', ctrlKey: true });
+    await click('Save');
     await waitFor(() => expect(flows.dirty).toBe(false));
     expect(api.commands.at(-1)).toMatchObject({ type: 'saveFlow', name: 'my-order' });
   });
@@ -143,7 +142,7 @@ describe('FlowsDialog', () => {
   });
 
   it('saves, runs and shows what each test did', async () => {
-    const { api, flows } = await setup('order', 'other');
+    const { api, workspace, flows } = await setup('order', 'other');
     editor().dispatch({ changes: { from: 0, insert: '// x\n' } });
     api.answers.push(
       { type: 'flowSaved' },
@@ -164,7 +163,8 @@ describe('FlowsDialog', () => {
     expect(timeline).toHaveTextContent('✗ orders');
     expect(timeline).toHaveTextContent('✓ expected 1 to be 1');
     expect(timeline).toHaveTextContent('Attempt 2');
-    expect(timeline.querySelectorAll('.flow-timeline__bar')).toHaveLength(3);
+    expect(timeline.querySelectorAll('.flow-timeline__station')).toHaveLength(3);
+    expect(screen.getByText('1 of 2 passed')).toBeInTheDocument();
     expect(results).toHaveTextContent('POST Auth/Login – 500');
     expect(results).toHaveTextContent('token t0k');
     expect(results).toHaveTextContent('retried 1×');
@@ -172,7 +172,7 @@ describe('FlowsDialog', () => {
     expect(results.querySelectorAll('details[open]')).toHaveLength(1);
     expect(screen.getByRole('status')).toHaveTextContent('Not everything passed.');
 
-    await userEvent.selectOptions(screen.getByLabelText('Environment'), '');
+    workspace.environments.choose('c1', null);
     api.answers.push({ type: 'collectionRunStarted', collectionRunId: 5, total: 2 });
     await click('Run all');
     expect(api.commands.at(-1)).toMatchObject({ environmentId: null, name: null });
@@ -203,7 +203,9 @@ describe('FlowsDialog', () => {
     });
     api.handler?.({ type: 'flowFinished', collectionRunId: 4, result: order });
     await userEvent.click(await screen.findByRole('button', { name: 'POST Auth/Login' }));
-    await waitFor(() => expect(flows.shown).toBeNull());
+    // The request shows up in its tab, the flow stays as it was.
+    await waitFor(() => expect(workspace.navigation.area).toBe('requests'));
+    expect(flows.selected).toBe('order');
     expect(workspace.tabs.active?.outcome).toEqual(OK);
     expect(workspace.tabs.active?.outcomeRun).toBe(7);
     // Nothing is known about other sendings.
@@ -223,8 +225,61 @@ describe('FlowsDialog', () => {
     await answer(workspace, true);
     await left;
     await waitFor(() => expect(editor().state.doc.toString()).toBe('source of b'));
-    await fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('keeps unsaved text while elsewhere and for the next start', async () => {
+    const { api, workspace, storage, flows } = await setup('a', 'b');
+    flows.source = 'unsaved';
+    flows.rememberDraft();
+    workspace.go('requests');
+    api.queryAnswers.push({ type: 'collection', collection: withFlows('a', 'b') });
+    await workspace.showArea('flows');
+    expect(flows.source).toBe('unsaved');
+
+    // The next start opens the flow with the unsaved text.
+    const again = new Workspace(api, storage);
+    again.collections.apply(shop());
+    api.queryAnswers.push(
+      { type: 'collection', collection: withFlows('b', 'a') },
+      source('source of a'),
+    );
+    await again.openFlows('c1');
+    expect(again.flows.selected).toBe('a');
+    expect(again.flows.source).toBe('unsaved');
+    expect(again.flows.dirty).toBe(true);
+    api.answers.push({ type: 'flowSaved' });
+    await again.flows.save();
+    expect(storage.getItem('flowDrafts')).toBe('{}');
+  });
+
+  it('inserts requests at the cursor and leads to the failed line', async () => {
+    const { api, flows } = await setup('order');
+    const text = "test('a', async () => {\n\n});";
+    flows.source = text;
+    await waitFor(() => expect(editor().state.doc.toString()).toBe(text));
+    flows.insertRequest('r1');
+    flows.insertRequest('r1');
+    flows.insertRequest('gone');
+    const line = '  await send("Auth/Login");';
+    await waitFor(() =>
+      expect(flows.source).toBe(`test('a', async () => {\n${line}\n${line}\n\n});`),
+    );
+    // A blank line is used instead of adding one.
+    editor().dispatch({ selection: { anchor: editor().state.doc.line(4).from } });
+    flows.insertRequest('r1');
+    await waitFor(() => expect(flows.source.split('\n')).toHaveLength(5));
+
+    api.answers.push(
+      { type: 'flowSaved' },
+      { type: 'collectionRunStarted', collectionRunId: 4, total: 1 },
+    );
+    await flows.run('all');
+    api.handler?.({ type: 'flowFinished', collectionRunId: 4, result: order });
+    await userEvent.click(await screen.findByRole('button', { name: 'Go to line 4' }));
+    await waitFor(() => {
+      const { doc, selection } = editor().state;
+      expect(doc.lineAt(selection.main.head).number).toBe(4);
+    });
   });
 
   it('deletes a flow after asking and shows the next', async () => {
@@ -238,19 +293,19 @@ describe('FlowsDialog', () => {
     expect(flows.selected).toBe('b');
   });
 
-  it('keeps results while hidden and shows failures', async () => {
+  it('keeps results while elsewhere and shows failures', async () => {
     const { api, workspace, flows } = await setup('order');
     api.answers.push({ type: 'collectionRunStarted', collectionRunId: 1, total: 1 });
     await flows.run('all');
-    await flows.close();
+    workspace.go('requests');
     api.handler?.({ type: 'flowFinished', collectionRunId: 1, result: order });
-    // While it runs, the dialog opens with the running collection.
+    // While it runs, the area opens with the running collection.
     api.queryAnswers.push(
       { type: 'collection', collection: withFlows('order') },
       { fail: { key: 'error.unknown_flow', args: { name: 'order' } } },
     );
-    await workspace.openFlows('c2', 'Other');
-    expect(flows.shown).toEqual({ collectionId: 'c1', name: 'Shop' });
+    await workspace.openFlows('c2');
+    expect(flows.shown).toBe('c1');
     expect(flows.results).toHaveLength(1);
     expect(await screen.findByRole('alert')).toHaveTextContent('No flow named “order”.');
   });

@@ -45,7 +45,7 @@ impl<
         let prepared = self.prepare_run(collection_id, &plan)?;
         let total = u32::try_from(prepared.len())
             .unwrap_or(u32::MAX)
-            .saturating_mul(plan.iteration_count());
+            .saturating_mul(u32::try_from(plan.iterations_to_run().len()).unwrap_or(u32::MAX));
         let id = CollectionRunId(self.inner.next_run.fetch_add(1, Ordering::Relaxed));
         let cancel = Arc::new(AtomicBool::new(false));
         self.collection_runs().insert(id, Arc::clone(&cancel));
@@ -127,6 +127,7 @@ impl<
             only: None,
             only_item,
             iterations: settings.iterations,
+            only_iteration: settings.only_iteration,
             data,
             delay: Duration::from_millis(settings.delay_ms.into()),
             stop_on_failure: settings.stop_on_failure,

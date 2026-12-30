@@ -58,11 +58,11 @@ merge) are shown after the listed ones, sorted by name.
 
 ## Running a collection or folder
 
-*Runs* in the navigation, or *Run …* in the menu of a collection or folder, sends all its requests one
-after another, in tree order, and shows each result as it arrives (status,
-time, tests passed).
+*Runs* in the navigation, or *Run …* in the menu of a collection or folder,
+sends all its requests one after another, in tree order, with the
+environment chosen at the top right. The results fill a table: a row per
+request, a column per iteration.
 
-- **Environment**: the one the requests are sent with.
 - **Data file** (CSV or JSON): one iteration per row; the columns become
   variables and win over environment, collection, folder and request
   variables.
@@ -70,15 +70,15 @@ time, tests passed).
 - **Stop at the first failure**; **status 400 and above counts as passed**
   for APIs where an error status is the expected answer.
 
-**Stop** cancels the run after the current request. A result opens as a
-tab with its response. The same runs work in CI with the
+**Stop** cancels the run after the current request. Click a result to see its
+tests; **Open response** shows it in a tab, and **Repeat only this one**
+sends that request again with the data of its iteration. The same runs work in CI with the
 [command line runner](../cli.md).
 
 ## Flows: tests over several requests
 
 *Flows* in the navigation, or *Flows …* in the menu of a collection, opens
-its flows. A flow is a small
-TypeScript file that sends several requests of the collection and checks the
+its flows next to the tree of requests. A flow is a small TypeScript file that sends several requests of the collection and checks the
 responses, e.g. sign in, create an order, delete it again
 ([what flows can do](../scripting.md#flows)).
 
@@ -86,12 +86,15 @@ responses, e.g. sign in, create an order, delete it again
   The editor marks mistakes and suggests names while you type: the API,
   TypeScript, in `send('…')` the requests of the collection with their
   folders, and in `env.get('…')` its variables. **Ctrl+Space** asks for
-  suggestions.
-- **Run flow** and **Run all** save first, then run with the chosen
-  environment. Every test is listed with its time; open one to see its
-  timeline: steps, requests, checks and log lines in order, with a bar for
-  when they happened. Click a request to open it with the response it got.
-  Failed tests are open already.
+  suggestions. The plus next to a request in the tree adds a line that sends
+  it.
+- **Run flow** and **Run all** save first, then run with the
+  environment chosen at the top right. The last run shows every test with
+  its time; open one to follow its steps and requests like stations of a
+  line, with their checks and log lines. Click a request to open it with the
+  response it got. Failed tests are open already and lead to the failed line.
+- You can leave a flow unsaved to look something up: the text stays, also
+  after a restart.
 - **Delete** moves the file to the trash.
 
 Flows are files in the collection's `flows` folder, so they go into git with

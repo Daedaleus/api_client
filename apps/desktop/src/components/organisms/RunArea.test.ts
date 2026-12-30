@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/svelte';
+import { render, screen, waitFor, within } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -7,7 +7,7 @@ import { passed } from '../../lib/workspace/runner.svelte';
 import { Workspace } from '../../lib/workspace/workspace.svelte';
 import { FakeApi, OK, memoryStorage, shop } from '../../test/fake-api';
 import type { RunResult } from '../../lib/types';
-import RunnerDialog from './RunnerDialog.svelte';
+import RunArea from './RunArea.svelte';
 
 const login: RunResult = {
   iteration: 1,
@@ -31,7 +31,7 @@ async function setup() {
   const workspace = new Workspace(api, storage);
   workspace.collections.apply(shop());
   await workspace.connect();
-  render(RunnerDialog, { runner: workspace.runner });
+  render(RunArea, { runner: workspace.runner });
   return { api, workspace };
 }
 
@@ -46,15 +46,14 @@ function progress(api: FakeApi, collectionRunId: number, runId: number, result: 
   });
 }
 
-describe('RunnerDialog', () => {
+describe('RunArea', () => {
   beforeEach(() => i18n.setLocale('en'));
 
   it('runs with the settings, shows results as they come and can stop', async () => {
     const { api, workspace } = await setup();
     workspace.openRunner('c1', 'c1', 'Shop');
-    const dialog = await screen.findByRole('dialog');
-    expect(dialog).toHaveTextContent('Run “Shop”');
-    expect(screen.getByLabelText('Environment')).toHaveValue('e1');
+    expect(await screen.findByRole('heading', { name: 'Run “Shop”' })).toBeInTheDocument();
+    expect(workspace.navigation.area).toBe('runs');
     await userEvent.type(screen.getByLabelText('Iterations (empty: one per data row)'), '2');
     const delay = screen.getByLabelText('Pause between requests (ms)');
     await userEvent.clear(delay);
@@ -82,11 +81,12 @@ describe('RunnerDialog', () => {
     progress(api, 99, 100, login);
     const status = await screen.findByRole('status');
     expect(status).toHaveTextContent('2 of 4 · 1 passed, 1 failed');
-    const rows = within(screen.getByRole('list', { name: 'Results' })).getAllByRole('button');
-    expect(rows).toHaveLength(2);
-    expect(rows[0]).toHaveTextContent('✓ Iteration 1 POST Auth / Login 201 12 ms 1/1 tests');
-    expect(rows[1]).toHaveTextContent('✗ Iteration 2 GET Health 503 4 ms');
-    expect(screen.getByLabelText('Environment')).toBeDisabled();
+    const table = screen.getByRole('table', { name: 'Results' });
+    expect(within(table).getAllByRole('columnheader')).toHaveLength(3);
+    const rows = within(table).getAllByRole('row');
+    expect(rows[1]).toHaveTextContent(/Auth \/ Login✓ 201 12 ms\s*waiting/);
+    expect(rows[2]).toHaveTextContent(/Health\s*waiting\s*✗ 503 4 ms/);
+    expect(delay).toBeDisabled();
 
     api.answers.push({ type: 'collectionRunCancelled' });
     await userEvent.click(screen.getByRole('button', { name: 'Stop' }));
@@ -105,21 +105,49 @@ describe('RunnerDialog', () => {
     api.handler?.({ type: 'collectionRunFinished', collectionRunId: 3, stopped: 'failure' });
     expect(await screen.findByText(/Stopped after the first failure\./)).toBeInTheDocument();
 
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Open Auth / Login with this response' }),
-    );
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /201 12 ms/ }));
+    expect(screen.getByRole('region', { name: 'Chosen result' })).toHaveTextContent('✓ created');
+    await userEvent.click(screen.getByRole('button', { name: 'Open response' }));
+    expect(workspace.navigation.area).toBe('requests');
     const tab = workspace.tabs.active!;
     expect(tab.saved).toEqual({ collectionId: 'c1', requestId: 'r4' });
     expect(tab.outcome).toEqual(OK);
     expect(tab.outcomeRun).toBe(4);
 
     workspace.openRunner('c1', 'f1', 'Auth');
-    expect(await screen.findAllByRole('button', { name: /^Open/ })).toHaveLength(1);
-    workspace.runner.close();
+    expect(await screen.findByRole('table')).toBeInTheDocument();
     workspace.openRunner('c1', 'c1', 'Shop');
-    await screen.findByRole('dialog');
-    expect(screen.queryAllByRole('button', { name: /^Open/ })).toHaveLength(0);
+    await waitFor(() => expect(screen.queryByRole('table')).not.toBeInTheDocument());
+  });
+
+  it('repeats a single result with the data of its iteration', async () => {
+    const { api, workspace } = await setup();
+    workspace.openRunner('c1', 'c1', 'Shop');
+    workspace.runner.form.dataFile = 'users.csv';
+    api.answers.push({ type: 'collectionRunStarted', collectionRunId: 3, total: 2 });
+    await userEvent.click(await screen.findByRole('button', { name: 'Run' }));
+    progress(api, 3, 4, health);
+    progress(api, 3, 5, { ...health, iteration: 2 });
+    api.handler?.({ type: 'collectionRunFinished', collectionRunId: 3, stopped: 'failure' });
+    await userEvent.click((await screen.findAllByRole('button', { name: /503/ }))[1]!);
+    expect(screen.getByText('This request has no tests.')).toBeInTheDocument();
+
+    api.answers.push({ type: 'collectionRunStarted', collectionRunId: 6, total: 1 });
+    await userEvent.click(screen.getByRole('button', { name: 'Repeat only this one' }));
+    expect(api.commands.at(-1)).toMatchObject({
+      settings: { itemId: 'r5', dataFile: 'users.csv', environmentId: 'e1', onlyIteration: 2 },
+    });
+    progress(api, 6, 7, {
+      ...health,
+      iteration: 2,
+      outcome: { kind: 'failed', error: { key: 'error.timeout', args: {} } },
+    });
+    api.handler?.({ type: 'collectionRunFinished', collectionRunId: 6, stopped: null });
+    // It takes the place of the old result; the run stays as it was.
+    expect(await screen.findByRole('button', { name: '✗ no response' })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /✗/ })).toHaveLength(2);
+    expect(screen.getByRole('status')).toHaveTextContent('Stopped after the first failure.');
+    expect(workspace.runner.selectedRun).toBe(7);
   });
 
   it('checks the numbers, picks a data file and shows errors', async () => {
@@ -150,10 +178,6 @@ describe('RunnerDialog', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('The data file cannot be read: not rows');
     await userEvent.click(screen.getByRole('button', { name: 'Remove' }));
     expect(screen.getByText('None')).toBeInTheDocument();
-
-    screen.getByLabelText('Environment').focus();
-    await userEvent.keyboard('{Escape}');
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('counts error statuses as passed only when asked', () => {

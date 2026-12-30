@@ -1,15 +1,18 @@
 <script lang="ts">
   import { i18n } from '../../lib/i18n/i18n.svelte';
   import type { FlowRequestResult, FlowResult } from '../../lib/types';
+  import { failedLine } from '../../lib/flow-stations';
   import FlowTimeline from './FlowTimeline.svelte';
 
   interface Props {
     results: FlowResult[];
     /** Opens a request with its response. */
     onopen: (request: FlowRequestResult) => void;
+    /** Shows a line of a flow in the editor. */
+    online: (flow: string, line: number) => void;
   }
 
-  let { results, onopen }: Props = $props();
+  let { results, onopen, online }: Props = $props();
 </script>
 
 {#snippet mark(ok: boolean)}
@@ -46,7 +49,17 @@
               <p class="flow-results__muted">{failure}</p>
             {/each}
             {#if test.failure !== null}
-              <p class="flow-results__failure">{test.failure}</p>
+              {@const line = failedLine(test.failure)}
+              <p class="flow-results__failure flow-results__failure--boxed">{test.failure}</p>
+              {#if line !== null}
+                <button
+                  type="button"
+                  class="flow-results__line"
+                  onclick={() => online(flow.name, line)}
+                >
+                  {i18n.t('flows.go_to_line', { line: String(line) })}
+                </button>
+              {/if}
             {/if}
             <FlowTimeline {test} {onopen} />
           </details>
@@ -59,10 +72,8 @@
 <style>
   .flow-results {
     margin: 0;
-    padding: var(--space-s) var(--space-m);
+    padding: 0;
     list-style: none;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius);
     font-size: var(--font-size-s);
   }
 
@@ -90,6 +101,23 @@
   .flow-results__failure {
     margin: var(--space-xs) 0;
     overflow-wrap: anywhere;
+  }
+
+  .flow-results__failure--boxed {
+    padding: var(--space-s) var(--space-m);
+    border-radius: 6px;
+    background: var(--color-error-bg);
+    font-family: var(--font-mono);
+  }
+
+  .flow-results__line {
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--color-link);
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
   }
 
   .flow-results__retried {

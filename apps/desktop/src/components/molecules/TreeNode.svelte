@@ -1,5 +1,6 @@
 <script lang="ts">
   import Icon from '../atoms/Icon.svelte';
+  import IconButton from '../atoms/IconButton.svelte';
   import MethodBadge from '../atoms/MethodBadge.svelte';
   import { i18n } from '../../lib/i18n/i18n.svelte';
   import type { TreeItemView } from '../../lib/types';
@@ -25,6 +26,13 @@
   let expanded = $derived(open || !folded);
   let active = $derived(
     item.kind === 'request' && workspace.tabs.active?.isFor(collectionId, item.id) === true,
+  );
+  /** The flow in the editor can send this request. */
+  let insertable = $derived(
+    item.kind === 'request' &&
+      workspace.navigation.area === 'flows' &&
+      workspace.flows.shown === collectionId &&
+      workspace.flows.selected !== null,
   );
   let drag = $derived(workspace.drag);
   let dragged = $derived(drag.source?.item.id === item.id);
@@ -99,6 +107,13 @@
       {/if}
       {#if item.readOnly}
         <span class="tree-node__note">{i18n.t('collection.read_only')}</span>
+      {/if}
+      {#if insertable}
+        <IconButton
+          icon="plus"
+          label={i18n.t('flows.insert', { name: item.name })}
+          onclick={() => workspace.flows.insertRequest(item.id)}
+        />
       {/if}
       <span class="tree-node__actions">
         <MenuButton
