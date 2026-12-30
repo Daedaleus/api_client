@@ -415,6 +415,7 @@ impl<
             Query::Curl { request } => self.query_curl(&request),
             Query::Snippet { language, request } => self.query_snippet(&request, language),
             Query::ParseCurl { text } => interchange::parse_curl(&text),
+            Query::ReadSignalR { text } => interchange::read_signalr(&text),
             Query::History => self.query_history(),
             Query::ImportSource { collection_id } => self.query_import_source(&collection_id),
             Query::Settings => self.query_settings(),

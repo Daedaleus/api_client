@@ -52,6 +52,7 @@ import { SettingsState } from './settings.svelte';
 import { VersionCheck } from './version-check.svelte';
 import { isGrpcUrl, isSocketUrl } from './socket.svelte';
 import { CurlState } from './curl.svelte';
+import { SignalRState } from './signalr.svelte';
 import { DefaultsState } from './defaults.svelte';
 
 /** An environment open in the editor: a copy, so cancelling changes nothing. */
@@ -82,6 +83,8 @@ export class Workspace {
   readonly defaults: DefaultsState;
   /** cURL export and import. */
   readonly curl: CurlState;
+  /** Reading captured SignalR messages (dialog). */
+  readonly signalr: SignalRState;
   readonly examples: ExamplesState;
   /** Running a collection or folder (dialog). */
   readonly runner: RunnerState;
@@ -142,6 +145,7 @@ export class Workspace {
     this.defaults = new DefaultsState(api, this.collections, this.tabs);
     this.collections.onapplied = (collection) => this.defaults.refresh(collection);
     this.curl = new CurlState(api, this.tabs);
+    this.signalr = new SignalRState(api);
     this.examples = new ExamplesState(api, this.dialogs);
     this.history = new HistoryState(api, this.tabs, this.dialogs);
     this.settings = new SettingsState(api);

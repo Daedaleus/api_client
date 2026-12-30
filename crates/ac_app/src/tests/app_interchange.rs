@@ -78,6 +78,33 @@ async fn a_pasted_curl_command_becomes_an_unsaved_request() {
     assert_eq!(error.user_text().args["detail"], "not a curl command");
 }
 
+#[tokio::test]
+async fn pasted_signalr_messages_are_read() {
+    let fixture = Fixture::new();
+    let read = |text: &str| {
+        let text = text.into();
+        fixture.app.query(Query::ReadSignalR { text })
+    };
+    let result = read("02 91 06 11 96 01").unwrap();
+    let QueryResult::SignalRMessages {
+        messages,
+        unread_bytes,
+    } = result
+    else {
+        panic!("expected messages");
+    };
+    assert_eq!(messages.len(), 1);
+    assert_eq!(messages[0].content, "{\n  \"type\": 6\n}");
+    assert_eq!(unread_bytes, 3);
+
+    for (text, key) in [
+        ("hello!", keys::SIGNALR_ENCODING),
+        ("ff ff", keys::SIGNALR_NO_MESSAGES),
+    ] {
+        assert_eq!(read(text).unwrap_err().user_text().key, key);
+    }
+}
+
 const POSTMAN: &str =
     include_str!("../../../ac_interchange/src/tests/fixtures/shop.postman_collection.json");
 

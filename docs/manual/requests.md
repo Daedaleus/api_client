@@ -50,6 +50,27 @@ A WebSocket request is saved like any other; its body is the message.
 Scripts do not run, connections are not in the history, and collection runs
 and flows cannot use them. Closing the tab closes the connection.
 
+## SignalR and Blazor messages
+
+Blazor Server apps and other SignalR hubs talk over a WebSocket, mostly in a
+binary format that a proxy or the browser's developer tools show as
+gibberish. *New ▸ Read SignalR/Blazor message …* makes it readable: paste one
+or more messages as hex, Base64 or JSON and choose *Read*. A whole recording
+may be pasted, too; the messages are then listed one by one.
+
+- Every message shows what it is, the method it calls and its arguments.
+- For Blazor the arguments have names. A click or an input is a
+  `BeginInvokeDotNetFromJS` with `DispatchEventAsync`: `eventName` says what
+  happened and `eventHandlerId` which handler of the page it is for.
+- `JS.RenderBatch` is what the server changes on the page: new parts appear as
+  HTML, with the ids of their event handlers.
+
+Copy the bytes of the message, not the text shown for them, and begin with the
+first byte: every binary message starts with its length. Nothing is sent
+anywhere or saved. The calls of Blazor are internal to it and can change with
+its version; what the app does not know is shown as it is. Connecting to a
+hub and calling its methods is not possible yet.
+
 ## gRPC
 
 A URL like `grpc://localhost:50051/shop.Orders/Get` calls the method `Get` of

@@ -2,6 +2,7 @@
 
 use ac_domain::environment::UnresolvedVariable;
 use ac_domain::protocol::InvalidMethod;
+use ac_interchange::signalr::SignalRError;
 
 use crate::ports::{AssistError, HistoryError, SecretError, SettingsError, StoreError};
 use crate::text::{UserText, keys};
@@ -72,6 +73,9 @@ pub enum AppError {
     /// A pasted text is no usable cURL command.
     #[error(transparent)]
     Curl(#[from] ac_interchange::curl::CurlError),
+    /// A pasted text has no `SignalR` messages in it.
+    #[error("no SignalR messages: {0}")]
+    SignalR(#[from] SignalRError),
     /// A file cannot be imported.
     #[error(transparent)]
     Import(#[from] ac_interchange::ImportError),
@@ -193,6 +197,8 @@ impl AppError {
             Self::GraphQlVariables(detail) => {
                 UserText::new(keys::GRAPHQL_VARIABLES).with("detail", detail.clone())
             }
+            Self::SignalR(SignalRError::Encoding) => UserText::new(keys::SIGNALR_ENCODING),
+            Self::SignalR(SignalRError::NoMessages) => UserText::new(keys::SIGNALR_NO_MESSAGES),
             Self::Curl(error) => {
                 UserText::new(keys::CURL_INVALID).with("detail", error.to_string())
             }

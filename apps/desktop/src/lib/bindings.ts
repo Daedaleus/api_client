@@ -2107,6 +2107,12 @@ outcome: RunOutcomeView_Deserialize } |
 request: RequestDraft_Deserialize; 
 /**  Options that were not taken over, as written. */
 ignored: string[] } | 
+/**  The messages of a `SignalR` hub. */
+{ type: "signalRMessages"; 
+/**  In the order they were sent. */
+messages: SignalRMessageView_Deserialize[]; 
+/**  Bytes at the end that are no whole message. */
+unreadBytes: number } | 
 /**  The recipients. */
 { type: "recipients"; 
 /**  The recipients and the user's own key. */
@@ -2172,6 +2178,12 @@ outcome: RunOutcomeView_Serialize } |
 request: RequestDraft_Serialize; 
 /**  Options that were not taken over, as written. */
 ignored: string[] } | 
+/**  The messages of a `SignalR` hub. */
+{ type: "signalRMessages"; 
+/**  In the order they were sent. */
+messages: SignalRMessageView_Serialize[]; 
+/**  Bytes at the end that are no whole message. */
+unreadBytes: number } | 
 /**  The recipients. */
 { type: "recipients"; 
 /**  The recipients and the user's own key. */
@@ -2237,6 +2249,10 @@ id: string }) & { collectionId?: never; name?: never; requestId?: never; text?: 
 /**  A pasted cURL command as a new, unsaved request. */
 ({ type: "parseCurl"; 
 /**  The command. */
+text: string }) & { collectionId?: never; id?: never; name?: never; requestId?: never } | 
+/**  Reads captured messages of a `SignalR` hub or Blazor Server app. */
+({ type: "readSignalR"; 
+/**  One or more, as hex, Base64 or JSON. */
 text: string }) & { collectionId?: never; id?: never; name?: never; requestId?: never } | 
 /**
  *  Who the collection's secrets are encrypted for, and the user's own
@@ -2313,6 +2329,10 @@ id: string }) & { collectionId?: never; name?: never; requestId?: never; text?: 
 /**  A pasted cURL command as a new, unsaved request. */
 ({ type: "parseCurl"; 
 /**  The command. */
+text: string }) & { collectionId?: never; id?: never; name?: never; requestId?: never } | 
+/**  Reads captured messages of a `SignalR` hub or Blazor Server app. */
+({ type: "readSignalR"; 
+/**  One or more, as hex, Base64 or JSON. */
 text: string }) & { collectionId?: never; id?: never; name?: never; requestId?: never } | 
 /**
  *  Who the collection's secrets are encrypted for, and the user's own
@@ -2662,6 +2682,56 @@ export type SeverityView =
 "warning" | 
 /**  A suggestion. */
 "info";
+
+/**  What a message is. */
+export type SignalRKindView = 
+/**  Which encoding is used. */
+"handshake" | 
+/**  A method call. */
+"invocation" | 
+/**  An item of a stream. */
+"streamItem" | 
+/**  The result of a call. */
+"completion" | 
+/**  A call whose result is a stream. */
+"streamInvocation" | 
+/**  The caller wants no more items. */
+"cancelInvocation" | 
+/**  Keeps the connection open. */
+"ping" | 
+/**  The connection ends. */
+"close" | 
+/**  Messages have arrived. */
+"ack" | 
+/**  The number of the next message. */
+"sequence";
+
+/**  One message. */
+export type SignalRMessageView = SignalRMessageView_Serialize | SignalRMessageView_Deserialize;
+
+/**  One message. */
+export type SignalRMessageView_Deserialize = {
+	/**  What it is. */
+	kind: SignalRKindView,
+	/**  The method it calls, if it calls one. */
+	target?: string | null,
+	/**  The event, method or script function of a call of Blazor. */
+	about?: string | null,
+	/**  Everything it says, as JSON. */
+	content: string,
+};
+
+/**  One message. */
+export type SignalRMessageView_Serialize = {
+	/**  What it is. */
+	kind: SignalRKindView,
+	/**  The method it calls, if it calls one. */
+	target: string | null,
+	/**  The event, method or script function of a call of Blazor. */
+	about: string | null,
+	/**  Everything it says, as JSON. */
+	content: string,
+};
 
 /**  A language for "copy as code" (serialized in camelCase). */
 export type SnippetLanguageView = 

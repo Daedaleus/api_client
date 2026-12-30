@@ -1122,6 +1122,36 @@ check(
   'pasted cURL command sent with its method and header',
 );
 
+// Captured messages of a Blazor app: a ping and a click.
+const click = Buffer.from('960180c0', 'hex');
+const packed = (text) => Buffer.concat([Buffer.from([0xd9, text.length]), Buffer.from(text)]);
+const clickBody = Buffer.concat([
+  click,
+  packed('BeginInvokeDotNetFromJS'),
+  Buffer.from([0x95, 0xa1, 0x31, 0xc0]),
+  packed('DispatchEventAsync'),
+  Buffer.from([0x01]),
+  packed('[{"eventHandlerId":3,"eventName":"click"},{}]'),
+  Buffer.from([0x90]),
+]);
+const captured = Buffer.concat([
+  Buffer.from([0x02, 0x91, 0x06, clickBody.length]),
+  clickBody,
+]).toString('base64');
+await chooseFromMenu('.sidebar__toolbar .menu-button', 'read-signalr');
+await waitFor(`!!document.querySelector('.signalr__text')`, 'dialog for SignalR messages');
+await evaluate(setValue('.signalr__text', captured));
+await evaluate(`document.querySelector('.signalr [type=submit]').click()`);
+await waitFor(`document.querySelectorAll('.signalr__message').length === 2`, 'two messages');
+await evaluate(`document.querySelectorAll('.signalr__message')[1].click()`);
+await waitFor(
+  `document.querySelector('.signalr__content')?.textContent.includes('"eventHandlerId": 3')`,
+  'the click of the Blazor message',
+);
+await evaluate(`document.querySelector('.signalr__actions .button').click()`);
+await waitFor(`!document.querySelector('.signalr')`, 'dialog closed');
+steps.push('captured SignalR and Blazor messages are read');
+
 await evaluate(`(() => {
   window.__copied = null;
   Object.defineProperty(navigator, 'clipboard', {
