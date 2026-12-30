@@ -1,5 +1,7 @@
 # Keyboard shortcuts
 
+[Deutsch](../de/manual/shortcuts.md)
+
 On macOS use **Cmd** instead of **Ctrl**.
 
 | Keys | Action |

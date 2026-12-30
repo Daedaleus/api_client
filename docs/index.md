@@ -1,5 +1,7 @@
 # CDog documentation
 
+[Deutsch](de/index.md)
+
 A fast, fully open-source desktop API client written in Rust. Collections
 are plain files in a folder, made to live in git next to your code. No
 account, no cloud, no premium tier – everything stays on your machine.
@@ -8,6 +10,8 @@ account, no cloud, no premium tier – everything stays on your machine.
 
 - **[User manual](manual/README.md)** – getting started, requests,
   collections, environments and secrets, import, history, shortcuts.
+- [Secrets explained](manual/secrets.md) – what age is and how a team shares
+  passwords safely through git.
 - [Scripts and tests](scripting.md) – TypeScript before and after a request.
 - [Command line runner](cli.md) – running a collection in CI.
 - [Collection file format](format/v1.md) – the TOML files on disk.

@@ -1,5 +1,9 @@
 # Scripts
 
+[Deutsch](de/scripting.md)
+
+<!-- {% raw %} -->
+
 Every request can have two scripts, in TypeScript or plain JavaScript:
 
 - **Before the request** – runs before `{{variables}}` are filled in. It can
@@ -34,8 +38,8 @@ log('logged in, status', res.status);
 ## API
 
 The complete API with all types is
-[`shared-api.d.ts`](../crates/ac_scripting/api/shared-api.d.ts) and
-[`script-api.d.ts`](../crates/ac_scripting/api/script-api.d.ts).
+[`shared-api.d.ts`](https://github.com/Daedaleus/api_client/blob/main/crates/ac_scripting/api/shared-api.d.ts) and
+[`script-api.d.ts`](https://github.com/Daedaleus/api_client/blob/main/crates/ac_scripting/api/script-api.d.ts).
 
 | Name | What |
 |---|---|
@@ -91,7 +95,7 @@ assertions without a counterpart are listed after the import.
 
 So that these scripts run unchanged, the API also offers the commonly used
 part of both tools
-([`compat.d.ts`](../crates/ac_scripting/api/compat.d.ts)):
+([`compat.d.ts`](https://github.com/Daedaleus/api_client/blob/main/crates/ac_scripting/api/compat.d.ts)):
 
 - **Chai-style assertions** – `expect(x).to.equal(1)`, `.to.be.above(2)`,
   `.to.have.property('id')`, `.to.include('a')`, `.to.be.a('string')`,
@@ -192,6 +196,8 @@ test.each(dataFile('users.csv'))('signs in $name', { retries: 1 }, async (user) 
 - A flow file may take 5 minutes and use 64 MB of memory.
 
 The exact types are in
-[`flow-api.d.ts`](../crates/ac_scripting/api/flow-api.d.ts). Flows run in
+[`flow-api.d.ts`](https://github.com/Daedaleus/api_client/blob/main/crates/ac_scripting/api/flow-api.d.ts). Flows run in
 the app (*Flows* in the navigation) and on the
 [command line](cli.md#flows).
+
+<!-- {% endraw %} -->

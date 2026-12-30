@@ -1,5 +1,9 @@
 # Import and export
 
+[Deutsch](../de/manual/import-export.md)
+
+<!-- {% raw %} -->
+
 All imports are in the *New* menu → *Import*. An import opens as a new,
 [unsaved](collections.md#unsaved-collections) collection – try it out first,
 then use *Save as …* to give it a folder. What could not be taken over is
@@ -168,3 +172,5 @@ their tests. Variables set by scripts carry over to the later tests
 of the file while they pass – Playwright starts over after a failed test.
 Run the tests with `npx playwright test` (needs `@playwright/test`; no
 browser is needed for API tests).
+
+<!-- {% endraw %} -->

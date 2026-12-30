@@ -1103,6 +1103,7 @@
     "de": "Die Secrets dieser Collection werden für diese öffentlichen Schlüssel verschlüsselt. Beim Speichern werden alle Secrets neu verschlüsselt.",
     "en": "The secrets of this collection are encrypted for these public keys. Saving re-encrypts every secret."
   },
+  "recipients.explain": { "de": "Wie funktioniert das?", "en": "How does this work?" },
   "recipients.own": {
     "de": "Dein öffentlicher Schlüssel",
     "en": "Your public key"

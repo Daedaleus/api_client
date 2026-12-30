@@ -1,6 +1,7 @@
 <script lang="ts">
   // The version, whether there is a newer one, and the project's pages.
   import Alert from './Alert.svelte';
+  import LinkButton from '../atoms/LinkButton.svelte';
   import { i18n } from '../../lib/i18n/i18n.svelte';
   import type { WebPage } from '../../lib/types';
   import type { VersionCheck } from '../../lib/workspace/version-check.svelte';
@@ -33,9 +34,9 @@
   <ul class="about-section__pages">
     {#each PAGES as page (page)}
       <li>
-        <button type="button" class="about-section__link" onclick={() => void version.open(page)}>
+        <LinkButton onclick={() => void version.open(page)}>
           {i18n.t(`about.page_${page}`)}
-        </button>
+        </LinkButton>
       </li>
     {/each}
   </ul>
@@ -85,18 +86,5 @@
     margin: 0;
     padding: 0;
     list-style: none;
-  }
-
-  .about-section__link {
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--color-link);
-    font: inherit;
-    cursor: pointer;
-  }
-
-  .about-section__link:hover {
-    text-decoration: underline;
   }
 </style>

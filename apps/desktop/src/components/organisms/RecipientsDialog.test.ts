@@ -37,6 +37,16 @@ describe('RecipientsDialog', () => {
     expect(screen.getByRole('button', { name: 'Copied' })).toBeInTheDocument();
   });
 
+  it('leads to the introduction to secrets', async () => {
+    const { api } = await setup(['age1me']);
+    await userEvent.click(screen.getByRole('button', { name: 'How does this work?' }));
+    expect(api.opened).toEqual(['secrets']);
+
+    vi.spyOn(api, 'openPage').mockRejectedValue(new Error('no browser'));
+    await userEvent.click(screen.getByRole('button', { name: 'How does this work?' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('no browser');
+  });
+
   it('keeps working without clipboard access', async () => {
     clipboard(() => Promise.reject(new Error('denied')));
     await setup(['age1me']);

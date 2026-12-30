@@ -2,6 +2,7 @@ import { open, save } from '@tauri-apps/plugin-dialog';
 
 import type { Api } from './api';
 import { commands, events } from './bindings';
+import { i18n } from './i18n/i18n.svelte';
 
 /** The backend inside the Tauri window, through the generated bindings. */
 export const tauriApi: Api = {
@@ -15,7 +16,7 @@ export const tauriApi: Api = {
   appVersion: () => commands.appVersion(),
   checkVersion: () => commands.checkVersion(),
   openPage: async (page) => {
-    await commands.openPage(page);
+    await commands.openPage(page, i18n.locale);
   },
   onEvent: (handler) => events.appEventMessage.listen((event) => handler(event.payload)),
   pickFolder: async (options = {}) => {

@@ -1,5 +1,7 @@
 # Settings
 
+[Deutsch](../de/manual/settings.md)
+
 *Settings* in the navigation on the left opens the app's settings. They belong to
 this computer, not to a collection, and apply to every request of every
 collection. They are kept in `settings.toml` in the app's configuration

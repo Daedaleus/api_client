@@ -1,7 +1,9 @@
 # Architecture
 
+<!-- {% raw %} -->
+
 Status: describes the code as of v0.4.0 (milestones M1–M6 are done).
-Decisions with lasting impact are recorded as ADRs in [`docs/adr/`](adr/).
+Decisions with lasting impact are recorded as ADRs in [`docs/adr/`](https://github.com/Daedaleus/api_client/tree/main/docs/adr).
 
 ## Goals
 
@@ -178,3 +180,5 @@ All done; further work is tracked as
 - **M4** TypeScript scripting with checker and completion.
 - **M5** Bodies and auth.
 - **M6** Import/export and command line runner.
+
+<!-- {% endraw %} -->

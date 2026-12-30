@@ -36,8 +36,11 @@ export const commands = {
 	 *  block the window.
 	 */
 	checkVersion: (options?: InvokeOptions) => __TAURI_INVOKE<string | null>("check_version", undefined, options),
-	/**  Opens one of the app's pages in the user's browser. */
-	openPage: (page: WebPage, options?: InvokeOptions) => __TAURI_INVOKE<null>("open_page", { page }, options),
+	/**
+	 *  Opens one of the app's pages in the user's browser, the manual in
+	 *  `language`.
+	 */
+	openPage: (page: WebPage, language: ManualLanguage, options?: InvokeOptions) => __TAURI_INVOKE<null>("open_page", { page, language }, options),
 };
 
 /** Events */
@@ -1896,6 +1899,13 @@ export type LoginView_Serialize = {
 	remember: boolean,
 };
 
+/**  A language the manual is written in. */
+export type ManualLanguage = 
+/**  German. */
+"de" | 
+/**  English. */
+"en";
+
 /**  A field of a multipart body: text, or a file. */
 export type MultipartFieldDraft = MultipartFieldDraft_Serialize | MultipartFieldDraft_Deserialize;
 
@@ -2957,6 +2967,8 @@ export type WebPage =
 "repository" | 
 /**  The manual. */
 "manual" | 
+/**  The manual's introduction to secrets. */
+"secrets" | 
 /**  The newest release with its downloads. */
 "latestRelease" | 
 /**  Reporting a bug or an idea. */

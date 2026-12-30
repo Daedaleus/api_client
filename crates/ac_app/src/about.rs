@@ -27,6 +27,8 @@ pub enum WebPage {
     Repository,
     /// The manual.
     Manual,
+    /// The manual's introduction to secrets.
+    Secrets,
     /// The newest release with its downloads.
     LatestRelease,
     /// Reporting a bug or an idea.
@@ -35,13 +37,35 @@ pub enum WebPage {
     License,
 }
 
+/// A language the manual is written in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(rename_all = "lowercase")]
+pub enum ManualLanguage {
+    /// German.
+    De,
+    /// English.
+    En,
+}
+
+impl ManualLanguage {
+    /// The folder of its pages.
+    const fn folder(self) -> &'static str {
+        match self {
+            Self::De => "/blob/main/docs/de/manual",
+            Self::En => "/blob/main/docs/manual",
+        }
+    }
+}
+
 impl WebPage {
-    /// Its address.
+    /// Its address; pages of the manual in `language`.
     #[must_use]
-    pub fn url(self) -> Url {
+    pub fn url(self, language: ManualLanguage) -> Url {
         let path = match self {
             Self::Repository => "",
-            Self::Manual => "/blob/main/docs/manual/README.md",
+            Self::Manual => return page(&format!("{}/README.md", language.folder())),
+            Self::Secrets => return page(&format!("{}/secrets.md", language.folder())),
             Self::LatestRelease => return latest_release(),
             Self::Issues => "/issues/new/choose",
             Self::License => "#license",

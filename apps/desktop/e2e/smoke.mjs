@@ -800,7 +800,8 @@ const teamKey =
   'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOcrctpxeDVU0DQbIWlXheSUkd5TRgpltLt6mDZYjBzg test';
 await evaluate(`[...document.querySelectorAll('.environment-picker .icon-button')].at(-1).click()`);
 const ownKey = await waitFor(
-  `document.querySelector('.recipients-dialog__input--own')?.value || null`,
+  `document.querySelector('.recipients-dialog .link-button') &&
+    (document.querySelector('.recipients-dialog__input--own')?.value || null)`,
   'recipients dialog with the own key',
 );
 check(recipients.includes(ownKey), 'dialog shows the own key from .age-recipients');
