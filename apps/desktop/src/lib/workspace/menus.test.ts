@@ -22,6 +22,7 @@ function workspace() {
     newRequest: vi.fn(),
     newFolder: vi.fn(),
     rename: vi.fn(),
+    renameCollection: vi.fn(),
     duplicate: vi.fn(),
     moveBy: vi.fn(),
     moveTo: vi.fn(),
@@ -91,6 +92,7 @@ describe('sidebar menus', () => {
       'cookies',
       'export-postman',
       'export-playwright',
+      'rename',
       'update',
       'update-url',
       'update-file',
@@ -99,6 +101,7 @@ describe('sidebar menus', () => {
       'reload',
       'close',
     ]);
+    expect(fake.renameCollection).toHaveBeenCalledWith(collection);
     expect(fake.updateFromUrl).toHaveBeenCalledWith('c1');
     expect(fake.updateFromFile).toHaveBeenCalledWith('c1');
     expect(fake.openRunner).toHaveBeenCalledWith('c1', 'c1', 'Shop');

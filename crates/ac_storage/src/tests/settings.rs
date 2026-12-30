@@ -119,6 +119,18 @@ fn collection_and_folder_variables_are_written_in_place() {
 }
 
 #[test]
+fn renaming_a_collection_changes_only_its_name() {
+    let (_temp, root) = shop_api();
+    let before = read(&root.join("collection.toml"));
+    let old = load_collection(&root).unwrap().collection;
+    rename_collection(&root, "Tea Shop").unwrap();
+    let after = read(&root.join("collection.toml"));
+    assert_eq!(after, before.replacen(&old.name, "Tea Shop", 1));
+    let new = load_collection(&root).unwrap().collection;
+    assert_eq!((new.name.as_str(), new.id), ("Tea Shop", old.id));
+}
+
+#[test]
 fn collection_variables_need_a_writable_collection_file() {
     let (_temp, root) = shop_api();
     let error = save_collection_defaults(&root.join("nope"), &with_variables(&[])).unwrap_err();

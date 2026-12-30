@@ -41,6 +41,17 @@ pub fn save_folder_defaults(
     })
 }
 
+/// Writes the name of the collection in `root` into its `collection.toml`.
+///
+/// # Errors
+/// As [`save_collection_defaults`].
+pub fn rename_collection(root: &Path, name: &str) -> Result<(), StorageError> {
+    edit_collection(root, |doc, _| {
+        document::set(doc.as_table_mut(), "name", name);
+        Ok(())
+    })
+}
+
 /// Writes what the collection in `root` passes on to its requests into its
 /// `collection.toml` (which must exist).
 ///
@@ -50,6 +61,15 @@ pub fn save_folder_defaults(
 pub fn save_collection_defaults(
     root: &Path,
     defaults: &RequestDefaults,
+) -> Result<(), StorageError> {
+    edit_collection(root, |doc, settings| {
+        write_defaults(doc, settings, defaults)
+    })
+}
+
+fn edit_collection(
+    root: &Path,
+    change: impl FnOnce(&mut DocumentMut, &Path) -> Result<(), StorageError>,
 ) -> Result<(), StorageError> {
     let settings = root.join(COLLECTION_FILE);
     let text =
@@ -62,7 +82,7 @@ pub fn save_collection_defaults(
         });
     }
     let mut doc = parsed.doc;
-    write_defaults(&mut doc, &settings, defaults)?;
+    change(&mut doc, &settings)?;
     document::write_atomically(&settings, doc.to_string())
 }
 

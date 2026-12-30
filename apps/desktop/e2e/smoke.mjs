@@ -2359,6 +2359,21 @@ check(
 );
 await projectMenu('no-project');
 await waitFor(`${treeHas('Stock API')} && ${treeHas('Shop API')}`, 'all collections again');
+
+// Fold a collection, rename it, unfold it again by opening its page.
+const stock = `[...document.querySelectorAll('.sidebar__collection')].find((entry) => /^(Stock API|Warehouse)$/.test(entry.getAttribute('aria-label')))`;
+await evaluate(`${stock}.querySelector('.sidebar__collection-header .fold-button').click()`);
+await waitFor(`!${stock}.querySelector('.sidebar__tree')`, 'collection folded');
+await evaluate(`${stock}.querySelector('.sidebar__collection-header .menu-button').click()`);
+await waitFor(`!!document.querySelector('.menu [data-item="rename"]')`, 'entry to rename');
+await evaluate(`document.querySelector('.menu [data-item="rename"]').click()`);
+await waitFor(`!!document.querySelector('.dialog-host__input')`, 'question for the name');
+await evaluate(setValue('.dialog-host__input', 'Warehouse'));
+await evaluate(`document.querySelector('.dialog-host [type=submit]').click()`);
+await waitFor(treeHas('Warehouse'), 'collection renamed');
+await evaluate(`${stock}.querySelector('.sidebar__collection-name').click()`);
+await waitFor(`!!${stock}.querySelector('.sidebar__tree')`, 'collection unfolded');
+steps.push('collections fold and can be renamed');
 check(driver.running(), 'program still running after projects');
 
 finish(null);

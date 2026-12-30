@@ -131,6 +131,10 @@ impl<
                 let dir = writable(&opened, id)?;
                 self.inner.store.rename_folder(dir, id, name)?;
             }
+            None if id == opened.collection.id => {
+                writable(&opened, id)?;
+                self.inner.store.rename_collection(&opened.root, name)?;
+            }
             None => return Err(AppError::UnknownItem),
         }
         self.reload(&opened.root, None)

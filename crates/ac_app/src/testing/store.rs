@@ -325,6 +325,14 @@ impl CollectionStore for MemoryStore {
         Ok((parent.join(id.to_string()), id))
     }
 
+    fn rename_collection(&self, root: &Path, name: &str) -> Result<(), StoreError> {
+        self.check_failure()?;
+        let mut collections = lock(&self.collections);
+        let collection = collections.get_mut(root).ok_or_else(|| not_found(root))?;
+        name.clone_into(&mut collection.name);
+        Ok(())
+    }
+
     fn rename_folder(&self, dir: &Path, id: ItemId, name: &str) -> Result<(), StoreError> {
         self.with_items(parent_of(dir), |items| {
             for item in items.iter_mut() {

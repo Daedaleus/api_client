@@ -215,6 +215,9 @@ async fn requests_and_folders_can_be_renamed() {
     fixture.run(rename(&fixture.login, "Sign in"));
     let (tree, _) = changed(fixture.run(rename(&fixture.auth, "Authentication")));
     assert_eq!(names(&tree.items)[0], "Authentication/POST Sign in");
+    let (tree, _) = changed(fixture.run(rename(&fixture.collection, " Tea Shop ")));
+    assert_eq!(tree.name, "Tea Shop");
+    assert_eq!(names(&tree.items)[0], "Authentication/POST Sign in");
     // Renaming keeps everything else.
     assert_eq!(fixture.draft(&fixture.login).url, "{{baseUrl}}/login");
 
