@@ -60,6 +60,7 @@
 //  28. a flow is created, run and shown with its timeline,
 //  29. a cookie of a request without a collection is shown in the cookie
 //      manager and kept encrypted for the next start,
+//  33. a value is added in the table of environments and saved to its file,
 // and the program is still running after each send.
 //
 // Usage: node e2e/smoke.mjs [path to the program]   (mise run e2e)
@@ -2019,5 +2020,51 @@ await waitFor(
 );
 steps.push('gRPC method called with the schema of a .proto file');
 check(driver.running(), 'program still running after the gRPC call');
+
+// --- 33. Environments side by side -------------------------------------------------
+
+// The table is about the collection of the request in front. A value typed
+// for "Dev" goes to its file, next to the ones that were there; the secret
+// of step 6 is only marked as stored.
+await evaluate(goTo('environments'));
+await waitFor(`!!document.querySelector('.variable-table')`, 'table of environments');
+/** The input of `name` in the column "Dev", as an expression. */
+const inDev = (name) => `(() => {
+  const heads = [...document.querySelectorAll('.variable-table thead th')];
+  const column = heads.findIndex((head) => head.textContent.trim().startsWith('Dev'));
+  const row = [...document.querySelectorAll('.variable-table tbody tr')]
+    .find((row) => row.querySelector('.variable-table__variable').textContent === '${name}');
+  return row?.children[column]?.querySelector('input');
+})()`;
+check(
+  (await evaluate(`${inDev('baseUrl')}?.value`)) === origin,
+  'the table shows the value of the environment',
+);
+await evaluate(`(() => {
+  const add = document.querySelectorAll('.environment-area__header .button')[1];
+  add.click();
+})()`);
+await waitFor(`!!document.querySelector('.dialog-host input')`, 'question for the name');
+await evaluate(setValue('.dialog-host input', 'region'));
+await evaluate(`document.querySelector('.dialog-host [type=submit]').click()`);
+await waitFor(`!!${inDev('region')}`, 'new variable in the table');
+await evaluate(`(() => {
+  const input = ${inDev('region')};
+  input.value = 'north';
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+})()`);
+await evaluate(`document.querySelector('.environment-area [type=submit]').click()`);
+// "Discard" goes once everything is written.
+await waitFor(
+  `document.querySelectorAll('.environment-area__header .button').length === 3`,
+  'environments saved',
+);
+const devTable = readFileSync(devFile, 'utf8');
+check(
+  devTable.includes('region') && devTable.includes('north') && devTable.includes(origin),
+  'the value was added to the environment file',
+);
+check(!devTable.includes(secretValue), 'the secret stays out of the environment file');
+check(driver.running(), 'program still running after saving the environments');
 
 finish(null);

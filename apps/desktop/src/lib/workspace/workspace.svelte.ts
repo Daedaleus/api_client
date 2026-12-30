@@ -23,6 +23,7 @@ import { CollectionsState } from './collections.svelte';
 import { Dialogs } from './dialogs.svelte';
 import { CookiesState } from './cookies.svelte';
 import { EnvironmentChoice } from './environments.svelte';
+import { EnvironmentTable } from './environment-table.svelte';
 import { ExamplesState } from './examples.svelte';
 import { exportOptions, responseOptions } from './export-target';
 import {
@@ -66,6 +67,8 @@ export class Workspace {
   readonly navigation: Navigation;
   readonly dialogs = new Dialogs();
   readonly environments: EnvironmentChoice;
+  /** The variables of all environments side by side. */
+  readonly environmentTable: EnvironmentTable;
   /** Who secrets are encrypted for (dialog). */
   readonly recipients: RecipientsState;
   readonly cookies: CookiesState;
@@ -119,6 +122,7 @@ export class Workspace {
       if (this.navigation.besideRequests) this.go('requests');
     };
     this.environments = new EnvironmentChoice(storage);
+    this.environmentTable = new EnvironmentTable(api, this.collections, this.navigation);
     this.recipients = new RecipientsState(api, this.collections);
     this.cookies = new CookiesState(api, this.dialogs);
     this.grpcMethods = new GrpcMethodsState(api);
@@ -193,6 +197,7 @@ export class Workspace {
     const { area, current } = this.navigation;
     if (area === 'flows') return this.collections.find(this.flows.shown ?? '');
     if (area === 'runs') return this.collections.find(this.runner.shown?.collectionId ?? '');
+    if (area === 'environments') return current;
     const tab = this.tabs.active;
     return tab ? this.collectionOf(tab) : current;
   }
@@ -649,7 +654,10 @@ export class Workspace {
     const changed = await this.collections.run({ type: 'createEnvironment', collectionId, name });
     if (!changed?.createdId) return;
     this.environments.choose(collectionId, changed.createdId);
-    this.editEnvironment(collectionId, changed.createdId);
+    // The table shows it already.
+    if (this.navigation.area !== 'environments') {
+      this.editEnvironment(collectionId, changed.createdId);
+    }
   }
 
   /** Opens the editor with a copy of an environment. */

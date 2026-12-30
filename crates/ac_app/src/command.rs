@@ -14,7 +14,7 @@ use crate::view::{
     AuthDraft, CertificateCheckView, CollectionRunSettings, CollectionView, CookieKeyView,
     CookieView, EnvironmentDraft, ExampleView, ExportFormatView, HistoryItemView, OutgoingRequest,
     RecipientsView, RequestDraft, RunOutcomeView, ScriptsDraft, SettingsView, SnippetLanguageView,
-    TransportDraft, VariableDraft,
+    TransportDraft, VariableDraft, VariableUseView,
 };
 
 /// Something the user wants the application to do.
@@ -503,6 +503,12 @@ pub enum Query {
         /// The collection.
         collection_id: String,
     },
+    /// Which variables the requests of a collection expect from it or the
+    /// chosen environment.
+    VariableUses {
+        /// The collection.
+        collection_id: String,
+    },
     /// The response examples of a saved request.
     Examples {
         /// The collection.
@@ -589,6 +595,11 @@ pub enum QueryResult {
     Recipients {
         /// The recipients and the user's own key.
         recipients: RecipientsView,
+    },
+    /// The variables the requests expect.
+    VariableUses {
+        /// By name; variables that scripts set while running are left out.
+        uses: Vec<VariableUseView>,
     },
     /// The source of a flow.
     Flow {

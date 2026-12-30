@@ -6,6 +6,7 @@
   import EnvironmentEditor from '../components/organisms/EnvironmentEditor.svelte';
   import RecipientsDialog from '../components/organisms/RecipientsDialog.svelte';
   import CookiesDialog from '../components/organisms/CookiesDialog.svelte';
+  import EnvironmentArea from '../components/organisms/EnvironmentArea.svelte';
   import FlowArea from '../components/organisms/FlowArea.svelte';
   import RunArea from '../components/organisms/RunArea.svelte';
   import CurlImportDialog from '../components/organisms/CurlImportDialog.svelte';
@@ -86,6 +87,10 @@
           void workspace.flows.save();
           break;
         }
+        if (area === 'environments') {
+          void workspace.environmentTable.save();
+          break;
+        }
         if (area === 'runs') return;
         if (!tab?.saved) return;
         void workspace.save(tab);
@@ -98,7 +103,7 @@
           void (area === 'flows' ? workspace.flows.run('selected') : workspace.runner.start());
           break;
         }
-        if (!tab || tab.sending) return;
+        if (area === 'environments' || !tab || tab.sending) return;
         void workspace.send(tab);
         break;
       case 'search':
@@ -129,6 +134,8 @@
         <FlowArea flows={workspace.flows} assist={workspace.flowAssist} />
       {:else if workspace.navigation.area === 'runs'}
         <RunArea runner={workspace.runner} />
+      {:else if workspace.navigation.area === 'environments'}
+        <EnvironmentArea {workspace} />
       {:else if workspace.tabs.active}
         <TabBar {workspace} />
         {@const tab = workspace.tabs.active}

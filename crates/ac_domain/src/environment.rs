@@ -139,6 +139,18 @@ pub fn interpolate<'a>(
     Ok(out)
 }
 
+/// The names in the `{{name}}` placeholders of `text`, as [`interpolate`]
+/// finds them; repeated names are repeated.
+pub fn placeholder_names(text: &str) -> impl Iterator<Item = &str> {
+    let mut rest = text;
+    std::iter::from_fn(move || {
+        let after_open = &rest[rest.find(OPEN)? + OPEN.len()..];
+        let end = after_open.find(CLOSE)?;
+        rest = &after_open[end + CLOSE.len()..];
+        Some(after_open[..end].trim())
+    })
+}
+
 #[cfg(test)]
 #[path = "tests/environment.rs"]
 mod tests;

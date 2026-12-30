@@ -69,6 +69,17 @@ impl VariableDraft {
     }
 }
 
+/// A variable that requests expect from the collection or an environment.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub struct VariableUseView {
+    /// Its name.
+    pub name: String,
+    /// The requests that use it, in tree order.
+    pub request_ids: Vec<String>,
+}
+
 /// Where the `{{variables}}` of a request come from when it is sent: its
 /// collection, the folders around it and the chosen environment.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
