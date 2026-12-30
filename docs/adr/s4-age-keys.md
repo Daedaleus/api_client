@@ -20,7 +20,13 @@ never end up in the collection folder.
 2. **Further identities:** the environment variable `CDOG_IDENTITY`
    (content of an age key file, for CI) and the unencrypted SSH keys
    `~/.ssh/id_ed25519` and `~/.ssh/id_rsa`, if present. Passphrase-protected
-   SSH keys are skipped.
+   SSH keys there are skipped.
+   Since 0.8 the user can add keys in the app (file or pasted text): age keys
+   are appended to `identity.txt`, whose first key is the own one, so older
+   versions read them too. SSH keys are copied unchanged to the folder `keys`
+   beside it; the passphrase of a protected one is stored next to it,
+   encrypted for the own key. That protects a copied `keys` folder, not a
+   copied configuration folder – the same level as decision 1.
 3. **Recipients** in `.age-recipients` in the collection root: one public key
    per line, `age1…`, `ssh-ed25519 …` or `ssh-rsa …`; `#` starts a comment.
    If the file does not exist when the first secret is saved, it is created
@@ -36,7 +42,8 @@ never end up in the collection folder.
    moving keeps them.
 5. **The UI never receives secret values.** It shows them masked; entering a
    new value replaces the old one, an empty field keeps it. So secrets do not
-   pass through the web view, its memory or its logs.
+   pass through the web view, its memory or its logs. A pasted private key does
+   pass through it once, like a newly typed secret; choosing a file avoids that.
 6. **Re-encryption** happens whenever secret values change, for the current
    recipients. Unchanged secrets are not rewritten (age output differs on
    every run, which would make noise in git).

@@ -41,6 +41,7 @@ mod history;
 mod import_url;
 mod interchange;
 mod item_secrets;
+mod keys;
 mod projects;
 mod recipients;
 mod responses;
@@ -329,6 +330,9 @@ impl<
                 collection_id,
                 recipients,
             } => self.set_recipients(&collection_id, &recipients),
+            Command::ImportKey { key } => self.import_key(&key),
+            Command::UseKey { public } => self.use_key(&public),
+            Command::RemoveKey { public } => self.remove_key(&public),
             Command::ForgetSourceLogin { collection_id } => {
                 self.forget_source_login(&collection_id)
             }
@@ -402,6 +406,7 @@ impl<
                 collection_id,
                 request_id,
             } => self.query_request(&collection_id, &request_id),
+            Query::Keys => self.query_keys(),
             Query::Recipients { collection_id } => self.query_recipients(&collection_id),
             Query::VariableUses { collection_id } => self.query_variable_uses(&collection_id),
             Query::Examples {

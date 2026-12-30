@@ -28,6 +28,11 @@ German or English. By default the app follows the operating system.
 *Colours* switches between CDog's own colours and the classic ones used up
 to version 0.4.0.
 
+## Keys for secrets
+
+*Manage keys …* shows the age and SSH keys the app opens [secrets](secrets.md)
+with, and [adds further ones](secrets.md#using-keys-you-already-have).
+
 ## About CDog
 
 Shows the version and leads to the manual, the source code, the newest

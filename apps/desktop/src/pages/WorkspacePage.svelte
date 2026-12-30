@@ -4,6 +4,7 @@
   import AppHeader from '../components/organisms/AppHeader.svelte';
   import DialogHost from '../components/organisms/DialogHost.svelte';
   import EnvironmentEditor from '../components/organisms/EnvironmentEditor.svelte';
+  import KeysDialog from '../components/organisms/KeysDialog.svelte';
   import RecipientsDialog from '../components/organisms/RecipientsDialog.svelte';
   import CookiesDialog from '../components/organisms/CookiesDialog.svelte';
   import EnvironmentArea from '../components/organisms/EnvironmentArea.svelte';
@@ -294,11 +295,17 @@
   <CurlImportDialog curl={workspace.curl} />
   <SignalRDialog signalr={workspace.signalr} />
   <QuickSearch {workspace} />
-  <SettingsDialog settings={workspace.settings} {appearance} version={workspace.version} />
+  <SettingsDialog
+    settings={workspace.settings}
+    {appearance}
+    version={workspace.version}
+    keys={workspace.keys}
+  />
   {#if workspace.recipients.editing}
-    <RecipientsDialog recipients={workspace.recipients} />
+    <RecipientsDialog recipients={workspace.recipients} keys={workspace.keys} />
   {/if}
   <CookiesDialog cookies={workspace.cookies} />
+  <KeysDialog keys={workspace.keys} />
   <DialogHost dialogs={workspace.dialogs} />
 </div>
 

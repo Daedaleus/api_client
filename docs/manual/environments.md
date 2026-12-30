@@ -145,7 +145,8 @@ can no longer decrypt the secrets yourself.
 For CI, create a key for the pipeline, add its public key as a recipient,
 and give the pipeline the private key in the environment variable
 `CDOG_IDENTITY` ([command line runner](../cli.md)). Unencrypted SSH
-keys in `~/.ssh` (`id_ed25519`, `id_rsa`) are used too.
+keys in `~/.ssh` (`id_ed25519`, `id_rsa`) are used too; other age and SSH keys
+[you add yourself](secrets.md#using-keys-you-already-have).
 
 If a secret cannot be decrypted (no matching key), plain variables keep
 working; a request that uses the secret stops with a message saying why.

@@ -6,12 +6,13 @@ use std::sync::Mutex;
 use serde::{Deserialize, Serialize};
 
 use super::lock;
-use crate::ports::{SecretError, SecretValues, SecretVault};
+use crate::ports::{KeyOrigin, KeySource, SecretError, SecretValues, SecretVault, UserKey};
 
-/// A [`SecretVault`] with a fixed own key.
+/// A [`SecretVault`] whose private keys are the public ones with
+/// [`FakeVault::PRIVATE`] in front; a key file's path is its content.
 #[derive(Debug)]
 pub struct FakeVault {
-    key: String,
+    keys: Mutex<Vec<String>>,
     fail_next: Mutex<Option<SecretError>>,
 }
 
@@ -24,12 +25,14 @@ struct Sealed {
 impl FakeVault {
     /// The own public key of every `FakeVault::default()`.
     pub const OWN_KEY: &str = "age1me";
+    /// What the private key of `age1x` starts with (`private:age1x`).
+    pub const PRIVATE: &str = "private:";
 
     /// A vault whose own public key is `key`.
     #[must_use]
     pub fn with_key(key: &str) -> Self {
         Self {
-            key: key.to_owned(),
+            keys: Mutex::new(vec![key.to_owned()]),
             fail_next: Mutex::new(None),
         }
     }
@@ -63,7 +66,7 @@ impl Default for FakeVault {
 impl SecretVault for FakeVault {
     fn own_recipient(&self) -> Result<String, SecretError> {
         self.check_failure()?;
-        Ok(self.key.clone())
+        lock(&self.keys).first().cloned().ok_or(SecretError::NoKey)
     }
 
     fn check_recipient(&self, recipient: &str) -> Result<(), SecretError> {
@@ -94,10 +97,64 @@ impl SecretVault for FakeVault {
         self.check_failure()?;
         let sealed: Sealed = serde_json::from_slice(data)
             .map_err(|error| SecretError::Damaged(error.to_string()))?;
-        if sealed.recipients.contains(&self.key) {
+        let keys = lock(&self.keys);
+        if sealed.recipients.iter().any(|known| keys.contains(known)) {
             Ok(sealed.values)
         } else {
             Err(SecretError::NoKey)
+        }
+    }
+
+    fn keys(&self) -> Result<Vec<UserKey>, SecretError> {
+        self.check_failure()?;
+        let user_key = |(index, public): (usize, &String)| UserKey {
+            public: public.clone(),
+            origin: if index == 0 {
+                KeyOrigin::Own
+            } else {
+                KeyOrigin::ImportedAge
+            },
+        };
+        Ok(lock(&self.keys).iter().enumerate().map(user_key).collect())
+    }
+
+    fn import_key(
+        &self,
+        source: KeySource<'_>,
+        passphrase: Option<&str>,
+    ) -> Result<(), SecretError> {
+        let text = match source {
+            KeySource::Text(text) => text.to_owned(),
+            KeySource::File(path) => path.to_string_lossy().into_owned(),
+        };
+        let public = text
+            .strip_prefix(Self::PRIVATE)
+            .ok_or(SecretError::NotAPrivateKey)?;
+        if public.contains("protected") && passphrase.is_none() {
+            return Err(SecretError::PassphraseNeeded);
+        }
+        lock(&self.keys).push(public.to_owned());
+        Ok(())
+    }
+
+    fn use_as_own_key(&self, public: &str) -> Result<(), SecretError> {
+        let mut keys = lock(&self.keys);
+        let index = keys
+            .iter()
+            .position(|key| key == public)
+            .ok_or(SecretError::NoSuchKey)?;
+        keys[..=index].rotate_right(1);
+        Ok(())
+    }
+
+    fn remove_key(&self, public: &str) -> Result<(), SecretError> {
+        let mut keys = lock(&self.keys);
+        match keys.iter().position(|key| key == public) {
+            Some(index) if index > 0 => {
+                keys.remove(index);
+                Ok(())
+            }
+            _ => Err(SecretError::NoSuchKey),
         }
     }
 }

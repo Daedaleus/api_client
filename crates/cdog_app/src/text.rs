@@ -68,6 +68,18 @@ pub mod keys {
     pub const SECRET_DAMAGED: &str = "error.secret_damaged";
     /// The user's own key cannot be read or created. Argument: `detail`.
     pub const SECRET_KEY: &str = "error.secret_key";
+    /// Adding a key: it is no private key.
+    pub const KEY_NOT_PRIVATE: &str = "error.key_not_private";
+    /// Adding a key: it is the public half.
+    pub const KEY_PUBLIC_ONLY: &str = "error.key_public_only";
+    /// Adding a key: this kind cannot be used.
+    pub const KEY_UNSUPPORTED: &str = "error.key_unsupported";
+    /// Adding a key: it is protected.
+    pub const KEY_PASSPHRASE_NEEDED: &str = "error.key_passphrase_needed";
+    /// Adding a key: the passphrase does not fit.
+    pub const KEY_PASSPHRASE_WRONG: &str = "error.key_passphrase_wrong";
+    /// Changing a key that is not there.
+    pub const KEY_UNKNOWN: &str = "error.key_unknown";
     /// No answer in time.
     pub const TIMEOUT: &str = "error.timeout";
     /// No connection. Argument: `detail`.
@@ -259,7 +271,7 @@ pub mod keys {
 
     /// All keys with the names of their placeholders, checked against the
     /// translation file by a test.
-    pub const ALL: [(&str, &[&str]); 100] = [
+    pub const ALL: [(&str, &[&str]); 106] = [
         (URL_EMPTY, &[]),
         (SOCKET_DIGEST, &[]),
         (SOCKET_MESSAGE_KIND, &[]),
@@ -285,6 +297,12 @@ pub mod keys {
         (SECRET_INVALID_RECIPIENT, &["recipient"]),
         (SECRET_DAMAGED, &["detail"]),
         (SECRET_KEY, &["detail"]),
+        (KEY_NOT_PRIVATE, &[]),
+        (KEY_PUBLIC_ONLY, &[]),
+        (KEY_UNSUPPORTED, &["detail"]),
+        (KEY_PASSPHRASE_NEEDED, &[]),
+        (KEY_PASSPHRASE_WRONG, &[]),
+        (KEY_UNKNOWN, &[]),
         (TIMEOUT, &[]),
         (CONNECT, &["detail"]),
         (FILE_UNREADABLE, &["path", "detail"]),

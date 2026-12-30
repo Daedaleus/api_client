@@ -44,6 +44,7 @@ import {
 } from './import-source';
 import { withLogin } from './login';
 import { ProjectsState, isInside } from './projects.svelte';
+import { KeysState } from './keys.svelte';
 import { RecipientsState } from './recipients.svelte';
 import { RunnerState } from './runner.svelte';
 import { SourceUpdate } from './source-update.svelte';
@@ -87,6 +88,8 @@ export class Workspace {
   readonly environmentTable: EnvironmentTable;
   /** Who secrets are encrypted for (dialog). */
   readonly recipients: RecipientsState;
+  /** The user's own keys for secrets. */
+  readonly keys: KeysState;
   readonly cookies: CookiesState;
   readonly grpcMethods: GrpcMethodsState;
   /** Variables and authentication of a collection or folder (dialog). */
@@ -156,6 +159,8 @@ export class Workspace {
     this.environments = new EnvironmentChoice(storage);
     this.environmentTable = new EnvironmentTable(api, this.collections, this.navigation);
     this.recipients = new RecipientsState(api, this.collections);
+    this.keys = new KeysState(api, this.dialogs);
+    this.keys.onchanged = () => void this.recipients.refreshKeys();
     this.cookies = new CookiesState(api, this.dialogs);
     this.grpcMethods = new GrpcMethodsState(api);
     this.defaults = new DefaultsState(api, this.collections, this.tabs);

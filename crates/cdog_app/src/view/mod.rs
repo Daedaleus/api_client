@@ -27,6 +27,7 @@ pub mod example;
 pub mod flow_report;
 pub mod grpc;
 pub mod history;
+pub mod keys;
 pub mod login;
 pub mod outgoing;
 pub mod params;
@@ -61,6 +62,7 @@ pub use flow_report::{
 };
 pub use grpc::GrpcMethodView;
 pub use history::HistoryItemView;
+pub use keys::{KeyDraft, KeyInput};
 pub use login::LoginView;
 pub use outgoing::OutgoingRequest;
 pub use params::ParamDraft;

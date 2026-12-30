@@ -11,7 +11,7 @@ function setup(recipients: string[] = []) {
   workspace.collections.apply(shop());
   api.queryAnswers.push({
     type: 'recipients',
-    recipients: { own: OWN, recipients, sourceLogin: false },
+    recipients: { own: OWN, mine: [OWN], recipients, sourceLogin: false },
   });
   return { api, state: workspace.recipients, workspace };
 }
@@ -24,6 +24,7 @@ describe('RecipientsState', () => {
     expect(state.editing).toEqual({
       collectionId: 'c1',
       own: OWN,
+      mine: [OWN],
       list: [OWN],
       sourceLogin: false,
     });
@@ -83,7 +84,7 @@ describe('RecipientsState', () => {
 
     api.queryAnswers.push({
       type: 'recipients',
-      recipients: { own: OWN, recipients: [], sourceLogin: false },
+      recipients: { own: OWN, mine: [OWN], recipients: [], sourceLogin: false },
     });
     await workspace.recipients.open('c1');
     api.answers.push({ type: 'runStarted', runId: 1 });

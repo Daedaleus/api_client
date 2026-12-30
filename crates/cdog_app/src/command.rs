@@ -7,16 +7,17 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::ports::UserKey;
 use crate::text::UserText;
 
 use crate::view::SignalRMessageView;
 use crate::view::SocketMessageView;
 use crate::view::{
     AuthDraft, CertificateCheckView, CollectionRunSettings, CollectionView, CookieKeyView,
-    CookieView, EnvironmentDraft, ExampleView, ExportFormatView, HistoryItemView, OutgoingRequest,
-    ProjectView, RecipientsView, RequestDraft, RunOutcomeView, ScriptsDraft, SettingsView,
-    SnippetLanguageView, TakenFieldView, TransportDraft, UpdateNoteView, VariableDraft,
-    VariableUseView,
+    CookieView, EnvironmentDraft, ExampleView, ExportFormatView, HistoryItemView, KeyDraft,
+    OutgoingRequest, ProjectView, RecipientsView, RequestDraft, RunOutcomeView, ScriptsDraft,
+    SettingsView, SnippetLanguageView, TakenFieldView, TransportDraft, UpdateNoteView,
+    VariableDraft, VariableUseView,
 };
 
 /// Something the user wants the application to do.
@@ -264,6 +265,21 @@ pub enum Command {
         /// Public keys (`age1…`, `ssh-ed25519 …`, `ssh-rsa …`).
         recipients: Vec<String>,
     },
+    /// Add a private key (age or SSH) to the user's keys.
+    ImportKey {
+        /// The key.
+        key: KeyDraft,
+    },
+    /// Make an added age key the user's own one.
+    UseKey {
+        /// Its public key.
+        public: String,
+    },
+    /// Remove an added key.
+    RemoveKey {
+        /// Its public key.
+        public: String,
+    },
     /// Forget the remembered login of the server the collection was imported
     /// from.
     ForgetSourceLogin {
@@ -497,6 +513,11 @@ pub enum CommandAck {
     HistoryCleared,
     /// The app's settings were applied and saved.
     SettingsSaved,
+    /// The user's keys changed.
+    KeysChanged {
+        /// All of them now.
+        keys: Vec<UserKey>,
+    },
 }
 
 /// Something the UI wants to read.
@@ -508,6 +529,8 @@ pub enum CommandAck {
     rename_all_fields = "camelCase"
 )]
 pub enum Query {
+    /// The user's keys for secrets.
+    Keys,
     /// The current tree of an open collection, read anew from disk.
     Collection {
         /// The collection.
@@ -603,6 +626,11 @@ pub enum Query {
     rename_all_fields = "camelCase"
 )]
 pub enum QueryResult {
+    /// The user's keys, the own one first.
+    Keys {
+        /// The keys, by their public ones.
+        keys: Vec<UserKey>,
+    },
     /// The collection tree.
     Collection {
         /// The collection.

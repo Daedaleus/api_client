@@ -104,6 +104,27 @@ where
         Ok(EncryptedPassphrase(BASE64.encode(bytes)))
     }
 
+    /// Encrypts every stored passphrase anew for the current own key. One
+    /// that cannot be decrypted stays as it is.
+    pub(super) fn renew_passphrases(&self) -> Result<(), AppError> {
+        let mut settings = self.inner.settings.load()?;
+        let mut changed = false;
+        for certificate in &mut settings.network.client_certificates {
+            let readable = certificate
+                .passphrase
+                .as_ref()
+                .and_then(|encrypted| self.decrypt_passphrase(encrypted).ok());
+            if let Some(passphrase) = readable {
+                certificate.passphrase = Some(self.encrypt_passphrase(&passphrase)?);
+                changed = true;
+            }
+        }
+        if changed {
+            self.inner.settings.save(&settings)?;
+        }
+        Ok(())
+    }
+
     fn decrypt_passphrase(&self, encrypted: &EncryptedPassphrase) -> Result<String, AppError> {
         let bytes = BASE64
             .decode(encrypted.0.trim())

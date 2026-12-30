@@ -12,10 +12,10 @@ async function setup(recipients: string[]) {
   const workspace = new Workspace(api, null);
   api.queryAnswers.push({
     type: 'recipients',
-    recipients: { own: 'age1me', recipients, sourceLogin: false },
+    recipients: { own: 'age1me', mine: ['age1me'], recipients, sourceLogin: false },
   });
   await workspace.recipients.open('c1');
-  render(RecipientsDialog, { recipients: workspace.recipients });
+  render(RecipientsDialog, { recipients: workspace.recipients, keys: workspace.keys });
   return { api, workspace };
 }
 
@@ -69,16 +69,43 @@ describe('RecipientsDialog', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Your own key is missing');
   });
 
+  it('opens the keys and takes over what changed there', async () => {
+    const { api, workspace } = await setup(['ssh-ed25519 AAAA anna@pc']);
+    expect(screen.getByRole('status')).toHaveTextContent('Your own key is missing');
+    api.queryAnswers.push({ type: 'keys', keys: [] });
+    await userEvent.click(screen.getByRole('button', { name: 'Manage keys …' }));
+    expect(workspace.keys.list).toEqual([]);
+
+    api.answers.push({ type: 'keysChanged', keys: [] });
+    api.queryAnswers.push({
+      type: 'recipients',
+      recipients: {
+        own: 'age1new',
+        mine: ['age1new', 'ssh-ed25519 AAAA'],
+        recipients: [],
+        sourceLogin: false,
+      },
+    });
+    await workspace.keys.add();
+    await vi.waitFor(() => expect(screen.queryByRole('status')).toBeNull());
+    expect(screen.getByText('you')).toBeInTheDocument();
+    expect(screen.getByLabelText('Your public key')).toHaveValue('age1new');
+
+    api.queryAnswers.push({ fail: new Error('locked') });
+    await workspace.recipients.refreshKeys();
+    expect(await screen.findByRole('alert')).toHaveTextContent('locked');
+  });
+
   it('forgets the login of the import source', async () => {
     const api = new FakeApi();
-    const { recipients } = new Workspace(api, null);
+    const { recipients, keys } = new Workspace(api, null);
     await recipients.forgetLogin();
     api.queryAnswers.push({
       type: 'recipients',
-      recipients: { own: 'age1me', recipients: [], sourceLogin: true },
+      recipients: { own: 'age1me', mine: ['age1me'], recipients: [], sourceLogin: true },
     });
     await recipients.open('c1');
-    render(RecipientsDialog, { recipients });
+    render(RecipientsDialog, { recipients, keys });
 
     api.answers.push({ fail: { key: 'error.secret_no_key', args: {} } });
     await userEvent.click(screen.getByRole('button', { name: 'Forget' }));
@@ -101,7 +128,7 @@ describe('RecipientsDialog', () => {
 
     api.queryAnswers.push({
       type: 'recipients',
-      recipients: { own: 'age1me', recipients: [], sourceLogin: false },
+      recipients: { own: 'age1me', mine: ['age1me'], recipients: [], sourceLogin: false },
     });
     await workspace.recipients.open('c1');
     api.answers.push(changed(shop()));
@@ -110,7 +137,7 @@ describe('RecipientsDialog', () => {
 
     api.queryAnswers.push({
       type: 'recipients',
-      recipients: { own: 'age1me', recipients: [], sourceLogin: false },
+      recipients: { own: 'age1me', mine: ['age1me'], recipients: [], sourceLogin: false },
     });
     await workspace.recipients.open('c1');
     await userEvent.click(await screen.findByRole('button', { name: 'Cancel' }));

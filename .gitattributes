@@ -8,3 +8,5 @@
 *.ps1 text eol=crlf
 # Test fixtures of the collection format: exact bytes matter.
 crates/cdog_storage/src/tests/fixtures/** text eol=lf
+# Throwaway SSH keys: exact bytes matter.
+crates/cdog_secrets/src/tests/fixtures/** text eol=lf

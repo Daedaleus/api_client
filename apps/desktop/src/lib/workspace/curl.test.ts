@@ -30,7 +30,7 @@ describe('cURL', () => {
 
     api.queryAnswers.push({
       type: 'recipients',
-      recipients: { own: 'a', recipients: [], sourceLogin: false },
+      recipients: { own: 'a', mine: ['a'], recipients: [], sourceLogin: false },
     });
     expect(await workspace.curlFor(tab)).toBeNull();
     expect(tab.error?.args.detail).toBe('unexpected answer recipients');

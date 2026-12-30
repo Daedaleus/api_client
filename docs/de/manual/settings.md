@@ -29,6 +29,12 @@ Betriebssystem.
 wählst. *Farben* wechselt zwischen den eigenen Farben von CDog und den klassischen
 bis Version 0.4.0.
 
+## Schlüssel für Secrets
+
+*Schlüssel verwalten …* zeigt die age- und SSH-Schlüssel, mit denen die App
+[Secrets](secrets.md) öffnet, und [fügt weitere
+hinzu](secrets.md#vorhandene-schlüssel-benutzen).
+
 ## Über CDog
 
 Zeigt die Version und führt zum Handbuch, zum Quellcode, zur neuesten Version, zum

@@ -49,6 +49,32 @@ Say Anna has a collection with secrets and Ben is to use them.
 Ben cannot add himself: only somebody who can read the secrets can encrypt them
 for others.
 
+## Using keys you already have
+
+Your team already has SSH keys or age keys? Then nobody needs a new one. *Manage
+keys …* in the settings, or in the recipients dialog, shows your keys and adds
+further ones:
+
+1. Choose the file with your **private** key, or paste its text.
+2. If it is protected, enter its passphrase. The app keeps it, encrypted, on this
+   computer, so you enter it only once.
+3. Give the public key from the list to whoever manages the secrets.
+
+| Kind | Works |
+|---|---|
+| age | `AGE-SECRET-KEY-1…`, also in a file protected with `age --passphrase` |
+| SSH | `ed25519` and RSA in the OpenSSH format, with or without a passphrase; RSA also as an unencrypted `BEGIN RSA PRIVATE KEY` |
+| Not | ECDSA and hardware keys (`sk-…`), PuTTY files (`.ppk`; export them as OpenSSH) |
+
+One age key is **your own**: new secrets are encrypted for it. If you had none, the
+first age key you add becomes it; with *Use as own* you choose another. The former
+one stays and still opens old secrets. That way you use the same key on a second
+computer.
+
+The app stores a copy of an added key next to `identity.txt`, SSH keys in the
+folder `keys`; the original file is not changed. *Remove key* deletes only this
+copy. `clidog` uses the same keys.
+
 ## Secrets in CI
 
 A pipeline is a colleague without a computer: it gets a key pair of its own.
@@ -74,7 +100,8 @@ More on the [command line runner](../cli.md).
   committed. Marking it as a secret later does not remove it there: change the
   password.
 - **SSH keys work too:** `ssh-ed25519 …` or `ssh-rsa …` can be a recipient. The
-  app uses unencrypted keys in `~/.ssh`.
+  app finds unencrypted keys in `~/.ssh` by itself; [add](#using-keys-you-already-have)
+  all others.
 - **What about SOPS?** SOPS is a tool that encrypts the values in configuration
   files, often with age as well. CDog does not need it and cannot read SOPS files,
   but you can use the same age key for both.
