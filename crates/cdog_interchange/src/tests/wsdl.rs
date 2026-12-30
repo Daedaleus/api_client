@@ -276,6 +276,43 @@ fn values_follow_lists_unions_and_nested_types() {
 }
 
 #[test]
+fn values_keep_to_the_restrictions_of_their_type() {
+    let restricted = |name: &str, base: &str, facets: &str| {
+        format!(
+            r#"<x:element name="{name}"><x:simpleType><x:restriction base="{base}">{facets}
+              </x:restriction></x:simpleType></x:element>"#
+        )
+    };
+    let hex = r"[\da-fA-F]";
+    let guid =
+        format!(r#"<x:pattern value="{hex}{{8}}-{hex}{{4}}-{hex}{{4}}-{hex}{{4}}-{hex}{{12}}"/>"#);
+    let elements = [
+        restricted("id", "x:string", &guid),
+        restricted("from", "x:int", r#"<x:minInclusive value="18"/>"#),
+        restricted("above", "x:int", r#"<x:minInclusive value="-5"/>"#),
+        restricted("code", "x:string", r#"<x:length value="2"/>"#),
+        restricted("long", "x:string", r#"<x:minLength value="8"/>"#),
+        restricted("short", "x:string", r#"<x:maxLength value="3"/>"#),
+        restricted("day", "x:date", r#"<x:pattern value=".*"/>"#),
+    ];
+    let body = asked(&format!(
+        r#"<x:element name="Ask"><x:complexType><x:sequence>{}</x:sequence></x:complexType></x:element>"#,
+        elements.concat()
+    ));
+    for value in [
+        ">00000000-0000-0000-0000-000000000000</",
+        ">18</",
+        ">0</",
+        ">st</",
+        ">stringst</",
+        ">str</",
+        ">2024-01-01</",
+    ] {
+        assert!(body.contains(value), "{value} in {body}");
+    }
+}
+
+#[test]
 fn schemas_that_go_in_circles_come_to_an_end() {
     // Needed within itself: nothing valid can be written, but it ends.
     let itself = asked(

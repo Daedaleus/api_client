@@ -214,12 +214,16 @@ impl<'a> Schemas<'a> {
             return (*value).to_owned();
         }
         let mut current = kind.clone();
+        let mut limits = Limits::default();
         for _ in 0..MAX_STEPS {
             current = match current {
-                Type::BuiltIn(name) => return built_in(&name).to_owned(),
+                Type::BuiltIn(name) => return limits.applied_to(built_in(&name)),
                 Type::Any => break,
                 Type::Defined(declared) => match declared.derivation() {
-                    Some(part) => self.base_of(part),
+                    Some(part) => {
+                        limits.narrow(part);
+                        self.base_of(part)
+                    }
                     None => self.member_of(declared),
                 },
             };
@@ -250,6 +254,59 @@ impl<'a> Schemas<'a> {
     }
 }
 
+/// What restrictions ask of a value, as far as an example can follow it.
+#[derive(Default)]
+struct Limits<'a> {
+    is_guid: bool,
+    /// The smallest number.
+    least: Option<&'a str>,
+    shortest: Option<usize>,
+    longest: Option<usize>,
+}
+
+impl<'a> Limits<'a> {
+    /// Adds the restrictions in `part`; those added before are stricter.
+    fn narrow(&mut self, part: Declared<'a>) {
+        for facet in part.children() {
+            let Some(value) = facet.attribute("value") else {
+                continue;
+            };
+            let length = || value.parse().ok();
+            if facet.is("pattern") {
+                // .NET describes its GUIDs by their pattern.
+                self.is_guid |= value.contains("{8}-") && value.ends_with("{12}");
+            } else if facet.is("minInclusive") {
+                self.least = self.least.or(Some(value));
+            } else if facet.is("minLength") {
+                self.shortest = self.shortest.or_else(length);
+            } else if facet.is("maxLength") {
+                self.longest = self.longest.or_else(length);
+            } else if facet.is("length") {
+                self.shortest = self.shortest.or_else(length);
+                self.longest = self.longest.or_else(length);
+            }
+        }
+    }
+
+    /// `value` changed so that it is allowed.
+    fn applied_to(&self, value: &str) -> String {
+        if self.is_guid {
+            return EXAMPLE_GUID.to_owned();
+        }
+        if let (Some(least), Ok(number)) = (self.least, value.parse::<f64>()) {
+            let is_less = least.parse::<f64>().is_ok_and(|least| number < least);
+            return if is_less { least } else { value }.to_owned();
+        }
+        if value != EXAMPLE_TEXT {
+            return value.to_owned();
+        }
+        let shortest = self.shortest.unwrap_or(0).min(MAX_EXAMPLE_LENGTH);
+        let longest = self.longest.unwrap_or(usize::MAX);
+        let length = value.len().max(shortest).min(longest);
+        value.chars().cycle().take(length).collect()
+    }
+}
+
 /// An example value of a type of XML Schema itself.
 fn built_in(name: &str) -> &'static str {
     match name {
@@ -271,6 +328,11 @@ fn built_in(name: &str) -> &'static str {
         "base64Binary" | "hexBinary" => "",
         "anyURI" => "https://example.com",
         "language" => "en",
-        _ => "string",
+        _ => EXAMPLE_TEXT,
     }
 }
+
+const EXAMPLE_TEXT: &str = "string";
+const EXAMPLE_GUID: &str = "00000000-0000-0000-0000-000000000000";
+/// Longer texts are no help as an example.
+const MAX_EXAMPLE_LENGTH: usize = 1000;
