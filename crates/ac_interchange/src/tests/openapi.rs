@@ -242,9 +242,13 @@ fn json_descriptions_3_1_and_odd_ones() {
         )]
     );
 
+    // Nearly nothing in it, and the version as a number.
     assert_eq!(
-        import_collection("swagger: '2.0'\ninfo: {}"),
-        Err(ImportError::Swagger2)
+        import_collection("swagger: 2.0\ninfo: {}")
+            .unwrap()
+            .collection
+            .name,
+        "OpenAPI"
     );
     assert_eq!(
         import_collection("openapi: 2.0\ninfo: {}"),

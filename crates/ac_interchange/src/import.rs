@@ -110,21 +110,21 @@ pub enum ImportError {
     #[error("neither JSON nor YAML: {0}")]
     Parse(String),
     /// A format this program does not read.
-    #[error("not a Postman, Insomnia, HAR or OpenAPI 3 file")]
+    #[error("not a Postman, Insomnia, HAR or OpenAPI file")]
     Unknown,
     /// A folder without `bruno.json`: no Bruno collection.
     #[error("no Bruno collection here (bruno.json is missing)")]
     NotBruno,
-    /// Swagger 2.0, the predecessor of `OpenAPI` 3.
-    #[error("Swagger 2.0 is not supported; convert it to OpenAPI 3 first")]
-    Swagger2,
+    /// Swagger before 2.0, e.g. `1.2`.
+    #[error("Swagger {0} is not supported, only Swagger 2.0 and OpenAPI 3")]
+    OldSwagger(String),
     /// An Insomnia file (format 5) without requests, e.g. `environment`.
     #[error("this Insomnia file holds no requests ({0}); export a collection instead")]
     InsomniaKind(String),
 }
 
 /// Converts a Postman collection, an Insomnia export, a HAR file or an
-/// `OpenAPI` 3 description (JSON or YAML), whichever `text` is.
+/// `OpenAPI` 3 or Swagger 2.0 description (JSON or YAML), whichever `text` is.
 ///
 /// # Errors
 /// [`ImportError`] if the text is none of them.
@@ -140,9 +140,14 @@ pub fn import_collection(text: &str) -> Result<Imported, ImportError> {
 /// [`ImportError`] if the text is none of the formats.
 pub fn import_collection_from(text: &str, origin: Option<&Url>) -> Result<Imported, ImportError> {
     let document = parse(text)?;
-    if document.get("swagger").is_some() {
-        return Err(ImportError::Swagger2);
-    }
+    let document = match openapi::swagger2::version(&document) {
+        // Without quotes YAML reads `2.0` as the number 2.
+        Some(version) if version.starts_with('2') => {
+            openapi::swagger2::to_openapi3(&document, origin)
+        }
+        Some(version) => return Err(ImportError::OldSwagger(version)),
+        None => document,
+    };
     let document = match insomnia::v5::read(&document) {
         Some(Format5::Requests(export)) => export,
         Some(Format5::Other(kind)) => return Err(ImportError::InsomniaKind(kind)),

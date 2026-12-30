@@ -50,9 +50,9 @@ and tests. Bruno's `assert` blocks become tests.
 
 ## OpenAPI
 
-*OpenAPI description …* reads an OpenAPI 3 description (JSON or YAML): one
-request per operation, in folders by tag (with its description as docs). The
-first server becomes the collection variable `baseUrl`. If there are several,
+*OpenAPI description …* reads an OpenAPI 3 or Swagger 2.0 description
+(JSON or YAML): one request per operation, in folders by tag (with its
+description as docs). The first server becomes the collection variable `baseUrl`. If there are several,
 each also becomes an environment with its own `baseUrl`, so you switch between
 them at the top right.
 

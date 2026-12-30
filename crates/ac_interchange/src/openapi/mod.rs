@@ -18,6 +18,7 @@
 //! - `security`: security schemes as auth.
 //! - `shared_auth`: auth moved to the collection and its folders.
 //! - `schema`: `$ref`s and what schemas say; `example`: values built from them.
+//! - `swagger2`: the predecessor, rewritten as `OpenAPI` 3 first.
 //! - `left_out`: what is only pointed out.
 
 mod body;
@@ -31,6 +32,7 @@ mod schema;
 mod security;
 mod servers;
 mod shared_auth;
+pub(crate) mod swagger2;
 mod table;
 
 use ac_domain::auth::Auth;
