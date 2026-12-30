@@ -132,6 +132,7 @@ impl<
             delay: Duration::from_millis(settings.delay_ms.into()),
             stop_on_failure: settings.stop_on_failure,
             allow_error_status: settings.allow_error_status,
+            check_schema: settings.check_schema,
         })
     }
 

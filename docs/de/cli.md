@@ -51,6 +51,7 @@ clidog run ./my-api --env Staging --data users.csv --delay 200 --bail
 | `--only <pfad>` | Nur der Ordner oder Request an diesem Pfad aus Namen, z. B. `Auth` oder `Auth/Login`. |
 | `--format text\|json\|junit` | Text für Menschen (Standard), JSON für Programme, JUnit-XML für CI-Systeme. Alles geht auf die Standardausgabe. |
 | `--allow-error-status` | Ein Status ab 400 zählt nicht als Fehlschlag. |
+| `--check-schema` | Antworten, die von der OpenAPI-Beschreibung abweichen, aus der die Collection stammt, zählen als Fehlschlag ([was geprüft wird](manual/import-export.md#antworten-prüfen)). |
 | `--data <datei>` | Eine Datendatei (`.csv` oder `.json`): ein Durchlauf pro Zeile, die Spalten als Variablen. |
 | `--iterations <n>`, `-n` | Wie oft die Requests laufen; Standard ist einmal pro Datenzeile (mindestens einmal). Bei mehr Durchläufen als Zeilen gilt die letzte Zeile weiter. |
 | `--delay <ms>` | Pause zwischen zwei Requests, in Millisekunden. |

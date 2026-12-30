@@ -111,6 +111,9 @@ impl<
             requests: source_of(&opened.collection),
         };
         self.inner.store.write_import_source(&root, &source)?;
+        if !imported.contract.is_empty() {
+            self.inner.store.write_contract(&root, &imported.contract)?;
+        }
         self.remember(&opened);
         if path.is_none() {
             self.temporary().insert(opened.collection.id);

@@ -29,6 +29,7 @@ function completed(
     logs: [],
     scriptError: null,
     tests: [],
+    schema: null,
   };
 }
 
@@ -46,6 +47,36 @@ describe('ResponseViewer', () => {
     expect(screen.getByText('142 ms')).toBeInTheDocument();
     expect(screen.getByText('2.0 KB')).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Body' })).toHaveTextContent('"a": 1');
+  });
+
+  it('shows where the response differs from the description', async () => {
+    const finding = { place: '$.id', text: { key: 'schema.missing', args: {} }, count: 3 };
+    const schema = { findings: [{ ...finding, hint: false }], more: 0, error: null };
+    const { rerender } = render(ResponseViewer, {
+      outcome: { ...completed(), schema },
+      sending: false,
+    });
+    const tab = screen.getByRole('tab', { name: /Schema/ });
+    expect(tab).toHaveTextContent('Schema 1');
+    await userEvent.click(tab);
+    expect(screen.getByText('Required field is missing')).toBeInTheDocument();
+    expect(screen.getByText('in 3 entries')).toBeInTheDocument();
+
+    // Fields nobody documented leave the response valid.
+    const hint = { ...finding, count: 1, hint: true };
+    await rerender({
+      outcome: { ...completed(), schema: { ...schema, findings: [hint], more: 2 } },
+    });
+    expect(screen.getByText(/keeps to the OpenAPI description/)).toBeInTheDocument();
+    expect(screen.getByText('… and 2 more')).toBeInTheDocument();
+    expect(tab).toHaveTextContent('Schema 3');
+
+    await rerender({ outcome: { ...completed(), schema: { ...schema, findings: [] } } });
+    expect(tab).toHaveTextContent('Schema ✓');
+    const error = { key: 'schema.not_json', args: {} };
+    await rerender({ outcome: { ...completed(), schema: { findings: [], more: 0, error } } });
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(tab).toHaveTextContent('Schema !');
   });
 
   it('switches to the headers', async () => {

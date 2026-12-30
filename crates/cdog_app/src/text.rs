@@ -273,9 +273,37 @@ pub mod keys {
     /// A cookie path does not start with `/`.
     pub const COOKIE_PATH: &str = "error.cookie_path";
 
+    /// Comparing with the description: this status is not documented. Argument: `status`.
+    pub const SCHEMA_STATUS: &str = "schema.undocumented_status";
+    /// Comparing with the description: a documented body is missing.
+    pub const SCHEMA_NO_BODY: &str = "schema.no_body";
+    /// Comparing with the description: the body is not JSON.
+    pub const SCHEMA_NOT_JSON: &str = "schema.not_json";
+    /// Comparing with the description: a required field is missing.
+    pub const SCHEMA_MISSING: &str = "schema.missing";
+    /// Comparing with the description: a value has another type. Arguments: `expected`, `found`.
+    pub const SCHEMA_TYPE: &str = "schema.wrong_type";
+    /// Comparing with the description: a value is not in the list. Argument: `value`.
+    pub const SCHEMA_NOT_ALLOWED: &str = "schema.not_allowed";
+    /// Comparing with the description: a field the schema rules out.
+    pub const SCHEMA_FORBIDDEN: &str = "schema.forbidden";
+    /// `null` in an optional field.
+    pub const SCHEMA_NULL: &str = "schema.null";
+    /// Comparing with the description: a field nobody documented.
+    pub const SCHEMA_UNDOCUMENTED: &str = "schema.undocumented";
+
     /// All keys with the names of their placeholders, checked against the
     /// translation file by a test.
-    pub const ALL: [(&str, &[&str]); 108] = [
+    pub const ALL: [(&str, &[&str]); 117] = [
+        (SCHEMA_STATUS, &["status"]),
+        (SCHEMA_NO_BODY, &[]),
+        (SCHEMA_NOT_JSON, &[]),
+        (SCHEMA_MISSING, &[]),
+        (SCHEMA_TYPE, &["expected", "found"]),
+        (SCHEMA_NOT_ALLOWED, &["value"]),
+        (SCHEMA_FORBIDDEN, &[]),
+        (SCHEMA_NULL, &[]),
+        (SCHEMA_UNDOCUMENTED, &[]),
         (URL_EMPTY, &[]),
         (SOCKET_DIGEST, &[]),
         (SOCKET_MESSAGE_KIND, &[]),

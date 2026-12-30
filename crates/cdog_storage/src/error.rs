@@ -21,6 +21,14 @@ pub enum StorageError {
         /// Parser message with line and column.
         message: String,
     },
+    /// The file is not valid JSON, or not what it should hold.
+    #[error("{path}: not valid JSON: {message}")]
+    Json {
+        /// Affected file.
+        path: PathBuf,
+        /// What is wrong.
+        message: String,
+    },
     /// The file has another `format` than its place requires.
     #[error("{path}: expected format {expected:?}, found {found:?}")]
     WrongFormat {

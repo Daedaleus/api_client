@@ -61,7 +61,7 @@ fn outcome_json_matches_the_ui_contract() {
             "body": { "text": "ok", "pretty": false, "xml": false, "truncated": false, "binary": false },
             "logs": [],
             "scriptError": null,
-            "tests": []
+            "tests": [], "schema": null,
         })
     );
 

@@ -40,6 +40,7 @@ fn args(collection: &Path) -> RunArgs {
         only: None,
         format: Format::Text,
         allow_error_status: false,
+        check_schema: false,
         data: None,
         iterations: None,
         delay: 0,
@@ -197,4 +198,41 @@ fn the_program_parses_its_command_line() {
     // Under its former name as long as the desktop app has not renamed it.
     let folder = config_dir();
     assert!(folder.ends_with(APP_ID) || folder.ends_with(LEGACY_APP_ID));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn responses_can_be_checked_against_the_description() {
+    let server = server().await;
+    let temp = tempfile::tempdir().unwrap();
+    let root = collection(temp.path(), &server.uri());
+    let opened = cdog_storage::load_collection(&root).unwrap();
+    let requests: Vec<String> = opened
+        .collection
+        .items
+        .iter()
+        .filter_map(|item| match item {
+            cdog_domain::collection::Item::Request(request) => Some(request.id),
+            cdog_domain::collection::Item::Folder(_) => None,
+        })
+        .map(|id| format!(r#""{id}": {{"responses": {{"200": {{}}}}}}"#))
+        .collect();
+    let schema = format!(
+        r#"{{"format": "cdog/schema", "version": 1, "definitions": {{}}, "requests": {{{}}}}}"#,
+        requests.join(",")
+    );
+    std::fs::write(root.join(".schema.json"), schema).unwrap();
+    let checked = RunArgs {
+        check_schema: true,
+        allow_error_status: true,
+        ..args(&root)
+    };
+    let (outcome, out, _) = tokio::task::spawn_blocking({
+        let dir = temp.path().to_owned();
+        move || run_with(&checked, &dir)
+    })
+    .await
+    .unwrap();
+    assert_eq!(outcome, Outcome::Failed);
+    assert!(out.contains("✓ OpenAPI schema"), "{out}");
+    assert!(out.contains("status 503 is not documented"), "{out}");
 }

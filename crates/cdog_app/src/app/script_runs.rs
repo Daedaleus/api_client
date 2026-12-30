@@ -30,8 +30,8 @@ use crate::ports::{
 use crate::resolve::Prepared;
 use crate::text::UserText;
 use crate::view::{
-    BodyDraft, HeaderDraft, OutgoingRequest, ResponseView, RunOutcomeView, SendContext,
-    TestResultView,
+    BodyDraft, HeaderDraft, OutgoingRequest, ResponseView, RunOutcomeView, SchemaCheck,
+    SchemaCheckView, SendContext, TestResultView,
 };
 
 /// Variables set by scripts, per open collection (`None`: requests outside
@@ -58,6 +58,9 @@ pub(super) struct Execution {
     pub script_error: Option<UserText>,
     /// Tests of both scripts, in order.
     pub tests: Vec<TestResult>,
+    /// The response compared with the imported description, if that says
+    /// something about it.
+    pub schema: Option<SchemaCheck>,
 }
 
 impl Execution {
@@ -67,6 +70,7 @@ impl Execution {
             logs,
             script_error: None,
             tests,
+            schema: None,
         }
     }
 
@@ -75,6 +79,7 @@ impl Execution {
         match self.response {
             Ok(response) => {
                 let mut view = ResponseView::from_response(&response);
+                view.schema = self.schema.as_ref().map(SchemaCheckView::new);
                 view.logs = self.logs;
                 view.script_error = self.script_error;
                 view.tests = self.tests.iter().map(TestResultView::from_result).collect();
@@ -218,11 +223,32 @@ where
                 }
             }
         }
+        let schema = response
+            .as_ref()
+            .ok()
+            .and_then(|received| self.check_schema(&outgoing, received));
         Execution {
             response,
             logs,
             script_error,
             tests,
+            schema,
+        }
+    }
+
+    /// Compares a response with the description the request was imported
+    /// from; `None` if that says nothing about it.
+    fn check_schema(&self, outgoing: &OutgoingRequest, received: &Response) -> Option<SchemaCheck> {
+        let context = outgoing.context.as_ref()?;
+        let request = item_id_from(context.request_id.as_deref()?).ok()?;
+        let root = self
+            .root_of(item_id_from(&context.collection_id).ok()?)
+            .ok()?;
+        match self.inner.store.contract(&root) {
+            Ok(contract) => contract?
+                .check(request, received.status.as_u16(), &received.body)
+                .map(Ok),
+            Err(error) => Some(Err(AppError::from(error).user_text())),
         }
     }
 

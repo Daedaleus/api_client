@@ -87,6 +87,7 @@ pub(crate) fn from_value(root: &Value) -> Option<Imported> {
         docs: workspace.map_or_default(request::docs),
     };
     Some(Imported {
+        contract: crate::contract::Contract::default(),
         collection,
         environments,
         skipped,

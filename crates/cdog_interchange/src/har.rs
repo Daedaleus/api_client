@@ -64,6 +64,7 @@ pub(crate) fn from_value(root: &Value) -> Option<Imported> {
         })
         .collect();
     Some(Imported {
+        contract: crate::contract::Contract::default(),
         collection: Collection {
             id: ItemId::new(),
             name,

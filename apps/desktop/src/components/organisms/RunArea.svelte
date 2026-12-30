@@ -89,6 +89,10 @@
         <input type="checkbox" disabled={busy} bind:checked={runner.form.allowErrorStatus} />
         {i18n.t('runner.allow_error_status')}
       </label>
+      <label class="run-area__check">
+        <input type="checkbox" disabled={busy} bind:checked={runner.form.checkSchema} />
+        {i18n.t('runner.check_schema')}
+      </label>
     </div>
 
     {#if runner.error}

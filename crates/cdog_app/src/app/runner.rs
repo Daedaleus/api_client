@@ -23,6 +23,7 @@ use crate::ports::{
     BrowserLogin, CollectionStore, HttpSender, OpenedCollection, ScriptRunner, SecretVault,
 };
 use crate::ports::{HistoryStore, ScriptAssist, SettingsStore};
+use crate::view::schema_test;
 use crate::view::{
     OutgoingRequest, RequestDraft, RunReport, RunResult, RunResultOutcome, RunStop, SendContext,
     TestResultView, VariableDraft,
@@ -51,6 +52,9 @@ pub struct RunPlan {
     pub stop_on_failure: bool,
     /// A status of 400 or more does not count as failed.
     pub allow_error_status: bool,
+    /// Responses must keep to the description the collection was imported
+    /// from.
+    pub check_schema: bool,
 }
 
 impl RunPlan {
@@ -197,9 +201,14 @@ impl<
                     request_id: Some(request.id.to_string()),
                     environment_id: run.environment_id.clone(),
                 };
-                let (result, execution) = self
+                let (mut result, execution) = self
                     .run_one(path, request, context, plan.row(iteration), iteration + 1)
                     .await;
+                if plan.check_schema {
+                    result
+                        .tests
+                        .extend(execution.schema.as_ref().map(schema_test));
+                }
                 on_result(&result, request, execution);
                 let failed = !result.passed(!plan.allow_error_status);
                 results.push(result);

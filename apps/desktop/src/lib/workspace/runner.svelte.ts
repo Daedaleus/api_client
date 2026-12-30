@@ -33,6 +33,8 @@ export interface RunnerForm {
   delayMs: string;
   stopOnFailure: boolean;
   allowErrorStatus: boolean;
+  /** Responses must keep to the imported description. */
+  checkSchema: boolean;
 }
 
 /** One result of the run. */
@@ -65,6 +67,7 @@ function emptyForm(): RunnerForm {
     delayMs: '0',
     stopOnFailure: false,
     allowErrorStatus: false,
+    checkSchema: false,
   };
 }
 
@@ -312,6 +315,7 @@ export class RunnerState {
       delayMs: delayMs ?? 0,
       stopOnFailure: this.form.stopOnFailure,
       allowErrorStatus: this.form.allowErrorStatus,
+      checkSchema: this.form.checkSchema,
     };
   }
 }

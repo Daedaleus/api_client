@@ -53,6 +53,7 @@ clidog run ./my-api --env Staging --data users.csv --delay 200 --bail
 | `--only <path>` | Only the folder or request at this path of names, e.g. `Auth` or `Auth/Login`. |
 | `--format text\|json\|junit` | Text for people (default), JSON for programs, JUnit XML for CI systems. Everything goes to standard output. |
 | `--allow-error-status` | A status of 400 or more does not count as failed. |
+| `--check-schema` | Fail responses that differ from the OpenAPI description the collection was imported from ([what is checked](manual/import-export.md#checking-responses)). |
 | `--data <file>` | A data file (`.csv` or `.json`): one iteration per row, its columns as variables. |
 | `--iterations <n>`, `-n` | How often to run the requests; by default once per data row (at least once). With more iterations than rows the last row is used again. |
 | `--delay <ms>` | Pause between two requests, in milliseconds. |

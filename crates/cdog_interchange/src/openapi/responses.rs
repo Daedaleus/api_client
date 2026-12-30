@@ -83,7 +83,8 @@ pub(super) fn first_format(response: &Value) -> Option<&str> {
     formats.next().map(String::as_str)
 }
 
-fn is_json(media_type: &str) -> bool {
+/// Whether a media type is JSON, e.g. `application/problem+json`.
+pub(super) fn is_json(media_type: &str) -> bool {
     media_type.to_ascii_lowercase().contains("json")
 }
 

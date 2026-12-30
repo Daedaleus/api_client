@@ -7,6 +7,7 @@ use serde::Serialize;
 use super::body::{BodyView, preview};
 use crate::ports::TestResult;
 use crate::text::UserText;
+use crate::view::SchemaCheckView;
 
 /// Result of one request run.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -80,6 +81,9 @@ pub struct ResponseView {
     pub script_error: Option<UserText>,
     /// Tests of both scripts, in order.
     pub tests: Vec<TestResultView>,
+    /// The comparison with the imported description, if that says something
+    /// about this request.
+    pub schema: Option<SchemaCheckView>,
 }
 
 /// Class of a status code as the UI sees it (serialized in camelCase).
@@ -146,6 +150,7 @@ impl ResponseView {
             logs: Vec::new(),
             script_error: None,
             tests: Vec::new(),
+            schema: None,
         }
     }
 }

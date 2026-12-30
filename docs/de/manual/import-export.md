@@ -64,6 +64,8 @@ Umgebung mit eigener `baseUrl`, und du wechselst oben rechts zwischen ihnen.
   Werten, Grenzen und Beschreibung und markieren, was veraltet ist.
 - **Beispiele** enthalten die Antworten aus der Beschreibung. Nennt sie nur die Typen, wird
   daraus ein Beispiel gebaut.
+- **Antworten**, die du bekommst, prüft die App gegen die Beschreibung: siehe
+  [Antworten prüfen](#antworten-prüfen).
 - **Auth** kommt aus den Security-Schemes, mit Platzhaltern wie `{{token}}` oder
   `{{clientId}}` (trag die Werte in einer Umgebung ein). Auth, die sich die meisten
   Operationen oder alle Requests eines Ordners teilen, steht an der Collection oder am
@@ -83,6 +85,30 @@ Bei OAuth 2 kommen Adressen und Scopes aus der Beschreibung. In zwei Fällen mus
 nachsehen, die App sagt es dir nach dem Import: Der veraltete *Implicit*-Ablauf hat keine
 Token-URL (die App nimmt stattdessen die Anmeldung im Browser und schlägt die übliche
 Adresse vor), und *OpenID Connect* nennt nur die Adresse, unter der die anderen stehen.
+
+### Antworten prüfen
+
+Jede Antwort auf einen importierten Request wird mit der Beschreibung verglichen, ganz ohne
+Skript. Das Ergebnis steht neben der Antwort im Tab **Schema**:
+
+- **Fehler:** ein Status, der nicht dokumentiert ist, ein fehlendes Pflichtfeld, ein anderer
+  Typ, ein nicht erlaubter Wert, ein Feld, das die Beschreibung ausschließt, oder kein JSON,
+  wo JSON dokumentiert ist.
+- **Hinweise:** `null` in einem optionalen Feld, für das `null` nicht dokumentiert ist, und
+  Felder, die niemand dokumentiert hat. Die Antwort bleibt gültig, aber oft
+  fallen so Daten auf, die den Server nicht verlassen sollten. Auch ein Feld, das als *write
+  only* beschrieben ist, etwa ein Passwort, zählt dazu.
+
+Längen, Muster und Formate (`date`, `email` …) prüft die App nicht, ebenso wenig Header und
+Antworten, die kein JSON sind.
+
+Schalte in einem Lauf **Antworten gegen die OpenAPI-Beschreibung prüfen** ein: Jeder Request
+bekommt dann den Test *OpenAPI schema*, der bei Fehlern scheitert, nicht bei Hinweisen. Auf
+der Kommandozeile ist das `clidog run … --check-schema`. Flows prüfen das nicht.
+
+Was die Beschreibung sagt, merkt sich die App in `.schema.json` in der Collection; committe
+die Datei. Eine Collection, die mit Version 0.7 oder älter importiert wurde, bekommt sie mit
+dem nächsten *Aus Quelle aktualisieren*, ebenso neue Stände der Beschreibung.
 
 ## WSDL (SOAP)
 

@@ -4,7 +4,7 @@
 use std::path::{Path, PathBuf};
 
 use cdog_app::ports::{
-    CollectionStore, Location, OpenedCollection, OpenedProject, ProjectChange, SecretsOf,
+    CollectionStore, Contract, Location, OpenedCollection, OpenedProject, ProjectChange, SecretsOf,
     StoreError, StoreErrorKind, TextFile,
 };
 use cdog_domain::access::ExpectedAccess;
@@ -225,6 +225,14 @@ impl CollectionStore for FileStore {
         crate::access_file::write_expected_access(root, access).map_err(store_error)
     }
 
+    fn contract(&self, root: &Path) -> Result<Option<Contract>, StoreError> {
+        crate::schema_file::read_contract(root).map_err(store_error)
+    }
+
+    fn write_contract(&self, root: &Path, contract: &Contract) -> Result<(), StoreError> {
+        crate::schema_file::write_contract(root, contract).map_err(store_error)
+    }
+
     fn import_source(&self, root: &Path) -> Result<Option<ImportSource>, StoreError> {
         crate::import_source_file::read_import_source(root).map_err(store_error)
     }
@@ -308,7 +316,9 @@ fn opened(loaded: LoadedCollection) -> OpenedCollection {
 fn store_error(error: StorageError) -> StoreError {
     let (kind, path, detail) = match error {
         StorageError::Io { path, source } => (StoreErrorKind::Io, path, source.to_string()),
-        StorageError::Toml { path, message } => (StoreErrorKind::Damaged, path, message),
+        StorageError::Toml { path, message } | StorageError::Json { path, message } => {
+            (StoreErrorKind::Damaged, path, message)
+        }
         StorageError::WrongFormat {
             path,
             expected,

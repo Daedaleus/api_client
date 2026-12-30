@@ -12,6 +12,7 @@ use cdog_domain::collection::{Collection, Folder, Item, ItemId, Request, Request
 use cdog_domain::environment::Environment;
 use cdog_domain::example::ResponseExample;
 use cdog_domain::source::ImportSource;
+use cdog_interchange::contract::Contract;
 
 use super::lock;
 use crate::ports::{
@@ -34,6 +35,7 @@ pub struct MemoryStore {
     /// What collections were imported from, by root.
     sources: Mutex<HashMap<PathBuf, ImportSource>>,
     access: Mutex<HashMap<PathBuf, ExpectedAccess>>,
+    contracts: Mutex<HashMap<PathBuf, Contract>>,
     /// Projects by folder.
     projects: Mutex<HashMap<PathBuf, OpenedProject>>,
     /// Text files to import, by path.
@@ -533,6 +535,17 @@ impl CollectionStore for MemoryStore {
     ) -> Result<(), StoreError> {
         self.check_failure()?;
         lock(&self.access).insert(root.to_owned(), access.clone());
+        Ok(())
+    }
+
+    fn contract(&self, root: &Path) -> Result<Option<Contract>, StoreError> {
+        self.check_failure()?;
+        Ok(lock(&self.contracts).get(root).cloned())
+    }
+
+    fn write_contract(&self, root: &Path, contract: &Contract) -> Result<(), StoreError> {
+        self.check_failure()?;
+        lock(&self.contracts).insert(root.to_owned(), contract.clone());
         Ok(())
     }
 

@@ -47,6 +47,7 @@ export const OK: Extract<RunOutcome, { kind: 'completed' }> = {
   logs: [],
   scriptError: null,
   tests: [],
+  schema: null,
 };
 
 /** `Shop` with folder `Auth` (request `Login`) and request `Health`. */

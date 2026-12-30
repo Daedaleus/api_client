@@ -84,6 +84,7 @@ describe('RunArea', () => {
         delayMs: 5,
         stopOnFailure: true,
         allowErrorStatus: false,
+        checkSchema: false,
       },
     });
 
