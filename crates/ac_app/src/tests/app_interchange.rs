@@ -227,7 +227,7 @@ async fn openapi_descriptions_are_imported_the_same_way() {
     assert_eq!(collection.variables[0].name, "baseUrl");
     assert_eq!(skipped.len(), 2);
 
-    fixture.store.add_file("old.yaml", "swagger: '2.0'");
+    fixture.store.add_file("old.yaml", "swagger: '1.2'");
     let error = fixture
         .app
         .execute(Command::ImportCollection {
@@ -236,7 +236,7 @@ async fn openapi_descriptions_are_imported_the_same_way() {
         })
         .unwrap_err();
     assert_eq!(error.user_text().key, keys::IMPORT_INVALID);
-    assert!(error.user_text().args["detail"].contains("Swagger 2.0"));
+    assert!(error.user_text().args["detail"].contains("Swagger 1.2"));
 }
 
 #[tokio::test]

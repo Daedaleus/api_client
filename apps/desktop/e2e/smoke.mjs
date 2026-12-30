@@ -1234,6 +1234,23 @@ check(
     .some((text) => text.includes('Name already taken')),
   'OpenAPI responses are described in the docs',
 );
+const swaggerFile = path.join(ROOT, 'crates/ac_interchange/src/tests/fixtures/pets.swagger.yaml');
+const fromSwagger = path.join(collections, 'imported-from-swagger');
+const swaggerAck = await evaluate(`window.__TAURI_INTERNALS__.invoke('execute', {
+  command: {
+    type: 'importCollection',
+    file: ${JSON.stringify(swaggerFile)},
+    path: ${JSON.stringify(fromSwagger)},
+  },
+})`);
+check(
+  swaggerAck?.type === 'collectionImported' &&
+    swaggerAck.skipped.length === 0 &&
+    readFileSync(path.join(fromSwagger, 'collection.toml'), 'utf8').includes(
+      'value = "https://pets.example.com/v2"',
+    ),
+  'Swagger 2.0 description imported',
+);
 const brunoFile = path.join(ROOT, 'crates/ac_interchange/src/tests/fixtures/bruno-shop/bruno.json');
 const fromBruno = path.join(collections, 'imported-from-bruno');
 const brunoAck = await evaluate(`window.__TAURI_INTERNALS__.invoke('execute', {

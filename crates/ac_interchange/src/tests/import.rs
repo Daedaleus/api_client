@@ -17,8 +17,9 @@ fn unreadable_and_unknown_texts_are_reported() {
     assert!(matches!(parse(""), Err(ImportError::Parse(_))));
     assert_eq!(import_collection("a: 1"), Err(ImportError::Unknown));
     assert_eq!(
-        import_collection("{\"swagger\": \"2.0\"}"),
-        Err(ImportError::Swagger2)
+        import_collection("{\"swagger\": \"1.2\"}"),
+        Err(ImportError::OldSwagger("1.2".into()))
     );
-    assert!(ImportError::Swagger2.to_string().contains("OpenAPI 3"));
+    let old = ImportError::OldSwagger("1.2".into()).to_string();
+    assert!(old.contains("1.2") && old.contains("OpenAPI 3"));
 }

@@ -48,8 +48,8 @@ markiert, ohne Werte), Pfad- und Query-Parameter, Skripte und Tests. Brunos
 
 ## OpenAPI
 
-*OpenAPI-Beschreibung …* liest eine OpenAPI-3-Beschreibung (JSON oder YAML): ein Request
-pro Operation, in Ordnern nach Tag (mit dessen Beschreibung als Docs). Der erste Server
+*OpenAPI-Beschreibung …* liest eine Beschreibung in OpenAPI 3 oder Swagger 2.0
+(JSON oder YAML): ein Request pro Operation, in Ordnern nach Tag (mit dessen Beschreibung als Docs). Der erste Server
 wird zur Collection-Variable `baseUrl`. Gibt es mehrere, wird jeder zusätzlich zu einer
 Umgebung mit eigener `baseUrl`, und du wechselst oben rechts zwischen ihnen.
 
