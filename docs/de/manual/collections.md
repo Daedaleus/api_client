@@ -63,7 +63,8 @@ Umgebungen und Variablen gehören weiterhin zur einzelnen Collection.
 Rechtsklick):
 
 - **Neuer Request**, **Neuer Ordner** – in der Collection oder im Ordner.
-- **Umbenennen** – ändert den angezeigten Namen; die Datei behält ihren.
+- **Umbenennen** – ändert den angezeigten Namen; Datei oder Ordner auf der Festplatte
+  behalten ihren. Eine umbenannte Collection heißt bei allen so, die sie teilen.
 - **Duplizieren** – kopiert einen Request oder einen Ordner mit Inhalt direkt hinter
   das Original; die Kopie bekommt neue IDs.
 - **Verschieben** – *Nach oben* und *Nach unten* im Ordner, *In Ordner …* in einen
@@ -72,6 +73,9 @@ Rechtsklick):
   Ordner heißt „hinein“.
 - **Löschen** – legt die Datei oder den Ordner in den Papierkorb des Systems, nie
   endgültig.
+
+Der Pfeil vor einer Collection oder einem Ordner klappt sie auf und zu. Die App merkt
+sich, welche Collections zugeklappt sind; der Filter durchsucht auch diese.
 
 Die Reihenfolge steht unter `order` in `collection.toml` und `folder.toml`. Was dort
 fehlt (z. B. von Hand oder durch einen Merge dazugekommen), folgt danach, nach Namen
@@ -129,8 +133,7 @@ laufen sie über die [Kommandozeile](../cli.md#flows).
 ## Was Ordner und Collection vererben
 
 Klick auf den Namen einer Collection oder eines Ordners, um ihre Seite als Tab zu
-öffnen, neben den Tabs der Requests. (Der Pfeil vor einem Ordner klappt ihn nur auf und
-zu.) Ungespeicherte Änderungen zeigt ein Punkt im Tab, **Strg+S** speichert sie. Die
+öffnen, neben den Tabs der Requests. (Der Pfeil davor klappt nur auf und zu.) Ungespeicherte Änderungen zeigt ein Punkt im Tab, **Strg+S** speichert sie. Die
 Seite hat diese Bereiche:
 
 - **Variablen** für alle Requests darin.

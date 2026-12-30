@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Icon from '../atoms/Icon.svelte';
+  import FoldButton from '../atoms/FoldButton.svelte';
   import IconButton from '../atoms/IconButton.svelte';
   import MethodBadge from '../atoms/MethodBadge.svelte';
   import { i18n } from '../../lib/i18n/i18n.svelte';
@@ -92,16 +92,11 @@
       role="presentation"
     >
       {#if item.kind === 'folder'}
-        <button
-          type="button"
-          class="tree-node__chevron"
-          class:tree-node__chevron--open={expanded}
-          aria-label={i18n.t('tree.fold', { name: item.name })}
-          aria-expanded={expanded}
+        <FoldButton
+          name={item.name}
+          open={expanded}
           onclick={() => guard(() => (folded = !folded))}
-        >
-          <Icon name="chevron" size={12} />
-        </button>
+        />
         <button
           type="button"
           class="tree-node__main tree-node__main--folder"
@@ -210,20 +205,6 @@
 
   .tree-node__main--folder {
     padding-left: 0;
-  }
-
-  .tree-node__chevron {
-    display: inline-flex;
-    padding: 6px;
-    border: 0;
-    background: transparent;
-    color: var(--color-muted);
-    cursor: pointer;
-    transition: transform 0.1s;
-  }
-
-  .tree-node__chevron--open {
-    transform: rotate(90deg);
   }
 
   .tree-node__note {

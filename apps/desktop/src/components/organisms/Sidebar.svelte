@@ -1,4 +1,5 @@
 <script lang="ts">
+  import FoldButton from '../atoms/FoldButton.svelte';
   import IconButton from '../atoms/IconButton.svelte';
   import Alert from '../molecules/Alert.svelte';
   import ContextMenu from '../molecules/ContextMenu.svelte';
@@ -15,6 +16,12 @@
   let collections = $derived(workspace.navigation.available);
   let showHistory = $derived(workspace.navigation.area === 'history');
   let filtering = $derived(workspace.treeFilter.trim() !== '');
+
+  /** Shows the collection's page and what is in it. */
+  function openPage(collectionId: string) {
+    workspace.folding.unfold(collectionId);
+    workspace.defaults.open(collectionId, collectionId);
+  }
 </script>
 
 <svelte:window
@@ -69,12 +76,18 @@
     {/if}
 
     {#each collections as collection (collection.id)}
+      {@const open = filtering || !workspace.folding.isFolded(collection.id)}
       <section class="sidebar__collection" aria-label={collection.name}>
         <ContextMenu
           label={i18n.t('menu.more', { name: collection.name })}
           items={() => collectionMenu(workspace, collection)}
         >
           <div class="sidebar__collection-header">
+            <FoldButton
+              name={collection.name}
+              {open}
+              onclick={() => workspace.folding.toggle(collection.id)}
+            />
             <button
               type="button"
               class="sidebar__collection-name"
@@ -83,7 +96,7 @@
                 collection.id,
               )}
               title={collection.root}
-              onclick={() => workspace.defaults.open(collection.id, collection.id)}
+              onclick={() => openPage(collection.id)}
             >
               {collection.name}
             </button>
@@ -126,11 +139,19 @@
             </button>
           </div>
         {/if}
-        <ul class="sidebar__tree">
-          {#each filterTree(collection.items, workspace.treeFilter) as item (item.id)}
-            <TreeNode {item} collectionId={collection.id} {workspace} depth={0} open={filtering} />
-          {/each}
-        </ul>
+        {#if open}
+          <ul class="sidebar__tree">
+            {#each filterTree(collection.items, workspace.treeFilter) as item (item.id)}
+              <TreeNode
+                {item}
+                collectionId={collection.id}
+                {workspace}
+                depth={1}
+                open={filtering}
+              />
+            {/each}
+          </ul>
+        {/if}
       </section>
     {/each}
   {/if}
@@ -203,7 +224,7 @@
   .sidebar__collection-name {
     flex: 1;
     min-width: 0;
-    padding: var(--space-xs) var(--space-s);
+    padding: var(--space-xs) var(--space-s) var(--space-xs) 0;
     border: 0;
     border-radius: 6px;
     background: transparent;

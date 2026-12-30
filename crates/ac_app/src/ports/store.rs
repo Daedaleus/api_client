@@ -68,6 +68,12 @@ pub trait CollectionStore: Send + Sync + 'static {
     /// or it cannot be moved.
     fn move_item(&self, path: &Path, to_dir: &Path, position: usize) -> Result<(), StoreError>;
 
+    /// Sets the name of the collection in `root`; its folder keeps its name.
+    ///
+    /// # Errors
+    /// If its settings are damaged, read-only or cannot be written.
+    fn rename_collection(&self, root: &Path, name: &str) -> Result<(), StoreError>;
+
     /// Sets the name of the folder `dir`, keeping its id.
     ///
     /// # Errors
@@ -269,6 +275,9 @@ impl<T: CollectionStore> CollectionStore for Arc<T> {
     }
     fn move_item(&self, path: &Path, to_dir: &Path, position: usize) -> Result<(), StoreError> {
         T::move_item(self, path, to_dir, position)
+    }
+    fn rename_collection(&self, root: &Path, name: &str) -> Result<(), StoreError> {
+        T::rename_collection(self, root, name)
     }
     fn rename_folder(&self, dir: &Path, id: ItemId, name: &str) -> Result<(), StoreError> {
         T::rename_folder(self, dir, id, name)

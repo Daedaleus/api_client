@@ -149,11 +149,11 @@ pub enum Command {
         /// Its position there among the other items (0 = first).
         index: usize,
     },
-    /// Rename a folder or request (its file keeps its name).
+    /// Rename the collection, a folder or a request (files keep their names).
     RenameItem {
         /// The collection.
         collection_id: String,
-        /// The folder or request.
+        /// The collection itself, a folder or a request.
         item_id: String,
         /// New display name.
         name: String,

@@ -864,11 +864,11 @@ itemId: string;
 parentId: string; 
 /**  Its position there among the other items (0 = first). */
 index: number }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; name?: never; original?: never; path?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
-/**  Rename a folder or request (its file keeps its name). */
+/**  Rename the collection, a folder or a request (files keep their names). */
 ({ type: "renameItem"; 
 /**  The collection. */
 collectionId: string; 
-/**  The folder or request. */
+/**  The collection itself, a folder or a request. */
 itemId: string; 
 /**  New display name. */
 name: string }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; original?: never; parentId?: never; path?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
@@ -1203,11 +1203,11 @@ itemId: string;
 parentId: string; 
 /**  Its position there among the other items (0 = first). */
 index: number }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; name?: never; original?: never; path?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
-/**  Rename a folder or request (its file keeps its name). */
+/**  Rename the collection, a folder or a request (files keep their names). */
 ({ type: "renameItem"; 
 /**  The collection. */
 collectionId: string; 
-/**  The folder or request. */
+/**  The collection itself, a folder or a request. */
 itemId: string; 
 /**  New display name. */
 name: string }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; original?: never; parentId?: never; path?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 

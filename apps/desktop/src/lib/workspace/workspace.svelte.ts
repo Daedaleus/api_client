@@ -43,6 +43,7 @@ import { type AnyTab, TabsState } from './tabs.svelte';
 import { baseName, dropPlace, foldersAround, locate, moveTargets } from './tree';
 import { TreeDrag } from './drag.svelte';
 import { isSession, sessionOf } from './session';
+import { Folding } from './folding.svelte';
 import { FlowsState } from './flows.svelte';
 import { GrpcMethodsState } from './grpc-methods.svelte';
 import { HistoryState } from './history.svelte';
@@ -92,6 +93,8 @@ export class Workspace {
   readonly scriptAssist: ScriptAssist;
   /** The same for flows, which have their own API. */
   readonly flowAssist: ScriptAssist;
+  /** Collections folded in the sidebar tree. */
+  readonly folding: Folding;
   /** Dragging items in the sidebar tree. */
   readonly drag = new TreeDrag();
   /** Requests sent before (sidebar). */
@@ -123,6 +126,7 @@ export class Workspace {
     this.flowAssist = apiAssist(api, 'flow', () => this.flows.scriptNames);
     this.#api = api;
     this.#storage = storage;
+    this.folding = new Folding(storage);
     this.collections = new CollectionsState(api, storage);
     this.tabs = new TabsState(api);
     this.projects = new ProjectsState(api, storage, this.collections);
@@ -539,12 +543,23 @@ export class Workspace {
       parentId,
       name,
     });
-    if (changed?.createdId) await this.openRequest(collectionId, changed.createdId);
+    if (!changed?.createdId) return;
+    this.folding.unfold(collectionId);
+    await this.openRequest(collectionId, changed.createdId);
   }
 
   async newFolder(collectionId: string, parentId: string): Promise<void> {
     const name = await this.dialogs.askName({ key: 'dialog.new_folder', args: {} });
-    if (name) await this.collections.run({ type: 'createFolder', collectionId, parentId, name });
+    if (!name) return;
+    await this.collections.run({ type: 'createFolder', collectionId, parentId, name });
+    this.folding.unfold(collectionId);
+  }
+
+  /** Renames the collection itself; its folder on disk keeps its name. */
+  async renameCollection({ id, name: before }: CollectionView): Promise<void> {
+    const name = await this.dialogs.askName({ key: 'dialog.rename', args: {} }, before);
+    if (!name || name === before) return;
+    await this.collections.run({ type: 'renameItem', collectionId: id, itemId: id, name });
   }
 
   async rename(collectionId: string, item: TreeItemView): Promise<void> {

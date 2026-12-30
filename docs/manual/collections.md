@@ -59,7 +59,8 @@ Environments and variables still belong to each collection.
 From the menu ⋯ of a collection, folder or request (or a right click):
 
 - **New request**, **New folder** – inside the collection or folder.
-- **Rename** – changes the display name; the file keeps its name.
+- **Rename** – changes the display name; the file or folder on disk keeps its
+  name. A renamed collection has the new name for everyone who shares it.
 - **Duplicate** – copies a request, or a folder with everything in it, right
   after the original; the copy gets new ids.
 - **Move** – *Up* and *Down* within the folder, *To folder …* into another
@@ -68,6 +69,9 @@ From the menu ⋯ of a collection, folder or request (or a right click):
   into it.
 - **Delete** – moves the file or folder to the system trash, never deletes
   it for good.
+
+The arrow in front of a collection or folder folds it. The app remembers which
+collections are folded; the filter also searches those.
 
 The order of the tree is stored in `order` in `collection.toml` and
 `folder.toml`. Entries not listed there (e.g. added by hand or by a git
@@ -128,7 +132,7 @@ it. They also run in CI with the [command line runner](../cli.md#flows).
 ## What folders and the collection pass on
 
 Click the name of a collection or folder to open its page as a tab, next to
-the tabs of requests. (The arrow in front of a folder only folds it.) An
+the tabs of requests. (The arrow in front only folds.) An
 unsaved change is marked with a dot in the tab and saved with **Ctrl+S**. The
 page has these sections:
 

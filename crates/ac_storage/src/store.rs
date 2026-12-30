@@ -104,6 +104,10 @@ impl CollectionStore for FileStore {
             .map_err(store_error)
     }
 
+    fn rename_collection(&self, root: &Path, name: &str) -> Result<(), StoreError> {
+        settings::rename_collection(root, name).map_err(store_error)
+    }
+
     fn rename_folder(&self, dir: &Path, id: ItemId, name: &str) -> Result<(), StoreError> {
         settings::save_folder_settings(dir, id, name).map_err(store_error)
     }

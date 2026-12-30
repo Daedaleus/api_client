@@ -38,6 +38,41 @@ describe('WorkspacePage', () => {
     expect(within(sidebar).queryByText('Login')).not.toBeInTheDocument();
   });
 
+  it('folds and renames a collection', async () => {
+    const { api } = await setup();
+    const sidebar = screen.getByRole('complementary', { name: 'Collections' });
+    const fold = within(sidebar).getByRole('button', { name: 'Fold or unfold “Shop”' });
+    await userEvent.click(fold);
+    expect(fold).toHaveAttribute('aria-expanded', 'false');
+    expect(within(sidebar).queryByText('Health')).not.toBeInTheDocument();
+
+    // The filter looks into folded collections, too.
+    const filter = within(sidebar).getByRole('searchbox');
+    await userEvent.type(filter, 'health');
+    expect(within(sidebar).getByText('Health')).toBeInTheDocument();
+    await userEvent.clear(filter);
+    expect(within(sidebar).queryByText('Health')).not.toBeInTheDocument();
+
+    // Its page shows what is in it, and follows the new name.
+    await userEvent.click(within(sidebar).getByRole('button', { name: 'Shop' }));
+    expect(within(sidebar).getByText('Health')).toBeInTheDocument();
+    await userEvent.click(within(sidebar).getByRole('button', { name: 'Actions for “Shop”' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Rename' }));
+    api.answers.push(changed({ ...shop(), name: 'Store' }));
+    const dialog = await screen.findByRole('dialog');
+    const name = within(dialog).getByRole('textbox');
+    expect(name).toHaveValue('Shop');
+    await userEvent.clear(name);
+    await userEvent.type(name, 'Store{Enter}');
+    expect(await screen.findByRole('heading', { name: 'Store' })).toBeInTheDocument();
+    expect(api.commands.at(-1)).toEqual({
+      type: 'renameItem',
+      collectionId: 'c1',
+      itemId: 'c1',
+      name: 'Store',
+    });
+  });
+
   it('shows collections and folders as a page, next to the tabs of requests', async () => {
     const { api } = await setup();
     const sidebar = screen.getByRole('complementary', { name: 'Collections' });
