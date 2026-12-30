@@ -141,11 +141,11 @@ async function takeScreenshots({ evaluate, screenshot }) {
 
   await click(`document.querySelector('.sidebar__collection-header .menu-button')`);
   await click(`document.querySelector('.menu [data-item="flows"]')`);
-  await click(`document.querySelector('.flows-dialog__flow')`);
-  await waitFor(`!!document.querySelector('.flows-dialog .cm-content')`);
-  await click(`document.querySelector('.flows-dialog__run .button--primary')`);
+  await click(`document.querySelector('.flow-area__flow')`);
+  await waitFor(`!!document.querySelector('.flow-area .cm-content')`);
+  await click(`document.querySelector('.flow-area__header .button--primary')`);
   await waitFor(
-    `!!document.querySelector('.flow-results') && !!document.querySelector('.flows-dialog__run .button--primary')`,
+    `!!document.querySelector('.flow-results') && !!document.querySelector('.flow-area__header .button--primary')`,
   );
   await evaluate(`document.querySelector('.flow-results details').open = true`);
   await shoot('flow');

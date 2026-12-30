@@ -471,6 +471,8 @@ export type CollectionRunSettings_Deserialize = {
 	environmentId?: string | null,
 	/**  How often to run; `None`: once per data row, at least once. */
 	iterations?: number | null,
+	/**  Only this iteration (from 1), with its data row: repeats part of a run. */
+	onlyIteration?: number | null,
 	/**  A CSV or JSON file with one row of variables per iteration. */
 	dataFile?: string | null,
 	/**  Pause between two requests, in milliseconds. */
@@ -489,6 +491,8 @@ export type CollectionRunSettings_Serialize = {
 	environmentId: string | null,
 	/**  How often to run; `None`: once per data row, at least once. */
 	iterations: number | null,
+	/**  Only this iteration (from 1), with its data row: repeats part of a run. */
+	onlyIteration: number | null,
 	/**  A CSV or JSON file with one row of variables per iteration. */
 	dataFile: string | null,
 	/**  Pause between two requests, in milliseconds. */

@@ -193,5 +193,5 @@ test.each(dataFile('users.csv'))('signs in $name', { retries: 1 }, async (user) 
 
 The exact types are in
 [`flow-api.d.ts`](../crates/ac_scripting/api/flow-api.d.ts). Flows run in
-the app (*Flows …* in the menu of a collection) and on the
+the app (*Flows* in the navigation) and on the
 [command line](cli.md#flows).

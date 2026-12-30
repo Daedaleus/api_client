@@ -16,6 +16,9 @@ pub struct CollectionRunSettings {
     /// How often to run; `None`: once per data row, at least once.
     #[serde(default)]
     pub iterations: Option<u32>,
+    /// Only this iteration (from 1), with its data row: repeats part of a run.
+    #[serde(default)]
+    pub only_iteration: Option<u32>,
     /// A CSV or JSON file with one row of variables per iteration.
     #[serde(default)]
     pub data_file: Option<String>,

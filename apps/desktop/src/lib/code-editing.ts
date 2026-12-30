@@ -50,6 +50,47 @@ export function replaceText(view: EditorView, text: string): void {
   view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } });
 }
 
+/** The nearest line above `number` that is not blank, or that line itself. */
+function filledLine(view: EditorView, number: number) {
+  const { doc } = view.state;
+  let line = doc.line(number);
+  while (line.text.trim() === '' && line.number > 1) line = doc.line(line.number - 1);
+  return line;
+}
+
+/**
+ * Adds `code` as a line of its own at the cursor: in place of a blank line,
+ * otherwise below; indented like its surroundings.
+ */
+export function insertLine(view: EditorView, code: string): void {
+  const { doc, selection } = view.state;
+  const line = doc.lineAt(selection.main.head);
+  const above = filledLine(view, line.number);
+  const opens = /[{([]\s*$/.test(above.text);
+  const text = /^\s*/.exec(above.text)![0] + (opens ? '  ' : '') + code;
+  const blank = line.text.trim() === '';
+  const from = blank ? line.from : line.to;
+  const insert = blank ? text : `\n${text}`;
+  view.dispatch({
+    changes: { from, to: line.to, insert },
+    selection: { anchor: from + insert.length },
+    scrollIntoView: true,
+    userEvent: 'input',
+  });
+  view.focus();
+}
+
+/** Shows line `number` (from 1) and puts the cursor there. */
+export function goToLine(view: EditorView, number: number): void {
+  const { doc } = view.state;
+  const { from } = doc.line(Math.min(Math.max(number, 1), doc.lines));
+  view.dispatch({
+    selection: { anchor: from },
+    effects: EditorView.scrollIntoView(from, { y: 'center' }),
+  });
+  view.focus();
+}
+
 const variables = new MatchDecorator({
   regexp: /\{\{[^{}]+\}\}/g,
   decoration: Decoration.mark({ class: 'cm-variable' }),

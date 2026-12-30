@@ -15,6 +15,8 @@ export class TabsState {
 
   /** WebSocket connections of the tabs. */
   readonly sockets: SocketsState;
+  /** Called when a request was opened, so that it is shown. */
+  onopened: () => void = () => {};
   readonly #api: Api;
   /** Results that arrived before their acknowledgement; never rendered, so not reactive. */
   // eslint-disable-next-line svelte/prefer-svelte-reactivity
@@ -36,8 +38,7 @@ export class TabsState {
 
   openScratch(): RequestTab {
     const tab = RequestTab.scratch();
-    this.tabs.push(tab);
-    this.activeKey = tab.key;
+    this.add(tab);
     return tab;
   }
 
@@ -46,15 +47,14 @@ export class TabsState {
     const open = this.tabs.find((tab) => tab.isFor(collectionId, requestId));
     if (open) {
       this.activeKey = open.key;
+      this.onopened();
       return;
     }
     const result = await this.#api.query({ type: 'request', collectionId, requestId });
     if (result.type !== 'request') {
       throw new Error(`unexpected answer ${result.type}`);
     }
-    const tab = new RequestTab(result.request, { collectionId, requestId });
-    this.tabs.push(tab);
-    this.activeKey = tab.key;
+    this.add(new RequestTab(result.request, { collectionId, requestId }));
   }
 
   /** Closes a tab; the last tab is replaced by an empty scratch tab. */
@@ -66,7 +66,10 @@ export class TabsState {
     if (this.activeKey === key) {
       this.activeKey = (this.tabs[index] ?? this.tabs[index - 1])?.key ?? null;
     }
-    if (this.tabs.length === 0) this.openScratch();
+    if (this.tabs.length > 0) return;
+    const tab = RequestTab.scratch();
+    this.tabs.push(tab);
+    this.activeKey = tab.key;
   }
 
   /** Closes the tabs of a collection that is closed. */
@@ -144,6 +147,7 @@ export class TabsState {
   add(tab: RequestTab): void {
     this.tabs.push(tab);
     this.activeKey = tab.key;
+    this.onopened();
   }
 
   /**

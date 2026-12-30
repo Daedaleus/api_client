@@ -1,19 +1,21 @@
 // The flows of a collection: tests over several requests, one TypeScript
-// file each. The dialog lists them, edits one with checker and completion,
-// and runs one or all in the backend. A run goes on while the dialog is
-// hidden; opening it again for the same collection shows its results.
+// file each. The area lists them, edits one with checker and completion,
+// and runs one or all in the backend. Text and results stay while another
+// area is shown; unsaved text also survives a restart.
 
 import { SvelteMap } from 'svelte/reactivity';
 
 import type { Api } from '../api';
 import { toUserText } from '../errors';
-import type { AppEvent, EnvironmentDraft, FlowResult, RunOutcome, UserText } from '../types';
+import { type KeyValueStorage, readJson, writeJson } from '../storage';
+import type { AppEvent, CollectionView, FlowResult, RunOutcome, UserText } from '../types';
 import type { CollectionsState } from './collections.svelte';
 import type { Dialogs } from './dialogs.svelte';
+import type { EnvironmentChoice } from './environments.svelte';
 import type { TabsState } from './tabs.svelte';
 import type { ScriptNames } from '../script-names';
 import { scopeInfo } from '../variables';
-import { firstRequestPath, requestNames } from './tree';
+import { firstRequestPath, requestNames, requestPath } from './tree';
 
 /** What a new flow starts with; `{request}` is a request of the collection. */
 const TEMPLATE = `test('responds', async () => {
@@ -25,9 +27,28 @@ const TEMPLATE = `test('responds', async () => {
 /** Sent by the example if the collection has no request yet. */
 const EXAMPLE_PATH = 'Folder/Request';
 
-export interface FlowsShown {
-  collectionId: string;
-  name: string;
+/** Unsaved text per collection and flow. */
+const DRAFTS_KEY = 'flowDrafts';
+
+type Drafts = Record<string, string>;
+
+function isDrafts(value: unknown): value is Drafts {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** What the area does with the editor of the flow. */
+export interface FlowEditor {
+  /** Adds a line of code at the cursor. */
+  insertLine(code: string): void;
+}
+
+interface Parts {
+  api: Api;
+  collections: CollectionsState;
+  tabs: TabsState;
+  dialogs: Dialogs;
+  environments: EnvironmentChoice;
+  storage: KeyValueStorage | null;
 }
 
 /** A request a flow sent, with what a tab shows of it. */
@@ -37,12 +58,11 @@ interface SentRequest {
 }
 
 export class FlowsState {
-  /** The collection whose flows are shown, if the dialog is open. */
-  shown = $state<FlowsShown | null>(null);
+  /** Id of the collection whose flows are shown. */
+  shown = $state<string | null>(null);
   /** The flow in the editor, if any. */
   selected = $state<string | null>(null);
   source = $state('');
-  environmentId = $state<string | null>(null);
   /** The run on its way, if any. */
   running = $state<number | null>(null);
   /** How many flows it runs. */
@@ -51,6 +71,8 @@ export class FlowsState {
   /** The last run was stopped by the user. */
   cancelled = $state(false);
   error = $state<UserText | null>(null);
+  /** The editor on screen, if any. */
+  editor: FlowEditor | undefined;
   /** The source as it is on disk. */
   #saved = $state('');
   /** The collection the results belong to. */
@@ -62,28 +84,33 @@ export class FlowsState {
   readonly #collections: CollectionsState;
   readonly #tabs: TabsState;
   readonly #dialogs: Dialogs;
+  readonly #environments: EnvironmentChoice;
+  readonly #storage: KeyValueStorage | null;
 
-  constructor(api: Api, collections: CollectionsState, tabs: TabsState, dialogs: Dialogs) {
+  constructor({ api, collections, tabs, dialogs, environments, storage }: Parts) {
     this.#api = api;
     this.#collections = collections;
     this.#tabs = tabs;
     this.#dialogs = dialogs;
+    this.#environments = environments;
+    this.#storage = storage;
+  }
+
+  /** The collection whose flows are shown, while it is open. */
+  get collection(): CollectionView | undefined {
+    return this.shown === null ? undefined : this.#collections.find(this.shown);
   }
 
   /** The names of the collection's flows. */
   get names(): string[] {
-    return this.shown ? (this.#collections.find(this.shown.collectionId)?.flows ?? []) : [];
-  }
-
-  get environments(): EnvironmentDraft[] {
-    return this.shown ? (this.#collections.find(this.shown.collectionId)?.environments ?? []) : [];
+    return this.collection?.flows ?? [];
   }
 
   /** What the flow can name: the collection's requests and variables. */
   get scriptNames(): ScriptNames {
-    const collection = this.shown && this.#collections.find(this.shown.collectionId);
+    const { collection } = this;
     if (!collection) return { requests: [], variables: [] };
-    const environment = this.environments.find(({ id }) => id === this.environmentId);
+    const environment = this.#environments.of(collection);
     const variables = scopeInfo([
       { source: 'collection', variables: collection.variables },
       { source: 'environment', variables: environment?.variables ?? [] },
@@ -95,38 +122,48 @@ export class FlowsState {
     return this.selected !== null && this.source !== this.#saved;
   }
 
-  /** Opens the dialog; while flows of another collection run, it shows those. */
-  async open(target: FlowsShown, environmentId: string | null): Promise<void> {
-    if (this.running !== null && this.#lastCollection !== target.collectionId) {
-      const busy = this.#collections.find(this.#lastCollection ?? '');
-      if (busy) target = { collectionId: busy.id, name: busy.name };
-    } else if (this.#lastCollection !== target.collectionId) {
-      this.results = [];
-      this.cancelled = false;
-      this.#lastCollection = target.collectionId;
-      this.environmentId = environmentId;
+  /** Shows the flows of a collection; while flows of another one run, those. */
+  async open(collectionId: string): Promise<void> {
+    if (this.running !== null && this.#collections.find(this.#lastCollection ?? '')) {
+      collectionId = this.#lastCollection!;
     }
     this.error = null;
-    this.#edit(null, '');
-    this.shown = target;
-    // Files added outside the app show up, too.
+    if (this.shown !== collectionId) {
+      if (!(await this.#mayLeave())) return;
+      this.#edit(null, '');
+      this.shown = collectionId;
+    }
+    if (this.#lastCollection !== collectionId) {
+      this.results = [];
+      this.cancelled = false;
+      this.#lastCollection = collectionId;
+    }
+    // Files added or changed outside the app show up, too.
     await this.#try(async () => {
-      const result = await this.#api.query({
-        type: 'collection',
-        collectionId: target.collectionId,
-      });
+      const result = await this.#api.query({ type: 'collection', collectionId });
       if (result.type === 'collection') this.#collections.apply(result.collection);
     });
-    const first = this.names[0];
-    if (first !== undefined) await this.#load(first);
+    if (this.dirty) return;
+    const { names, selected } = this;
+    const drafts = this.#drafts();
+    const next =
+      names.find((name) => name === selected) ??
+      names.find((name) => this.#draftKey(name) in drafts) ??
+      names[0];
+    if (next === undefined) this.#edit(null, '');
+    else await this.#load(next);
   }
 
-  /** Hides the dialog (asks first if the flow is not saved); a run goes on. */
-  async close(): Promise<void> {
-    if (!(await this.#mayLeave())) return;
-    this.shown = null;
-    this.error = null;
-    this.#edit(null, '');
+  /** Adds a line that sends the request `requestId` to the flow in the editor. */
+  insertRequest(requestId: string): void {
+    const path = this.collection && requestPath(this.collection, requestId);
+    if (path) this.editor?.insertLine(`await send(${JSON.stringify(path)});`);
+  }
+
+  /** Remembers unsaved text for the next start; nothing if all is saved. */
+  rememberDraft(): void {
+    if (this.selected === null) return;
+    this.#keepDraft(this.selected, this.dirty ? this.source : null);
   }
 
   /** Shows a flow in the editor. */
@@ -137,17 +174,16 @@ export class FlowsState {
 
   /** Creates a flow with an example that sends the collection's first request. */
   async create(): Promise<void> {
-    const target = this.shown;
-    if (!target || !(await this.#mayLeave())) return;
+    const collectionId = this.shown;
+    if (collectionId === null || !(await this.#mayLeave())) return;
     const name = await this.#dialogs.askName({ key: 'flows.new_title', args: {} });
     if (!name) return;
-    const collection = this.#collections.find(target.collectionId);
-    const request = (collection && firstRequestPath(collection)) ?? EXAMPLE_PATH;
+    const request = (this.collection && firstRequestPath(this.collection)) ?? EXAMPLE_PATH;
     const source = TEMPLATE.replace('{request}', () => JSON.stringify(request));
     await this.#try(async () => {
       const ack = await this.#api.execute({
         type: 'createFlow',
-        collectionId: target.collectionId,
+        collectionId,
         name,
         source,
       });
@@ -160,22 +196,23 @@ export class FlowsState {
   /** Saves the flow in the editor; whether that worked. */
   async save(): Promise<boolean> {
     const { shown, selected, source } = this;
-    if (!shown || selected === null) return false;
+    if (shown === null || selected === null) return false;
     return this.#try(async () => {
       await this.#api.execute({
         type: 'saveFlow',
-        collectionId: shown.collectionId,
+        collectionId: shown,
         name: selected,
         source,
       });
       this.#saved = source;
+      this.#keepDraft(selected, null);
     });
   }
 
   /** Moves the flow in the editor to the trash, after asking. */
   async remove(): Promise<void> {
     const { shown, selected } = this;
-    if (!shown || selected === null) return;
+    if (shown === null || selected === null) return;
     const sure = await this.#dialogs.confirm(
       { key: 'flows.delete_title', args: { name: selected } },
       { key: 'flows.delete_message', args: {} },
@@ -184,11 +221,12 @@ export class FlowsState {
     await this.#try(async () => {
       const ack = await this.#api.execute({
         type: 'deleteFlow',
-        collectionId: shown.collectionId,
+        collectionId: shown,
         name: selected,
       });
       if (ack.type !== 'collectionChanged') throw new Error(`unexpected answer ${ack.type}`);
       this.#collections.apply(ack.collection);
+      this.#keepDraft(selected, null);
       this.#edit(null, '');
     });
     const first = this.names[0];
@@ -198,13 +236,13 @@ export class FlowsState {
   /** Runs the flow in the editor (`'selected'`) or all; saves it first. */
   async run(which: 'selected' | 'all'): Promise<void> {
     const { shown } = this;
-    if (!shown || this.running !== null) return;
+    if (shown === null || this.running !== null || this.names.length === 0) return;
     if (this.dirty && !(await this.save())) return;
     await this.#try(async () => {
       const ack = await this.#api.execute({
         type: 'startFlowRun',
-        collectionId: shown.collectionId,
-        environmentId: this.environmentId,
+        collectionId: shown,
+        environmentId: this.#environments.of(this.collection)?.id ?? null,
         name: which === 'selected' ? this.selected : null,
       });
       if (ack.type !== 'collectionRunStarted') throw new Error(`unexpected answer ${ack.type}`);
@@ -213,7 +251,7 @@ export class FlowsState {
       this.results = [];
       this.#sent.clear();
       this.cancelled = false;
-      this.#lastCollection = shown.collectionId;
+      this.#lastCollection = shown;
     });
   }
 
@@ -237,11 +275,11 @@ export class FlowsState {
     }
   }
 
-  /** Opens a sent request in a tab with its response; the dialog hides. */
+  /** Opens a sent request in a tab with its response. */
   async openRequest(runId: number | null): Promise<void> {
     const sent = runId === null ? undefined : this.#sent.get(runId);
     const collectionId = this.#lastCollection;
-    if (runId === null || !sent || !collectionId || !(await this.#mayLeave())) return;
+    if (runId === null || !sent || !collectionId) return;
     await this.#try(async () => {
       await this.#tabs.openSaved(collectionId, sent.requestId);
       const tab = this.#tabs.active;
@@ -249,22 +287,22 @@ export class FlowsState {
         tab.outcome = sent.outcome;
         tab.outcomeRun = runId;
       }
-      this.shown = null;
-      this.#edit(null, '');
     });
   }
 
   async #load(name: string): Promise<void> {
     const { shown } = this;
-    if (!shown) return;
+    if (shown === null) return;
     await this.#try(async () => {
       const result = await this.#api.query({
         type: 'flow',
-        collectionId: shown.collectionId,
+        collectionId: shown,
         name,
       });
       if (result.type !== 'flow') throw new Error(`unexpected answer ${result.type}`);
       this.#edit(name, result.source);
+      // Unsaved text of the last session comes back as unsaved.
+      this.source = this.#drafts()[this.#draftKey(name)] ?? result.source;
     });
   }
 
@@ -274,13 +312,33 @@ export class FlowsState {
     this.#saved = source;
   }
 
+  #drafts(): Drafts {
+    return readJson(this.#storage, DRAFTS_KEY, {}, isDrafts);
+  }
+
+  #draftKey(name: string): string {
+    return `${this.shown}/${name}`;
+  }
+
+  /** Stores the unsaved text of a flow, or forgets it (`null`). */
+  #keepDraft(name: string, source: string | null): void {
+    const drafts = this.#drafts();
+    const key = this.#draftKey(name);
+    if (source === null && !(key in drafts)) return;
+    if (source === null) delete drafts[key];
+    else drafts[key] = source;
+    writeJson(this.#storage, DRAFTS_KEY, drafts);
+  }
+
   /** Whether unsaved changes may be dropped (asks if there are any). */
   async #mayLeave(): Promise<boolean> {
     if (!this.dirty) return true;
-    return this.#dialogs.confirm(
+    const sure = await this.#dialogs.confirm(
       { key: 'dialog.discard', args: {} },
       { key: 'dialog.discard_message', args: {} },
     );
+    if (sure && this.selected !== null) this.#keepDraft(this.selected, null);
+    return sure;
   }
 
   /** Runs `action`; a failure goes to `error`. */

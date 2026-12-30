@@ -7,6 +7,7 @@
 //! variables override the collection's, the environment's, the folders' and
 //! the request's own; variables set by scripts still win over them.
 
+use std::ops::Range;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
@@ -39,6 +40,8 @@ pub struct RunPlan {
     /// How often to run the requests; `None`: once per data row, at least
     /// once. With more iterations than rows the last row is used again.
     pub iterations: Option<u32>,
+    /// Only this iteration (from 1), if the run has that many.
+    pub only_iteration: Option<u32>,
     /// Variables per iteration, from a data file.
     pub data: Vec<DataRow>,
     /// Pause between two requests.
@@ -56,6 +59,15 @@ impl RunPlan {
         self.iterations
             .unwrap_or_else(|| u32::try_from(self.data.len()).unwrap_or(u32::MAX))
             .max(1)
+    }
+
+    /// The iterations to run, from 0.
+    pub(super) fn iterations_to_run(&self) -> Range<u32> {
+        let count = self.iteration_count();
+        match self.only_iteration {
+            None => 0..count,
+            Some(number) => number.saturating_sub(1).min(count)..number.min(count),
+        }
     }
 
     /// The data row of `iteration` (from 0), if there is data.
@@ -170,7 +182,7 @@ impl<
     ) -> RunReport {
         let mut results = Vec::new();
         let mut stopped = None;
-        'iterations: for iteration in 0..plan.iteration_count() {
+        'iterations: for iteration in plan.iterations_to_run() {
             for (path, request) in &run.requests {
                 if !results.is_empty() && !pause(plan.delay, cancel).await
                     || cancel.load(Ordering::Relaxed)

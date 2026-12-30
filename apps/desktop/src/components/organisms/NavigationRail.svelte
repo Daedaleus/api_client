@@ -42,19 +42,15 @@
   {@render item(
     'flows',
     i18n.t('nav.flows'),
-    () => {
-      if (collection) void workspace.openFlows(collection.id, collection.name);
-    },
-    false,
+    () => void workspace.showArea('flows'),
+    area === 'flows',
     !collection,
   )}
   {@render item(
     'runs',
     i18n.t('nav.runs'),
-    () => {
-      if (collection) workspace.openRunner(collection.id, collection.id, collection.name);
-    },
-    false,
+    () => void workspace.showArea('runs'),
+    area === 'runs',
     !collection,
   )}
   {@render item(
