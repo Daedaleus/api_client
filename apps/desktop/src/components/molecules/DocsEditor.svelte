@@ -139,7 +139,7 @@
   }
 
   .docs-editor__preview :global(a) {
-    color: var(--color-accent);
+    color: var(--color-link);
     cursor: default;
   }
 </style>

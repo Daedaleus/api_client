@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { i18n } from '../../lib/i18n/i18n.svelte';
 import { SettingsState } from '../../lib/workspace/settings.svelte';
+import { testAppearance } from '../../test/appearance';
 import { FakeApi } from '../../test/fake-api';
 import SettingsDialog from './SettingsDialog.svelte';
 
@@ -15,9 +16,10 @@ async function setup() {
     settings: { proxy: { mode: 'system' }, caCertificates: [], clientCertificates: [] },
     problem: null,
   });
-  render(SettingsDialog, { settings });
+  const { appearance } = testAppearance();
+  render(SettingsDialog, { settings, appearance });
   await settings.open();
-  return { api, settings };
+  return { api, settings, appearance };
 }
 
 describe('SettingsDialog', () => {
@@ -107,6 +109,13 @@ describe('SettingsDialog', () => {
     settings.removePassphrase(3);
     await settings.pickClientFile(3, 'key');
     expect(settings.editing!.clientCertificates).toEqual([]);
+  });
+
+  it('changes theme and colours at once', async () => {
+    const { appearance } = await setup();
+    await userEvent.selectOptions(await screen.findByLabelText('Light or dark'), 'Dark');
+    await userEvent.selectOptions(screen.getByLabelText('Colours'), 'classic');
+    expect(appearance).toMatchObject({ theme: 'dark', palette: 'classic' });
   });
 
   it('removes certificates, switches the language and cancels', async () => {

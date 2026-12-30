@@ -1,6 +1,7 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
+
   import AppHeader from '../components/organisms/AppHeader.svelte';
-  import EnvironmentPicker from '../components/molecules/EnvironmentPicker.svelte';
   import DialogHost from '../components/organisms/DialogHost.svelte';
   import EnvironmentEditor from '../components/organisms/EnvironmentEditor.svelte';
   import RecipientsDialog from '../components/organisms/RecipientsDialog.svelte';
@@ -10,6 +11,7 @@
   import CurlImportDialog from '../components/organisms/CurlImportDialog.svelte';
   import DefaultsDialog from '../components/organisms/DefaultsDialog.svelte';
   import GrpcMethodsDialog from '../components/organisms/GrpcMethodsDialog.svelte';
+  import NavigationRail from '../components/organisms/NavigationRail.svelte';
   import QuickSearch from '../components/organisms/QuickSearch.svelte';
   import SettingsDialog from '../components/organisms/SettingsDialog.svelte';
   import RequestEditor from '../components/organisms/RequestEditor.svelte';
@@ -18,16 +20,19 @@
   import SocketPanel from '../components/organisms/SocketPanel.svelte';
   import TabBar from '../components/organisms/TabBar.svelte';
   import type { Api } from '../lib/api';
+  import type { Appearance } from '../lib/appearance.svelte';
   import { shortcutFor } from '../lib/shortcuts';
   import { Workspace } from '../lib/workspace/workspace.svelte';
 
   interface Props {
     api: Api;
+    /** Theme and colours. */
+    appearance: Appearance;
     /** Remembers open collections and chosen environments for the next start. */
     storage: Pick<Storage, 'getItem' | 'setItem'> | null;
   }
 
-  let { api, storage }: Props = $props();
+  let { api, storage, appearance }: Props = $props();
 
   // The page lives as long as the window; api and storage do not change.
   // svelte-ignore state_referenced_locally
@@ -57,6 +62,12 @@
     return () => clearTimeout(timer);
   });
 
+  // A choice of one collection moves on with the tab in front.
+  $effect(() => {
+    const tab = workspace.tabs.active;
+    untrack(() => workspace.navigation.follow(tab));
+  });
+
   function keydown(event: KeyboardEvent) {
     const action = shortcutFor(event);
     if (action === null) return;
@@ -77,7 +88,7 @@
         workspace.searching = true;
         break;
       case 'environment': {
-        // Only saved requests of a collection have an environment picker.
+        // Not there while an unsaved request is in front.
         const picker = document.querySelector<HTMLSelectElement>('.environment-picker__select');
         if (!picker) return;
         picker.focus();
@@ -92,15 +103,14 @@
 <svelte:window onkeydown={keydown} onfocus={() => void workspace.reloadCollections()} />
 
 <div class="workspace-page">
-  <AppHeader />
+  <AppHeader {workspace} />
   <div class="workspace-page__body">
+    <NavigationRail {workspace} />
     <Sidebar {workspace} />
     <main class="workspace-page__main">
       <TabBar {workspace} />
       {#if workspace.tabs.active}
         {@const tab = workspace.tabs.active}
-        {@const collection = workspace.collectionOf(tab)}
-        {@const chosen = workspace.environments.of(collection)}
         <div class="workspace-page__editor">
           <RequestEditor
             {tab}
@@ -120,20 +130,7 @@
             onexamples={() => workspace.examples.load(tab)}
             ondeleteexample={(index) => workspace.examples.remove(tab, index)}
             oncopysnippet={(language) => workspace.snippetFor(tab, language)}
-          >
-            {#snippet environment()}
-              {#if collection}
-                <EnvironmentPicker
-                  environments={collection.environments}
-                  chosen={chosen?.id ?? null}
-                  onchoose={(id) => workspace.environments.choose(collection.id, id)}
-                  onedit={(id) => workspace.editEnvironment(collection.id, id)}
-                  onnew={() => workspace.newEnvironment(collection.id)}
-                  onrecipients={() => workspace.recipients.open(collection.id)}
-                />
-              {/if}
-            {/snippet}
-          </RequestEditor>
+          />
           {#if workspace.isSocket(tab)}
             <SocketPanel connection={tab.socket} onsend={() => void workspace.send(tab)} />
           {:else}
@@ -162,7 +159,7 @@
   <CurlImportDialog curl={workspace.curl} />
   <QuickSearch {workspace} />
   <GrpcMethodsDialog grpc={workspace.grpcMethods} />
-  <SettingsDialog settings={workspace.settings} />
+  <SettingsDialog settings={workspace.settings} {appearance} />
   {#if workspace.defaults.editing}
     <DefaultsDialog defaults={workspace.defaults} assist={workspace.scriptAssist} />
   {/if}
@@ -186,7 +183,9 @@
     flex: 1;
     min-height: 0;
     display: grid;
-    grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
+    /* Never higher than the window: the areas scroll on their own. */
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: 80px minmax(220px, 280px) minmax(0, 1fr);
   }
 
   .workspace-page__main {
@@ -202,5 +201,6 @@
     flex-direction: column;
     gap: var(--space-l);
     padding: var(--space-l);
+    overflow-y: auto;
   }
 </style>

@@ -13,7 +13,7 @@
   let { workspace }: { workspace: Workspace } = $props();
 
   let collections = $derived(workspace.collections.collections);
-  let showHistory = $derived(workspace.history.visible);
+  let showHistory = $derived(workspace.navigation.area === 'history');
   let filtering = $derived(workspace.treeFilter.trim() !== '');
 </script>
 
@@ -27,30 +27,12 @@
 
 <aside class="sidebar" aria-label={i18n.t('sidebar.title')}>
   <div class="sidebar__toolbar">
-    <div class="sidebar__views" role="tablist" aria-label={i18n.t('sidebar.views')}>
-      {#each [false, true] as history (history)}
-        <button
-          type="button"
-          role="tab"
-          class="sidebar__view"
-          class:sidebar__view--active={showHistory === history}
-          aria-selected={showHistory === history}
-          onclick={() => workspace.history.show(history)}
-        >
-          {i18n.t(history ? 'history.title' : 'sidebar.title')}
-        </button>
-      {/each}
-    </div>
+    <h2 class="sidebar__title">{i18n.t(showHistory ? 'history.title' : 'sidebar.title')}</h2>
     {#if !showHistory}
       <IconButton
         icon="open"
         label={i18n.t('menu.open_collection')}
         onclick={() => workspace.openCollection()}
-      />
-      <IconButton
-        icon="settings"
-        label={i18n.t('settings.title')}
-        onclick={() => workspace.settings.open()}
       />
       <MenuButton
         text={i18n.t('menu.new')}
@@ -84,7 +66,7 @@
       />
     {/if}
 
-    {#each collections as collection (collection.id)}
+    {#each workspace.navigation.shown as collection (collection.id)}
       <section class="sidebar__collection" aria-label={collection.name}>
         <ContextMenu
           label={i18n.t('menu.more', { name: collection.name })}
@@ -160,28 +142,11 @@
     gap: var(--space-s);
   }
 
-  .sidebar__views {
+  .sidebar__title {
     flex: 1;
-    display: flex;
-    gap: var(--space-xs);
-  }
-
-  .sidebar__view {
-    padding: var(--space-xs) 0;
-    margin-right: var(--space-s);
-    border: 0;
-    background: transparent;
-    font-size: var(--font-size-s);
+    margin: 0;
+    font-size: var(--font-size-m);
     font-weight: 600;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    color: var(--color-muted);
-    cursor: pointer;
-  }
-
-  .sidebar__view--active {
-    color: var(--color-text);
-    box-shadow: inset 0 -2px 0 var(--color-accent);
   }
 
   .sidebar__problems {

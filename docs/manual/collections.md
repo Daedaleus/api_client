@@ -58,7 +58,7 @@ merge) are shown after the listed ones, sorted by name.
 
 ## Running a collection or folder
 
-*Run …* in the menu of a collection or folder sends all its requests one
+*Runs* in the navigation, or *Run …* in the menu of a collection or folder, sends all its requests one
 after another, in tree order, and shows each result as it arrives (status,
 time, tests passed).
 
@@ -76,7 +76,8 @@ tab with its response. The same runs work in CI with the
 
 ## Flows: tests over several requests
 
-*Flows …* in the menu of a collection opens its flows. A flow is a small
+*Flows* in the navigation, or *Flows …* in the menu of a collection, opens
+its flows. A flow is a small
 TypeScript file that sends several requests of the collection and checks the
 responses, e.g. sign in, create an order, delete it again
 ([what flows can do](../scripting.md#flows)).

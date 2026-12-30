@@ -141,7 +141,7 @@
   }
 
   .tree-node__row--drop-inside {
-    outline: 2px solid var(--color-accent);
+    outline: 2px solid var(--color-focus);
     outline-offset: -2px;
   }
 

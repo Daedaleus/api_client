@@ -125,9 +125,10 @@
 </section>
 
 <style>
+  /* Takes the rest of the window, but stays usable below a long request. */
   .response {
-    flex: 1;
-    min-height: 0;
+    flex: 1 0 0;
+    min-height: 260px;
     display: flex;
     flex-direction: column;
     background: var(--color-surface);

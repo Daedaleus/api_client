@@ -33,4 +33,5 @@ Reference: [collection file format](../format/v1.md).
 ## Language and theme
 
 The interface is in English and German; the app follows the language of the
-operating system unless you choose one in the [settings](settings.md). Light and dark theme follow the system setting.
+operating system unless you choose one in the [settings](settings.md). The same goes
+for the light and the dark theme.
