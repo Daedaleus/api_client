@@ -19,9 +19,9 @@ import type {
 } from '../types';
 import { apiAssist, type ScriptAssist } from '../script-assist';
 import {
-  DYNAMIC_VALUES,
   scopeInfo,
   scopeValues,
+  withDynamicValues,
   type VariableInfo,
   type VariableSource,
 } from '../variables';
@@ -750,11 +750,9 @@ export class Workspace {
       }
     }
     layers.push({ source: 'request', variables: tab.draft.variables });
-    const dynamic = DYNAMIC_VALUES.map((name): [string, VariableInfo] => [
-      name,
-      { value: i18n.t(`variables.dynamic_${name.slice(1)}`), source: 'dynamic' },
-    ]);
-    return new Map([...dynamic, ...scopeInfo(layers)]);
+    return withDynamicValues(scopeInfo(layers), (name) =>
+      i18n.t(`variables.dynamic_${name.slice(1)}`),
+    );
   }
 
   /** Names of the variables for the script being edited: of the collection or folder, or of the request in front. */

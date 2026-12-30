@@ -93,6 +93,18 @@ export function scopeInfo(
   return info;
 }
 
+/** `variables` with the dynamic values, described by `describe`; own variables win. */
+export function withDynamicValues(
+  variables: ReadonlyMap<string, VariableInfo>,
+  describe: (name: string) => string,
+): Map<string, VariableInfo> {
+  const dynamic = DYNAMIC_VALUES.map((name): [string, VariableInfo] => [
+    name,
+    { value: describe(name), source: 'dynamic' },
+  ]);
+  return new Map([...dynamic, ...variables]);
+}
+
 /** An unfinished `{{name` right before the caret: where the name starts and what is typed of it. */
 export interface Suggestion {
   start: number;
