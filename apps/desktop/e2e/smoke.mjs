@@ -2439,6 +2439,16 @@ await waitFor(`!!${stock}.querySelector('.sidebar__tree')`, 'collection unfolded
 steps.push('collections fold and can be renamed');
 check(driver.running(), 'program still running after projects');
 
+// Dynamic values need no definition.
+await pressCtrl('n', 'KeyN');
+await waitFor(`document.querySelector('.url-bar__input')?.value === ''`, 'empty request');
+await send(`${echoUrl}?id={{$uuid}}&at={{$timestamp}}`);
+await waitFor(
+  `/id=[0-9a-f]{8}-[0-9a-f-]{27}&at=\\d{10}/.test(document.querySelector('.response__panel')?.textContent ?? '')`,
+  'dynamic values sent',
+);
+steps.push('dynamic values are filled in');
+
 // Tabs by keyboard: close one, get it back.
 const tabCount = () => evaluate(`document.querySelectorAll('.tab-bar__tab').length`);
 await pressCtrl('n', 'KeyN');

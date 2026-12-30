@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::auth::Auth;
 use crate::collection::{Body, Collection, Item, ItemId, Request};
+use crate::dynamic::DynamicValue;
 use crate::environment::{Variable, placeholder_names};
 use crate::params::path_param_names;
 
@@ -83,7 +84,11 @@ fn add_uses<'a>(
                 let names: BTreeSet<&str> = texts(request, &auth)
                     .into_iter()
                     .flat_map(placeholder_names)
-                    .filter(|name| !set_by_scripts.contains(name) && !defined(name))
+                    .filter(|name| {
+                        !set_by_scripts.contains(name)
+                            && !defined(name)
+                            && DynamicValue::named(name).is_none()
+                    })
                     .collect();
                 for name in names {
                     uses.entry(name.to_owned()).or_default().push(request.id);

@@ -401,3 +401,12 @@ fn grpc_urls_are_sent_but_not_signed() {
     let error = resolve_url("grpc://localhost/x").unwrap_err();
     assert_eq!(error.user_text().key, keys::URL_SCHEME);
 }
+
+#[test]
+fn dynamic_values_are_new_every_time() {
+    let request = simple("GET", "http://localhost/{{$uuid}}/{{$uuid}}").unwrap();
+    let ids: Vec<&str> = request.url.path().trim_matches('/').split('/').collect();
+    assert_eq!(ids.len(), 2);
+    assert_ne!(ids[0], ids[1]);
+    assert_eq!(ids[0].len(), 36);
+}

@@ -197,3 +197,11 @@ fn what_scripts_set_is_not_expected_from_an_environment() {
     let uses = variable_uses(&collection, &["env.set('d', 4)".into()]);
     assert_eq!(uses.into_keys().collect::<Vec<_>>(), ["e", "open"]);
 }
+
+#[test]
+fn dynamic_values_are_not_expected_from_an_environment() {
+    let mut request = Request::new("Create");
+    request.url = "{{host}}/{{$uuid}}".into();
+    let uses = variable_uses(&collection(vec![Item::Request(request)]), &[]);
+    assert_eq!(uses.keys().collect::<Vec<_>>(), ["host"]);
+}

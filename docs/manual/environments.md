@@ -25,6 +25,21 @@ Variables can be defined in several places:
 | Request | this request only | the request's *Variables* section |
 | Scripts | following requests of the collection, until it is closed | `env.set(…)` in a [script](../scripting.md) |
 
+### Dynamic values
+
+These need no definition; they are made anew each time they are filled in:
+
+| Write | Sends |
+|---|---|
+| `{{$uuid}}` | a random UUID (also as `{{$guid}}` and `{{$randomUUID}}`) |
+| `{{$timestamp}}` | seconds since 1970, e.g. `1798635905` |
+| `{{$isoTimestamp}}` | date and time in UTC, e.g. `2026-12-30T13:05:05.007Z` |
+| `{{$randomInt}}` | a whole number from 0 to 1000 |
+
+Used twice in a request, `{{$uuid}}` gives two different values. To use one
+value several times, set a variable in the script before sending:
+`env.set('orderId', …)`. A variable of your own with the same name wins.
+
 ### Which value wins
 
 The more specific place wins: **collection < environment < outer folder <

@@ -1197,6 +1197,14 @@
     "en": "Encrypted – leave empty to keep"
   },
   "editor.preview": { "de": "Wird gesendet an: {url}", "en": "Sent to: {url}" },
+  "variables.source_dynamic": { "de": "bei jedem Senden neu", "en": "new for every request" },
+  "variables.dynamic_uuid": { "de": "zufällige UUID", "en": "random UUID" },
+  "variables.dynamic_timestamp": { "de": "Sekunden seit 1970", "en": "seconds since 1970" },
+  "variables.dynamic_isoTimestamp": {
+    "de": "Datum und Uhrzeit (UTC)",
+    "en": "date and time (UTC)"
+  },
+  "variables.dynamic_randomInt": { "de": "Zahl von 0 bis 1000", "en": "number from 0 to 1000" },
   "variables.source_collection": { "de": "Collection", "en": "collection" },
   "variables.source_environment": { "de": "Umgebung", "en": "environment" },
   "variables.source_folder": { "de": "Ordner", "en": "folder" },

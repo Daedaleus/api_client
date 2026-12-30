@@ -45,7 +45,25 @@ interface Call {
 const scriptVariables: Layer = {};
 
 function fill(text: string, values: Layer): string {
-  return text.replace(/\{\{\s*([^{}]+?)\s*\}\}/g, (whole, name: string) => values[name] ?? whole);
+  return text.replace(/\{\{\s*([^{}]+?)\s*\}\}/g, (whole, name: string) => values[name] ?? dynamicValue(name) ?? whole);
+}
+
+/** `{{$uuid}}` and the like: made anew every time. */
+function dynamicValue(name: string): string | undefined {
+  switch (name) {
+    case '$uuid':
+    case '$guid':
+    case '$randomUUID':
+      return crypto.randomUUID();
+    case '$timestamp':
+      return String(Math.floor(Date.now() / 1000));
+    case '$isoTimestamp':
+      return new Date().toISOString();
+    case '$randomInt':
+      return String(Math.floor(Math.random() * 1001));
+    default:
+      return undefined;
+  }
 }
 
 function fillPath(url: string, params: [string, string][], values: Layer): string {

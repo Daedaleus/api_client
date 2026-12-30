@@ -26,6 +26,21 @@ Variablen kannst du an mehreren Stellen festlegen:
 | Request | nur diesen Request | Bereich *Variablen* des Requests |
 | Skripte | die folgenden Requests der Collection, bis sie geschlossen wird | `env.set(…)` in einem [Skript](../scripting.md) |
 
+### Dynamische Werte
+
+Sie musst du nicht festlegen, bei jedem Einsetzen entstehen sie neu:
+
+| Du schreibst | Gesendet wird |
+|---|---|
+| `{{$uuid}}` | eine zufällige UUID (auch als `{{$guid}}` und `{{$randomUUID}}`) |
+| `{{$timestamp}}` | Sekunden seit 1970, z. B. `1798635905` |
+| `{{$isoTimestamp}}` | Datum und Uhrzeit in UTC, z. B. `2026-12-30T13:05:05.007Z` |
+| `{{$randomInt}}` | eine ganze Zahl von 0 bis 1000 |
+
+Steht `{{$uuid}}` zweimal in einem Request, sind es zwei verschiedene Werte. Brauchst du
+denselben Wert mehrmals, setz im Skript vor dem Senden eine Variable:
+`env.set('orderId', …)`. Eine eigene Variable mit demselben Namen hat Vorrang.
+
 ### Welcher Wert gilt
 
 Der speziellere Ort gewinnt: **Collection < Umgebung < äußerer Ordner < innerer Ordner

@@ -12,6 +12,7 @@
 //!   edits them.
 //! - [`cookie`]: cookies a server sets, kept and sent back like a browser
 //!   does.
+//! - [`dynamic`]: values made anew for every request (`{{$uuid}}`).
 //! - [`environment`]: environments, variables and `{{name}}` placeholders.
 //! - [`params`]: path variables (`/users/:id`) and switched-off query
 //!   parameters.
@@ -28,6 +29,7 @@
 pub mod auth;
 pub mod collection;
 pub mod cookie;
+pub mod dynamic;
 pub mod environment;
 pub mod example;
 pub mod exchange;
