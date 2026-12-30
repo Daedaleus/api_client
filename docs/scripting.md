@@ -71,6 +71,9 @@ log(res.xml().findAll('//item').length, 'items');
 - Paths leave out the namespace prefix: `Body` finds `soap:Body`. They start at the
   element, or at the top of the document with a slash (`/Envelope/Body`).
   `//item` finds it anywhere, `item[2]` is the second one, `*` any.
+- The editor suggests the paths and attributes of the last response in `find('…')`,
+  `findAll('…')` and `attribute('…')`, or those of the saved examples; in a flow those
+  of its last run.
 - XML with a document type (`<!DOCTYPE …>`) is not read.
 
 ## Tests

@@ -137,6 +137,8 @@ authentication, cookies and exporting as cURL or code do not work for gRPC.
 
 JSON and text bodies have syntax colours; a text body is recognised as XML,
 HTML or JSON by how it starts. `{{variables}}` stand out in their own colour.
+XML is checked while you type; after `<` the editor suggests the elements the text
+already has, after `</` the end tag.
 
 File paths can be relative: they start at the collection folder, so the
 request works for everyone on the team who has the files in the same place.

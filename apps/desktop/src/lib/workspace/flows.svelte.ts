@@ -116,7 +116,18 @@ export class FlowsState {
         .layers(collection)
         .map(({ variables }) => ({ source: 'environment' as const, variables })),
     ]);
-    return { requests: requestNames(collection), variables: [...variables.keys()] };
+    return {
+      requests: requestNames(collection),
+      variables: [...variables.keys()],
+      xml: this.#lastCollection === collection.id ? this.#xmlResponses() : [],
+    };
+  }
+
+  /** The XML answers of the last run. */
+  #xmlResponses(): string[] {
+    return [...this.#sent.values()].flatMap(({ outcome }) =>
+      outcome.kind === 'completed' && outcome.body.xml ? [outcome.body.text] : [],
+    );
   }
 
   get dirty(): boolean {

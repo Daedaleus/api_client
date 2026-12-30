@@ -1,10 +1,12 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { autocompletion } from '@codemirror/autocomplete';
   import { Compartment, EditorState } from '@codemirror/state';
   import { EditorView } from '@codemirror/view';
 
   import { editing, replaceText, variableMarks } from '../../lib/code-editing';
   import { type CodeLanguage, languageSupport } from '../../lib/code-language';
+  import { completeXml } from '../../lib/xml-text';
 
   interface Props {
     value: string;
@@ -42,6 +44,9 @@
           parser.of(languageSupport(language)),
           validity.of(validityOf(invalid)),
           variableMarks,
+          autocompletion({
+            override: [(context) => (language === 'xml' ? completeXml(context) : null)],
+          }),
           size,
         ],
       }),

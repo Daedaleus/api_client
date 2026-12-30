@@ -1112,6 +1112,10 @@
     "de": "Kein gültiges JSON: {detail}",
     "en": "Not valid JSON: {detail}"
   },
+  "editor.body_invalid_xml": {
+    "de": "Kein gültiges XML: {detail}",
+    "en": "Not valid XML: {detail}"
+  },
   "env.label": { "de": "Umgebung", "en": "Environment" },
   "env.none": { "de": "Keine Umgebung", "en": "No environment" },
   "env.new": { "de": "Neue Umgebung", "en": "New environment" },

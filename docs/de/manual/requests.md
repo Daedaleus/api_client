@@ -134,7 +134,8 @@ ins Zeitlimit. Digest, AWS, Cookies und der Export als cURL oder Code gehen mit 
 | Datei | Der Inhalt einer Datei, unverändert. |
 
 JSON- und Text-Bodys sind farbig; ob ein Text XML, HTML oder JSON ist, erkennt die App am
-Anfang. `{{variablen}}` haben eine eigene Farbe.
+Anfang. `{{variablen}}` haben eine eigene Farbe. XML wird beim Tippen geprüft; nach `<`
+schlägt der Editor die Elemente vor, die im Text schon vorkommen, nach `</` das End-Tag.
 
 Dateipfade dürfen relativ sein: Sie beginnen im Ordner der Collection. So funktioniert der
 Request bei allen im Team, die die Dateien am selben Platz haben.

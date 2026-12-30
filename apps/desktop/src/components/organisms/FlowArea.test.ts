@@ -208,6 +208,17 @@ describe('FlowArea', () => {
     expect(flows.selected).toBe('order');
     expect(workspace.tabs.active?.outcome).toEqual(OK);
     expect(workspace.tabs.active?.outcomeRun).toBe(7);
+    // XML answers of the run are there to complete paths in scripts.
+    expect(workspace.flowAssist.names!().xml).toEqual([]);
+    const body = { ...OK.body, text: '<a/>', xml: true };
+    api.handler?.({
+      type: 'flowRequestSent',
+      collectionRunId: 4,
+      runId: 8,
+      requestId: 'r-login',
+      outcome: { ...OK, body },
+    });
+    expect(workspace.flowAssist.names!().xml).toEqual(['<a/>']);
     // Nothing is known about other sendings.
     await flows.openRequest(99);
     expect(flows.error).toBeNull();
