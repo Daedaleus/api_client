@@ -711,6 +711,30 @@
   "response.tests": { "de": "Tests", "en": "Tests" },
   "tests.passed": { "de": "bestanden", "en": "passed" },
   "tests.failed": { "de": "fehlgeschlagen", "en": "failed" },
+  "response.compare": { "de": "Vergleichen", "en": "Compare" },
+  "compare.with": { "de": "Vergleichen mit", "en": "Compare with" },
+  "compare.before": { "de": "Verglichen", "en": "Compared" },
+  "compare.now": { "de": "Angezeigt", "en": "Shown" },
+  "compare.example": { "de": "Beispiel: {name}", "en": "Example: {name}" },
+  "compare.headers": {
+    "de": "Unterschiede in den Headern: {count}",
+    "en": "Differences in the headers: {count}"
+  },
+  "compare.body": { "de": "Unterschiede im Body", "en": "Differences in the body" },
+  "compare.same": { "de": "Der Body ist gleich.", "en": "The body is the same." },
+  "compare.binary": {
+    "de": "Binäre Inhalte lassen sich nicht vergleichen.",
+    "en": "Binary content cannot be compared."
+  },
+  "compare.truncated": {
+    "de": "Verglichen wird nur der angezeigte Anfang.",
+    "en": "Only the beginning that is shown is compared."
+  },
+  "compare.gap": { "de": "{count} gleiche Zeilen", "en": "{count} equal lines" },
+  "compare.none": {
+    "de": "Noch nichts zum Vergleichen. Sende den Request noch einmal, z. B. mit einer anderen Umgebung, oder speichere eine Antwort als Beispiel.",
+    "en": "Nothing to compare with yet. Send the request again, e.g. with another environment, or save a response as an example."
+  },
   "response.headers": { "de": "Headers", "en": "Headers" },
   "response.body.none": { "de": "Kein Inhalt.", "en": "No content." },
   "response.body.binary": {

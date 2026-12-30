@@ -3,6 +3,7 @@
 // quick request that is not saved anywhere.
 
 import type { ExampleView, RequestDraft, RunOutcome, UserText } from '../types';
+import type { ResponseView } from '../types';
 import type { SocketConnection } from './socket.svelte';
 
 /** The request in a collection a tab edits. */
@@ -10,6 +11,17 @@ export interface SavedRequest {
   collectionId: string;
   requestId: string;
 }
+
+/** A response of a tab with when it came and the environment it was asked for with. */
+export interface EarlierResponse {
+  run: number;
+  at: number;
+  environment: string | null;
+  response: ResponseView;
+}
+
+/** How many responses a tab keeps for comparing. */
+const EARLIER_RESPONSES = 5;
 
 let nextKey = 1;
 
@@ -29,6 +41,10 @@ export class RequestTab {
    * keeps it); `null` for one opened from the history.
    */
   outcomeRun = $state<number | null>(null);
+  /** The environment of the awaited run, by name. */
+  environment: string | null = null;
+  /** Responses received in this tab, the newest (shown) first. */
+  received = $state.raw<EarlierResponse[]>([]);
   /** Response examples of a saved request; `null` until loaded. */
   examples = $state<ExampleView[] | null>(null);
   /** Why the last send or save failed. */
@@ -45,6 +61,19 @@ export class RequestTab {
     this.draft = draft;
     this.saved = saved;
     this.#savedSnapshot = snapshot(draft);
+  }
+
+  /** The result of a run arrived. */
+  finish(run: number, outcome: RunOutcome): void {
+    this.outcome = outcome;
+    this.outcomeRun = run;
+    this.pendingRun = null;
+    if (outcome.kind !== 'completed') return;
+    const { environment } = this;
+    this.received = [
+      { run, at: Date.now(), environment, response: outcome },
+      ...this.received,
+    ].slice(0, EARLIER_RESPONSES + 1);
   }
 
   static emptyDraft(): RequestDraft {

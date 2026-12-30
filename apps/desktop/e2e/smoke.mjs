@@ -2449,6 +2449,17 @@ await waitFor(
 );
 steps.push('dynamic values are filled in');
 
+// The same request again: only the id (and maybe the time) differs.
+await evaluate(`document.querySelector('.url-bar button[type=submit]').click()`);
+await waitFor(`!!document.querySelector('.response__tab:last-child')`, 'response tabs');
+await sleep(500);
+await evaluate(`document.querySelector('.response__tab:last-child').click()`);
+await waitFor(
+  `document.querySelectorAll('.comparison__line--removed').length > 0 && document.querySelectorAll('.comparison__line--added').length > 0`,
+  'differences to the response before',
+);
+steps.push('two responses are compared');
+
 // Tabs by keyboard: close one, get it back.
 const tabCount = () => evaluate(`document.querySelectorAll('.tab-bar__tab').length`);
 await pressCtrl('n', 'KeyN');

@@ -187,6 +187,15 @@ Request (`login.examples.toml`), werden also mit der API versioniert und geprüf
 lassen sich nur Antworten mit Text (keine Bilder oder anderen binären Daten). Gespeicherte
 Antworten aus Postman werden als Beispiele importiert und auch wieder exportiert.
 
+## Antworten vergleichen
+
+*Vergleichen* neben den Headern der Antwort zeigt, was sich gegenüber einer früheren
+Antwort geändert hat: Rote Zeilen gab es nur vorher, grüne sind neu. Wähle, womit du
+vergleichst: mit den letzten fünf Antworten in diesem Tab, mit Uhrzeit und Umgebung, oder
+mit einem Beispiel des Requests. Für *Dev* gegen *Prod* sendest du also, wechselst die
+Umgebung und sendest noch einmal. Die Reihenfolge der Felder in JSON zählt nicht, und
+Header mit Unterschieden stehen auch dabei.
+
 ## Docs
 
 Wofür ein Request da ist, welche Parameter er erwartet, wie er in einen Ablauf passt: in

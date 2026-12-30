@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { FakeApi, OK, changed, memoryStorage, shop } from '../../test/fake-api';
-import type { TreeItemView } from '../types';
+import type { ResponseView, TreeItemView } from '../types';
 import { tabMenu } from './menus';
 import { Workspace } from './workspace.svelte';
 
@@ -254,6 +254,24 @@ describe('Workspace', () => {
     const quitting = workspace.mayQuit();
     await answer(workspace, true);
     expect(await quitting).toBe(true);
+  });
+
+  it('compares with earlier responses and examples', async () => {
+    const { api, workspace } = await setup();
+    await workspace.connect();
+    await workspace.openRequest('c1', 'r2');
+    const tab = workspace.tabs.active!;
+    workspace.environments.choose('c1', 'e1');
+    api.emitBeforeAck = OK;
+    await workspace.send(tab);
+    expect(workspace.comparables(tab)).toEqual([]);
+    await workspace.send(tab);
+    tab.examples = [{ name: 'Good', response: { ...OK } as ResponseView }];
+    const [earlier, example] = workspace.comparables(tab);
+    expect(earlier?.label).toMatch(/Dev · 200$/);
+    expect(example).toMatchObject({ label: 'Example: Good', timed: false });
+    for (let i = 0; i < 9; i++) await workspace.send(tab);
+    expect(workspace.comparables(tab)).toHaveLength(6);
   });
 
   it('closes several tabs with one question', async () => {
