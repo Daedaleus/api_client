@@ -2,7 +2,7 @@
 
 <!-- {% raw %} -->
 
-Status: describes the code as of v0.4.0 (milestones M1–M6 are done).
+Status: describes the code as of v0.5.0 (milestones M1–M6 are done).
 Decisions with lasting impact are recorded as ADRs in [`docs/adr/`](https://github.com/Daedaleus/api_client/tree/main/docs/adr).
 
 ## Goals
