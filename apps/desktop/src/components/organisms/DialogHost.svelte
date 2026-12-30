@@ -7,6 +7,7 @@
 
   let value = $state('');
   let password = $state('');
+  let remember = $state(false);
   let input = $state<HTMLInputElement | null>(null);
   let form = $state<HTMLFormElement | null>(null);
 
@@ -20,6 +21,7 @@
     } else if (current?.kind === 'login') {
       const next = current.username === '' ? 'text' : 'password';
       value = current.username;
+      remember = current.remember;
       password = '';
       queueMicrotask(() => form?.querySelector<HTMLInputElement>(`[type=${next}]`)?.focus());
     } else if (current?.kind === 'choose') {
@@ -34,8 +36,9 @@
     event.preventDefault();
     const current = dialogs.current;
     if (current?.kind === 'name' || current?.kind === 'choose') current.answer(value);
-    else if (current?.kind === 'login') current.answer({ username: value, password });
-    else current?.answer(true);
+    else if (current?.kind === 'login') {
+      current.answer({ username: value, password, remember });
+    } else current?.answer(true);
   }
 
   function cancel() {
@@ -81,6 +84,10 @@
               autocomplete="off"
               bind:value={password}
             />
+          </label>
+          <label class="dialog-host__option">
+            <input type="checkbox" bind:checked={remember} />
+            <span>{i18n.t('import.login_remember')}</span>
           </label>
           <p class="dialog-host__note">{i18n.text(current.note)}</p>
         {:else if current.kind === 'choose'}
@@ -162,6 +169,12 @@
   .dialog-host__message {
     margin: 0;
     line-height: 1.5;
+  }
+
+  .dialog-host__option {
+    display: flex;
+    align-items: center;
+    gap: var(--space-s);
   }
 
   .dialog-host__note {

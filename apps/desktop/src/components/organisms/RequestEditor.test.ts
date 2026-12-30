@@ -217,7 +217,12 @@ describe('RequestEditor', () => {
     expect(screen.getByText(/override folders, environment and collection/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Add variable' }));
     await userEvent.type(screen.getByLabelText('Variable name'), 'path');
-    expect(tab.draft.variables).toEqual([{ name: 'path', value: '', enabled: true }]);
+    expect(tab.draft.variables).toEqual([
+      { name: 'path', value: '', enabled: true, secret: false },
+    ]);
+    await userEvent.click(screen.getByLabelText('Secret (stored encrypted)'));
+    expect(tab.draft.variables[0]).toMatchObject({ secret: true });
+    expect(screen.getByLabelText('Value')).toHaveAttribute('type', 'password');
     expect(screen.getByRole('tab', { name: /Variables/ })).toHaveTextContent('1');
   });
 });

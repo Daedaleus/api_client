@@ -10,7 +10,10 @@ import RecipientsDialog from './RecipientsDialog.svelte';
 async function setup(recipients: string[]) {
   const api = new FakeApi();
   const workspace = new Workspace(api, null);
-  api.queryAnswers.push({ type: 'recipients', recipients: { own: 'age1me', recipients } });
+  api.queryAnswers.push({
+    type: 'recipients',
+    recipients: { own: 'age1me', recipients, sourceLogin: false },
+  });
   await workspace.recipients.open('c1');
   render(RecipientsDialog, { recipients: workspace.recipients });
   return { api, workspace };
@@ -56,6 +59,26 @@ describe('RecipientsDialog', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Your own key is missing');
   });
 
+  it('forgets the login of the import source', async () => {
+    const api = new FakeApi();
+    const { recipients } = new Workspace(api, null);
+    await recipients.forgetLogin();
+    api.queryAnswers.push({
+      type: 'recipients',
+      recipients: { own: 'age1me', recipients: [], sourceLogin: true },
+    });
+    await recipients.open('c1');
+    render(RecipientsDialog, { recipients });
+
+    api.answers.push({ fail: { key: 'error.secret_no_key', args: {} } });
+    await userEvent.click(screen.getByRole('button', { name: 'Forget' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('None of your keys');
+    api.answers.push(changed(shop()));
+    await userEvent.click(screen.getByRole('button', { name: 'Forget' }));
+    await vi.waitFor(() => expect(screen.queryByRole('button', { name: 'Forget' })).toBeNull());
+    expect(api.commands.at(-1)).toEqual({ type: 'forgetSourceLogin', collectionId: 'c1' });
+  });
+
   it('saves, shows errors and closes with Escape', async () => {
     const { api, workspace } = await setup(['age1me']);
     api.answers.push({ fail: { key: 'error.secret_no_recipients', args: {} } });
@@ -66,13 +89,19 @@ describe('RecipientsDialog', () => {
     await userEvent.keyboard('{Escape}');
     expect(workspace.recipients.editing).toBeNull();
 
-    api.queryAnswers.push({ type: 'recipients', recipients: { own: 'age1me', recipients: [] } });
+    api.queryAnswers.push({
+      type: 'recipients',
+      recipients: { own: 'age1me', recipients: [], sourceLogin: false },
+    });
     await workspace.recipients.open('c1');
     api.answers.push(changed(shop()));
     await userEvent.click(await screen.findByRole('button', { name: 'Save' }));
     await vi.waitFor(() => expect(workspace.recipients.editing).toBeNull());
 
-    api.queryAnswers.push({ type: 'recipients', recipients: { own: 'age1me', recipients: [] } });
+    api.queryAnswers.push({
+      type: 'recipients',
+      recipients: { own: 'age1me', recipients: [], sourceLogin: false },
+    });
     await workspace.recipients.open('c1');
     await userEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
     expect(workspace.recipients.editing).toBeNull();

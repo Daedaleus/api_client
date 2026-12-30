@@ -21,9 +21,9 @@ export const commands = {
 	 *  Imports a collection from a URL (downloads it first). Async: the
 	 *  download must not block the window.
 	 */
-	importUrl: (url: string, login: LoginView | null, options?: InvokeOptions) => __TAURI_INVOKE<CommandAck_Serialize>("import_url", { url, login }, options),
+	importUrl: (url: string, login: LoginView_Deserialize | null, options?: InvokeOptions) => __TAURI_INVOKE<CommandAck_Serialize>("import_url", { url, login }, options),
 	/**  Compares an open collection with a URL (downloads it first). */
-	checkUpdateFromUrl: (collectionId: string, url: string, login: LoginView | null, options?: InvokeOptions) => __TAURI_INVOKE<CommandAck_Serialize>("check_update_from_url", { collectionId, url, login }, options),
+	checkUpdateFromUrl: (collectionId: string, url: string, login: LoginView_Deserialize | null, options?: InvokeOptions) => __TAURI_INVOKE<CommandAck_Serialize>("check_update_from_url", { collectionId, url, login }, options),
 	/**
 	 *  Lists the methods of the gRPC server a request is for. Async: asking the
 	 *  server must not block the window.
@@ -960,14 +960,20 @@ collectionId: string;
 path: string }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; name?: never; original?: never; parentId?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
 /**
  *  Set who the collection's secrets are encrypted for and re-encrypt
- *  the secrets of every environment. Nothing changes if any of them
- *  cannot be decrypted.
+ *  all secrets. Nothing changes if any of them cannot be decrypted.
  */
 ({ type: "setRecipients"; 
 /**  The collection. */
 collectionId: string; 
 /**  Public keys (`age1…`, `ssh-ed25519 …`, `ssh-rsa …`). */
 recipients: string[] }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; name?: never; original?: never; parentId?: never; path?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+/**
+ *  Forget the remembered login of the server the collection was imported
+ *  from.
+ */
+({ type: "forgetSourceLogin"; 
+/**  The collection. */
+collectionId: string }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; name?: never; original?: never; parentId?: never; path?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Add a cookie to a jar, or replace `original` with it. */
 ({ type: "saveCookie"; 
 /**  The collection; `null` for requests outside a collection. */
@@ -1293,14 +1299,20 @@ collectionId: string;
 path: string }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; name?: never; original?: never; parentId?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
 /**
  *  Set who the collection's secrets are encrypted for and re-encrypt
- *  the secrets of every environment. Nothing changes if any of them
- *  cannot be decrypted.
+ *  all secrets. Nothing changes if any of them cannot be decrypted.
  */
 ({ type: "setRecipients"; 
 /**  The collection. */
 collectionId: string; 
 /**  Public keys (`age1…`, `ssh-ed25519 …`, `ssh-rsa …`). */
 recipients: string[] }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; name?: never; original?: never; parentId?: never; path?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
+/**
+ *  Forget the remembered login of the server the collection was imported
+ *  from.
+ */
+({ type: "forgetSourceLogin"; 
+/**  The collection. */
+collectionId: string }) & { auth?: never; certificateCheck?: never; collection?: never; collectionRunId?: never; cookie?: never; docs?: never; environment?: never; environmentId?: never; file?: never; format?: never; index?: never; itemId?: never; name?: never; original?: never; parentId?: never; path?: never; recipients?: never; request?: never; requestId?: never; runId?: never; scripts?: never; settings?: never; socketId?: never; source?: never; taken?: never; transport?: never; variables?: never } | 
 /**  Add a cookie to a jar, or replace `original` with it. */
 ({ type: "saveCookie"; 
 /**  The collection; `null` for requests outside a collection. */
@@ -1833,12 +1845,27 @@ export type KeyPlacementView =
 /**  As a query parameter. */
 "query";
 
-/**  User name and password, used once and never stored. */
-export type LoginView = {
+/**  User name and password, stored only if the user wants that (encrypted). */
+export type LoginView = LoginView_Serialize | LoginView_Deserialize;
+
+/**  User name and password, stored only if the user wants that (encrypted). */
+export type LoginView_Deserialize = {
 	/**  User name. */
 	username: string,
 	/**  Password. */
 	password: string,
+	/**  Remember it, encrypted in the collection, for the next update. */
+	remember?: boolean,
+};
+
+/**  User name and password, stored only if the user wants that (encrypted). */
+export type LoginView_Serialize = {
+	/**  User name. */
+	username: string,
+	/**  Password. */
+	password: string,
+	/**  Remember it, encrypted in the collection, for the next update. */
+	remember: boolean,
 };
 
 /**  A field of a multipart body: text, or a file. */
@@ -2286,6 +2313,8 @@ export type RecipientsView = {
 	own: string,
 	/**  Public keys in `.age-recipients`, in file order. */
 	recipients: string[],
+	/**  Whether the login of the import source is remembered with them. */
+	sourceLogin: boolean,
 };
 
 /**  Whether redirects are followed (serialized in camelCase). */
@@ -2864,7 +2893,7 @@ export type VariableDraft_Deserialize = {
 	value: string,
 	/**  Used when sending. */
 	enabled: boolean,
-	/**  Stored encrypted (ADR S4); only environments have secrets. */
+	/**  Stored encrypted (ADR S4). */
 	secret?: boolean,
 };
 
@@ -2879,7 +2908,7 @@ export type VariableDraft_Serialize = {
 	value: string,
 	/**  Used when sending. */
 	enabled: boolean,
-	/**  Stored encrypted (ADR S4); only environments have secrets. */
+	/**  Stored encrypted (ADR S4). */
 	secret: boolean,
 };
 

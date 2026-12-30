@@ -77,8 +77,12 @@ are listed.
 relative server (`/api/v3`) is resolved against that URL.
 
 If the server asks for a login (HTTP Basic), the app asks you for username
-and password. They are used for this import only and not stored; for the
-requests themselves put them into an environment.
+and password. Tick *Remember the login for later updates* to have it stored
+with the [secrets](environments.md#secrets) of the collection: encrypted, and
+readable only for their recipients – so your team can update without knowing
+it by heart. It is only ever sent to the server you entered it for. *Secret
+recipients* in the environment area lets you forget it. For the requests
+themselves put the login into variables.
 
 ## Updating an imported collection
 
@@ -106,7 +110,7 @@ decide; from then on updates work as described.
 A request belongs to the source by its method and path. If the path changes,
 the update adds a new request. The app keeps this in the file `.source.toml`
 ([format](../format/v1.md#source-of-an-import)); commit it with the
-collection. A login is never stored in it.
+collection. A login is never stored in it, but encrypted with the secrets.
 
 ## cURL
 

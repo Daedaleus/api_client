@@ -134,15 +134,15 @@ impl<
             Err(AppError::Secret(_)) => return Ok(()),
             Err(error) => return Err(error),
         };
-        let mut copied = SecretValues::new();
+        let mut added = SecretValues::new();
         for &(from, to) in copies {
             let values = take(&mut all.clone(), from);
-            copied.extend(values.into_iter().map(|(name, v)| (key(to, &name), v)));
+            added.extend(values.into_iter().map(|(name, v)| (key(to, &name), v)));
         }
-        if copied.is_empty() {
+        if added.is_empty() {
             return Ok(());
         }
-        all.extend(copied);
+        all.extend(added);
         self.write_values(&opened.root, of, &all)
     }
 

@@ -73,6 +73,22 @@ describe('remembered tabs', () => {
     });
   });
 
+  it('keeps no secret variables, neither open nor remembered', () => {
+    const variables = [
+      { name: 'token', value: 's3cret', enabled: true, secret: true },
+      { name: 'page', value: '1', enabled: true, secret: false },
+    ];
+    const hidden = [{ ...variables[0], value: '' }, variables[1]];
+    expect(withoutCredentials(draft('x', 'X', { variables })).variables).toEqual(hidden);
+
+    const tab = new RequestTab(draft('r1', 'Login'), { collectionId: 'c1', requestId: 'r1' });
+    tab.draft.variables = variables;
+    expect(tab.dirty).toBe(true);
+    tab.markSaved();
+    expect(tab.draft.variables).toEqual(hidden);
+    expect(tab.dirty).toBe(false);
+  });
+
   it('checks credentials for variables quickly, even with long runs of spaces', () => {
     const auth = (token: string) =>
       withoutCredentials(draft('x', 'X', { auth: { kind: 'bearer', token } })).auth;

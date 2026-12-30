@@ -267,8 +267,12 @@
   },
   "import.title_login": { "de": "Anmeldung nötig", "en": "Login needed" },
   "import.login_note": {
-    "de": "Die Zugangsdaten werden nur für diesen Import verwendet und nicht gespeichert.",
-    "en": "The login is used for this import only and not stored."
+    "de": "Gemerkt werden sie verschlüsselt in der Collection. Lesen können sie nur die Empfänger ihrer Secrets, am Anfang also nur du.",
+    "en": "It is stored encrypted in the collection. Only the recipients of its secrets can read it, so at first only you."
+  },
+  "import.login_remember": {
+    "de": "Zugangsdaten für spätere Updates merken",
+    "en": "Remember the login for later updates"
   },
   "import.login_rejected": {
     "de": "{host} hat Benutzername oder Passwort nicht akzeptiert.",
@@ -1085,6 +1089,11 @@
   },
   "recipients.copy": { "de": "Kopieren", "en": "Copy" },
   "recipients.copied": { "de": "Kopiert", "en": "Copied" },
+  "recipients.source_login": {
+    "de": "Die Zugangsdaten der Importquelle sind mit gespeichert.",
+    "en": "The login of the import source is stored with them."
+  },
+  "recipients.forget_login": { "de": "Vergessen", "en": "Forget" },
   "recipients.list": { "de": "Empfänger", "en": "Recipients" },
   "recipients.you": { "de": "du", "en": "you" },
   "recipients.remove": {

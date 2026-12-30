@@ -59,11 +59,15 @@ switch variables off.
 
 ## Secrets
 
-Tokens, passwords and API keys belong into **secret** variables of an
-environment: tick *Secret* in the variable's row.
+Tokens, passwords and API keys belong into **secret** variables: tick
+*Secret* in the variable's row. That works in environments as well as in the
+collection, a folder or a request. Take an environment for values that differ
+between servers, the collection for those that are the same everywhere.
 
-- The value is stored **encrypted** in `secrets/<environment>.age`, never in
-  plain text. The environment file only says that the variable is secret.
+- The value is stored **encrypted** in the folder `secrets`, never in plain
+  text: `<environment>.age` for an environment, `.collection.age` for the
+  collection with its folders and requests. The other files only say that the
+  variable is secret.
 - The app never shows a secret's value; the field stays empty. Typing a new
   value replaces it, leaving it empty keeps the old one.
 - Secret values are hidden in the URL preview and in the [history](history.md).

@@ -194,7 +194,9 @@ describe('collection import', () => {
     await enterUrl();
     expect(await screen.findByText('example.com asks for a login.')).toBeInTheDocument();
     await vi.waitFor(() => expect(screen.getByLabelText('Username')).toHaveFocus());
-    await userEvent.keyboard('alice{Tab}wrong{Enter}');
+    await userEvent.type(screen.getByLabelText('Username'), 'alice');
+    await userEvent.click(screen.getByLabelText('Remember the login for later updates'));
+    await userEvent.type(screen.getByLabelText('Password'), 'wrong{Enter}');
 
     await screen.findByText('example.com did not accept the username or password.');
     expect(screen.getByLabelText('Username')).toHaveValue('alice');
@@ -204,8 +206,8 @@ describe('collection import', () => {
     await importing;
     expect(api.importLogins).toEqual([
       null,
-      { username: 'alice', password: 'wrong' },
-      { username: 'alice', password: ' right ' },
+      { username: 'alice', password: 'wrong', remember: true },
+      { username: 'alice', password: ' right ', remember: true },
     ]);
     expect(workspace.collections.find('c1')?.name).toBe('Shop');
 

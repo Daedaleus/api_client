@@ -61,7 +61,7 @@ function withoutSecretAuth(auth: AuthDraft): AuthDraft {
   }
 }
 
-/** `draft` without credentials typed literally (auth secrets, credential headers). */
+/** `draft` without credentials typed literally (auth, credential headers, secret variables). */
 export function withoutCredentials(draft: RequestDraft): RequestDraft {
   return {
     ...draft,
@@ -70,6 +70,9 @@ export function withoutCredentials(draft: RequestDraft): RequestDraft {
       CREDENTIAL_HEADERS.includes(header.name.trim().toLowerCase())
         ? { ...header, value: keepTemplate(header.value) }
         : header,
+    ),
+    variables: draft.variables.map((variable) =>
+      variable.secret ? { ...variable, value: '' } : variable,
     ),
   };
 }

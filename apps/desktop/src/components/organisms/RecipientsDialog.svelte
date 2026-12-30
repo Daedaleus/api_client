@@ -118,6 +118,15 @@
           </span>
         </label>
 
+        {#if editing.sourceLogin}
+          <div class="recipients-dialog__row">
+            <span class="recipients-dialog__login">{i18n.t('recipients.source_login')}</span>
+            <Button onclick={() => recipients.forgetLogin()}>
+              {i18n.t('recipients.forget_login')}
+            </Button>
+          </div>
+        {/if}
+
         {#if recipients.error}
           <p class="recipients-dialog__error" role="alert">{i18n.text(recipients.error)}</p>
         {/if}
@@ -199,6 +208,10 @@
 
   .recipients-dialog__input--own {
     background: var(--color-raised);
+  }
+
+  .recipients-dialog__login {
+    flex: 1;
   }
 
   .recipients-dialog__list {

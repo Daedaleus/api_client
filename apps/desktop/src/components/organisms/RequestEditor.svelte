@@ -130,6 +130,7 @@
     add: 'env.add_variable',
     remove: 'env.remove_variable',
     empty: 'editor.no_variables',
+    secret: { toggle: 'env.variable_secret', placeholder: 'env.secret_placeholder' },
   };
 
   type Section =

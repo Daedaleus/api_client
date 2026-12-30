@@ -9,7 +9,10 @@ function setup(recipients: string[] = []) {
   const api = new FakeApi();
   const workspace = new Workspace(api, memoryStorage());
   workspace.collections.apply(shop());
-  api.queryAnswers.push({ type: 'recipients', recipients: { own: OWN, recipients } });
+  api.queryAnswers.push({
+    type: 'recipients',
+    recipients: { own: OWN, recipients, sourceLogin: false },
+  });
   return { api, state: workspace.recipients, workspace };
 }
 
@@ -18,7 +21,12 @@ describe('RecipientsState', () => {
     const { api, state } = setup();
     await state.open('c1');
     expect(api.queries.at(-1)).toEqual({ type: 'recipients', collectionId: 'c1' });
-    expect(state.editing).toEqual({ collectionId: 'c1', own: OWN, list: [OWN] });
+    expect(state.editing).toEqual({
+      collectionId: 'c1',
+      own: OWN,
+      list: [OWN],
+      sourceLogin: false,
+    });
     expect(state.withoutOwnKey).toBe(false);
   });
 
@@ -73,7 +81,10 @@ describe('RecipientsState', () => {
     await workspace.recipients.open('c1');
     expect(workspace.collections.error?.args.detail).toBe('unexpected answer request');
 
-    api.queryAnswers.push({ type: 'recipients', recipients: { own: OWN, recipients: [] } });
+    api.queryAnswers.push({
+      type: 'recipients',
+      recipients: { own: OWN, recipients: [], sourceLogin: false },
+    });
     await workspace.recipients.open('c1');
     api.answers.push({ type: 'runStarted', runId: 1 });
     await workspace.recipients.save();

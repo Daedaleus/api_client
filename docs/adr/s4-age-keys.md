@@ -29,6 +29,11 @@ never end up in the collection folder.
    variable as secret (`secret = true`, no value); `secrets/dev.age` holds
    the values of all secrets of that environment (ASCII-armored age, inside a
    small versioned TOML document). The file names match by stem.
+   Secrets of the collection, its folders and requests, and the login of the
+   import source, share `secrets/.collection.age` (added 2026-12-30): they
+   belong to no environment, and one file per folder or request would scatter
+   encrypted files. Entries are named after the item's id, so renaming and
+   moving keeps them.
 5. **The UI never receives secret values.** It shows them masked; entering a
    new value replaces the old one, an empty field keeps it. So secrets do not
    pass through the web view, its memory or its logs.

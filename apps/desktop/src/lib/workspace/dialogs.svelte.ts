@@ -19,6 +19,8 @@ export type DialogRequest =
       /** What happens with the login. */
       note: UserText;
       username: string;
+      /** Whether remembering it is ticked at first. */
+      remember: boolean;
       answer(login: Login | null): void;
     }
   | { kind: 'confirm'; title: UserText; message: UserText; answer(ok: boolean): void }
@@ -65,12 +67,15 @@ export class Dialogs {
     });
   }
 
-  /** Asks for user name and password; resolves to them as entered or `null` if cancelled. */
+  /**
+   * Asks for user name and password; resolves to them as entered or `null` if
+   * cancelled. `before` is the login tried last.
+   */
   askLogin(
     title: UserText,
     message: UserText,
     note: UserText,
-    username = '',
+    before: Login | null = null,
   ): Promise<Login | null> {
     return new Promise((resolve) => {
       this.current = {
@@ -78,7 +83,8 @@ export class Dialogs {
         title,
         message,
         note,
-        username,
+        username: before?.username ?? '',
+        remember: before?.remember ?? false,
         answer: (login) => {
           this.current = null;
           resolve(login);

@@ -23,7 +23,7 @@ export async function withLogin<T>(
         { key: 'import.title_login', args: {} },
         login ? { key: 'import.login_rejected', args: reason.args } : reason,
         { key: 'import.login_note', args: {} },
-        login?.username,
+        login,
       );
       if (!login) return null;
     }
