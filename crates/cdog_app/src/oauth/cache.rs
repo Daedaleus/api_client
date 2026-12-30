@@ -1,6 +1,6 @@
 //! Obtaining access tokens and keeping them until they expire.
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
@@ -14,6 +14,12 @@ use crate::ports::{BrowserLogin, HttpSender, PendingLogin};
 /// A token is obtained anew this long before it expires, so it does not
 /// run out on the way to the server.
 const EXPIRY_MARGIN: Duration = Duration::from_secs(30);
+
+/// How long a token is reused if the server does not say how long it is
+/// valid: long enough for the requests of a run, shorter than any usual
+/// lifetime. One signed in for in the browser is kept until the app ends,
+/// as getting another needs the user.
+const UNKNOWN_LIFETIME: Duration = Duration::from_secs(60);
 
 /// Query parameters of the redirect after signing in (RFC 6749, 4.1.2).
 mod param {
@@ -34,11 +40,32 @@ pub(crate) struct TokenCache {
 
 #[derive(Debug, Default)]
 struct CachedToken {
+    /// What it may be used for.
+    scopes: Scopes,
     /// The access token, if it may be used again.
     access_token: Option<String>,
     /// When to stop using it; `None` if the server gave no lifetime.
     renew_at: Option<Instant>,
     refresh_token: Option<String>,
+}
+
+/// The scopes of a token, in any order; empty: whatever the server grants
+/// without being asked.
+#[derive(Debug, Default, PartialEq, Eq)]
+struct Scopes(BTreeSet<String>);
+
+impl Scopes {
+    fn parse(text: &str) -> Self {
+        Self(text.split_whitespace().map(str::to_owned).collect())
+    }
+
+    /// Whether a token with these scopes will do where `needed` are asked for.
+    fn cover(&self, needed: &Self) -> bool {
+        if needed.0.is_empty() {
+            return self.0.is_empty();
+        }
+        needed.0.is_subset(&self.0)
+    }
 }
 
 impl CachedToken {
@@ -105,17 +132,25 @@ impl TokenCache {
         Ok(self.keep(client, response, None))
     }
 
+    /// A token of `client`, or one of the same login with more scopes:
+    /// requests of an API often need different ones.
     fn valid(&self, client: &OAuthClient) -> Option<String> {
-        self.lock()
-            .get(client)
-            .and_then(|cached| cached.valid(Instant::now()))
-            .map(str::to_owned)
+        let now = Instant::now();
+        let tokens = self.lock();
+        let own = tokens.get(client).and_then(|cached| cached.valid(now));
+        let needed = Scopes::parse(&client.scope);
+        own.or_else(|| {
+            tokens
+                .iter()
+                .filter(|(other, cached)| {
+                    other.is_same_login(client) && cached.scopes.cover(&needed)
+                })
+                .find_map(|(_, cached)| cached.valid(now))
+        })
+        .map(str::to_owned)
     }
 
-    /// Keeps what may be used again and returns the access token. Without a
-    /// lifetime a client credentials token is used once (getting another
-    /// is cheap), a signed-in one until the app ends (getting another needs
-    /// the user).
+    /// Keeps what may be used again and returns the access token.
     fn keep(
         &self,
         client: &OAuthClient,
@@ -129,9 +164,11 @@ impl TokenCache {
                 .filter(|valid| !valid.is_zero())
                 .map(|valid| Some(now + valid)),
             None if client.is_interactive() => Some(None),
-            None => None,
+            None => Some(Some(now + UNKNOWN_LIFETIME)),
         };
+        let scopes = response.scope.as_deref().unwrap_or(&client.scope);
         let cached = CachedToken {
+            scopes: Scopes::parse(scopes),
             access_token: reusable.map(|_| response.access_token.clone()),
             renew_at: reusable.flatten(),
             // The server may keep the refresh token as it was.

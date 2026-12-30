@@ -77,19 +77,52 @@ async fn keeps_a_token_until_shortly_before_it_expires() {
 }
 
 #[tokio::test]
-async fn client_credentials_without_a_usable_lifetime_are_fetched_anew() {
+async fn a_token_about_to_expire_is_fetched_anew_one_without_lifetime_is_reused() {
     let http = FakeHttpSender::new()
         .reply(token(r#"{"access_token":"a","expires_in":"20"}"#))
-        .reply(token(r#"{"access_token":"b"}"#))
-        .reply(token(r#"{"access_token":"c","expires_in":"60"}"#));
+        .reply(token(r#"{"access_token":"b"}"#));
     let (cache, login) = (TokenCache::default(), FakeBrowserLogin::new());
-    for expected in ["a", "b", "c", "c"] {
+    for expected in ["a", "b", "b"] {
         assert_eq!(
             get(&cache, &http, &login, &credentials()).await.unwrap(),
             expected
         );
     }
-    assert_eq!(http.sent().len(), 3);
+    assert_eq!(http.sent().len(), 2);
+}
+
+#[tokio::test]
+async fn a_token_with_more_scopes_serves_requests_that_need_fewer() {
+    let http = FakeHttpSender::new()
+        .reply(token(r#"{"access_token":"both"}"#))
+        .reply(token(r#"{"access_token":"admin","scope":"read"}"#))
+        .reply(token(r#"{"access_token":"admin-again"}"#))
+        .reply(token(r#"{"access_token":"any"}"#))
+        .reply(token(r#"{"access_token":"other-client"}"#));
+    let (cache, login) = (TokenCache::default(), FakeBrowserLogin::new());
+    let with = |scope: &str| OAuthClient {
+        scope: scope.into(),
+        ..credentials()
+    };
+    let other_client = OAuthClient {
+        client_id: "other".into(),
+        ..with("read")
+    };
+    for (client, expected) in [
+        (with("read write"), "both"),
+        (with("read"), "both"),
+        (with("write read"), "both"),
+        (with("admin write"), "admin"),
+        // The server granted less than asked for: no use for others.
+        (with("admin"), "admin-again"),
+        // Without a scope the server decides.
+        (with(""), "any"),
+        (other_client, "other-client"),
+    ] {
+        let found = get(&cache, &http, &login, &client).await.unwrap();
+        assert_eq!(found, expected);
+    }
+    assert_eq!(http.sent().len(), 5);
 }
 
 #[tokio::test]

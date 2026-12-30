@@ -154,10 +154,16 @@ request works for everyone on the team who has the files in the same place.
 | API key | A header or query parameter with the key. |
 | Digest | User name and password (HTTP Digest, MD5 or SHA-256): the request goes out without credentials first; if the server answers 401 with a Digest challenge, it is sent again with the answer. |
 | AWS Signature v4 | Access key ID, secret access key, optional session token, region and service (e.g. `execute-api`, `s3`): the request is signed right before it is sent. File and multipart bodies are not part of the signature (`UNSIGNED-PAYLOAD`, which S3 accepts). |
-| OAuth 2 | A token is fetched and sent as bearer token: *client credentials*, or *authorization code* where you sign in in your browser (with PKCE), or *username and password*, which older and in-house servers still use. Tokens are kept in memory until they expire. |
+| OAuth 2 | A token is fetched and sent as bearer token: *client credentials*, or *authorization code* where you sign in in your browser (with PKCE), or *username and password*, which older and in-house servers still use. The token is reused by all requests with the same settings until it expires; see below. |
 
 Put credentials into [secret variables](environments.md#secrets) and use
 `{{token}}` in the auth fields, so they are never stored in plain text.
+
+**OAuth 2 tokens** are kept in memory only, never in a variable or a file. One
+sign-in serves all requests of an environment, also those that need fewer
+scopes; a request that needs another scope signs in for it. If the server does
+not say how long a token is valid, it is reused for a minute, and after signing
+in in the browser until the app is closed.
 
 ## Variables
 

@@ -54,6 +54,8 @@ pub(super) struct TokenResponse {
     /// How long the token is valid, if the server says.
     pub expires_in: Option<Duration>,
     pub refresh_token: Option<String>,
+    /// The granted scopes, if the server says; else those asked for.
+    pub scope: Option<String>,
 }
 
 /// The token request: a form POST. A client with a secret authenticates
@@ -162,6 +164,7 @@ pub(super) fn parse(response: &Response) -> Result<TokenResponse, TokenError> {
         access_token: access_token.to_owned(),
         expires_in,
         refresh_token: text(field::REFRESH_TOKEN).map(str::to_owned),
+        scope: text(field::SCOPE).map(str::to_owned),
     })
 }
 

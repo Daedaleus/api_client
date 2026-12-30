@@ -116,6 +116,16 @@ impl OAuthClient {
         })
     }
 
+    /// Whether both sign in as the same user at the same server; only the
+    /// scopes may differ.
+    fn is_same_login(&self, other: &Self) -> bool {
+        self.flow == other.flow
+            && self.token_url == other.token_url
+            && self.client_id == other.client_id
+            && self.client_secret == other.client_secret
+            && self.role == other.role
+    }
+
     /// Whether getting a token needs the user (in the browser).
     fn is_interactive(&self) -> bool {
         matches!(self.flow, Flow::AuthorizationCode { .. })
