@@ -88,7 +88,8 @@ gh attestation verify <file> --repo Daedaleus/api_client
 
 </details>
 
-The [command line runner](https://daedaleus.github.io/api_client/cli.html) for CI and scripts is a download of its
+The [command line runner](https://daedaleus.github.io/api_client/cli.html) `clidog` comes with the installers and the
+`.deb`; open a new terminal and it is there. For CI it is also a download of its
 own: `clidog-….zip` for Windows, `….tar.gz` for Linux and macOS. To build it or
 the app yourself, see [CONTRIBUTING.md](CONTRIBUTING.md).
 

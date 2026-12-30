@@ -86,10 +86,11 @@ run = "npm run tauri build -- --no-bundle"
 
 [tasks.bundle]
 description = "Build the installers for this system (target/release/bundle)"
-depends = ["web:install", "licenses"]
+depends = ["web:install", "licenses", "licenses:cli"]
 dir = "apps/desktop"
-# The extra settings add the license texts; other builds do not need them.
-run = "npm run tauri build -- --config src-tauri/tauri.bundle.json"
+# With the command line runner, which the installers contain, and the license
+# texts (src-tauri/tauri.bundle.json); other builds need neither.
+run = "node scripts/bundle.mjs"
 
 [tasks.licenses]
 description = "Collect the license texts of all Rust crates in the app (part of bundle)"
@@ -100,7 +101,7 @@ run = [
 ]
 
 [tasks."licenses:cli"]
-description = "Collect the license texts of all Rust crates in the command line runner (for its download)"
+description = "Collect the license texts of all Rust crates in the command line runner (for its download and the installers)"
 run = [
     "cargo fetch --locked",
     "cargo about generate --locked --offline --fail --manifest-path crates/cdog_cli/Cargo.toml --config about.toml --output-file target/third-party-cli.txt about.hbs",

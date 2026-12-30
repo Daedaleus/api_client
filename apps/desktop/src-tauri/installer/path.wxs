@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MSI: `clidog` lies next to the app; its folder joins the system's PATH and leaves it when uninstalling. -->
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Fragment>
+    <DirectoryRef Id="INSTALLDIR">
+      <Component Id="CommandLinePath" Guid="8E5D3B0C-6B0B-4B57-9D4F-2C1E7A9F4D61" KeyPath="yes" Win64="yes">
+        <Environment Id="CommandLinePath" Name="PATH" Value="[INSTALLDIR]" Action="set" Part="last" Permanent="no" System="yes" />
+      </Component>
+    </DirectoryRef>
+  </Fragment>
+</Wix>

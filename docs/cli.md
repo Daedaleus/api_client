@@ -8,8 +8,17 @@ happened. It is meant for CI pipelines and scripts.
 
 ## Download
 
-It is a download of its own, one program without an installer. The addresses
-always lead to the newest version:
+**With the app:** the installers for Windows and the `.deb` bring `clidog`
+along. Open a new terminal afterwards and it is there. On macOS, link it once:
+
+```sh
+sudo mkdir -p /usr/local/bin
+sudo ln -s /Applications/CDog.app/Contents/MacOS/clidog /usr/local/bin/clidog
+```
+
+**Without the app,** e.g. for CI or next to the AppImage, it is a download of its
+own: one program without an installer. The addresses always lead to the newest
+version:
 
 | System | File |
 |---|---|

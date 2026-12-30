@@ -7,8 +7,9 @@
 | Linux | `….AppImage` (make it executable, then run it) or `….deb` (Debian, Ubuntu) |
 | macOS 13.3 or later | `….dmg` (Apple Silicon and Intel) |
 
-The [command line runner](https://daedaleus.github.io/api_client/cli.html) for
-CI and scripts is a program of its own: `clidog-windows-x64.zip`,
+The installers and the `.deb` include the
+[command line runner](https://daedaleus.github.io/api_client/cli.html) `clidog`. For
+CI it is also a download of its own: `clidog-windows-x64.zip`,
 `clidog-linux-x64.tar.gz` or `clidog-macos-universal.tar.gz`.
 
 The programs are not signed by a registered developer yet, so Windows warns
