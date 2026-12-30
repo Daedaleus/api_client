@@ -80,7 +80,7 @@ scripts that QuickJS runs in a fraction of a millisecond.
 
 ## Consequences
 
-- `ac_scripting` depends on `rquickjs` (C code built by `cc`) and the oxc
+- `cdog_scripting` depends on `rquickjs` (C code built by `cc`) and the oxc
   crates; `cargo-deny` already allows MIT.
 - Scripts imported from Postman or Bruno (JavaScript, using their own APIs
   such as `pm.*` or `bru.*`) need a translation layer or a compatibility

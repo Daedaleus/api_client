@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "CDog",
-  "mainBinaryName": "api-client",
-  "identifier": "io.github.daedaleus.apiclient",
+  "mainBinaryName": "cdog",
+  "identifier": "io.github.daedaleus.cdog",
   "build": {
     "frontendDist": "../dist",
     "devUrl": "http://localhost:5173",

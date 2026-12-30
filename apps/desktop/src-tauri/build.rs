@@ -2,7 +2,7 @@
 //! compiler for the script editor's checker (ADR S2), packed from the
 //! frontend's `typescript` npm package into `OUT_DIR/typescript.deflate`.
 //!
-//! The archive format is that of `ac_scripting::assist::TypeScriptFiles`
+//! The archive format is that of `cdog_scripting::assist::TypeScriptFiles`
 //! (`to_archive` / `from_archive`): raw DEFLATE of entries, each a
 //! little-endian `u32` name length, the name, a little-endian `u32` content
 //! length and the content; `typescript.js` first.
@@ -66,7 +66,7 @@ fn pack_typescript() {
     .expect("OUT_DIR is writable");
 }
 
-/// The same choice as `ac_scripting::assist::is_library`: the ECMAScript
+/// The same choice as `cdog_scripting::assist::is_library`: the ECMAScript
 /// libraries up to ES2024 and decorators, no DOM.
 fn is_library(name: &str) -> bool {
     let wanted = name.starts_with("lib.es") || name.starts_with("lib.decorators");

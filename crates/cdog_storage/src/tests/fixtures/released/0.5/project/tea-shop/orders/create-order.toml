@@ -1,0 +1,31 @@
+format = "cdog/request"
+version = 1
+name = "Create order"
+id = "141426d3-8f15-56dd-8c49-57c8fa9725f5"
+
+[request]
+method = "POST"
+url = "{{baseUrl}}/orders"
+
+[request.body]
+type = "json"
+content = '''
+{
+  "customer": "Ada",
+  "items": [
+    { "tea": "Sencha", "grams": 100 },
+    { "tea": "Genmaicha", "grams": 250 }
+  ],
+  "express": true
+}
+'''
+
+[request.scripts]
+post_response = '''
+test('order is created', () => {
+  expect(res.status).toBe(201);
+});
+test('total is right', () => {
+  expect(res.json().total).toBe(31.5);
+});
+'''

@@ -1,5 +1,5 @@
 // Query parameters and path variables of a URL as typed, for the params
-// table (the same rules as `ac_domain::params` on the Rust side). Values
+// table (the same rules as `cdog_domain::params` on the Rust side). Values
 // stay as typed – no percent-decoding – so `{{variables}}` survive.
 
 /** A name and a value. */

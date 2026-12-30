@@ -14,10 +14,10 @@ never end up in the collection folder.
 1. **Own key (identity) in the app's config folder** as a plain age key file
    (`identity.txt`, e.g. `%APPDATA%\<app id>\identity.txt`), created on first
    use. It is protected by the operating system's user account, like
-   `~/.ssh` keys. `API_CLIENT_IDENTITY_FILE` points to another file (other
+   `~/.ssh` keys. `CDOG_IDENTITY_FILE` points to another file (other
    location, isolated end-to-end tests). A passphrase or the OS keychain may
    be added later as an option.
-2. **Further identities:** the environment variable `API_CLIENT_IDENTITY`
+2. **Further identities:** the environment variable `CDOG_IDENTITY`
    (content of an age key file, for CI) and the unencrypted SSH keys
    `~/.ssh/id_ed25519` and `~/.ssh/id_rsa`, if present. Passphrase-protected
    SSH keys are skipped.
@@ -53,5 +53,5 @@ never end up in the collection folder.
   nothing changes. Comments in `.age-recipients` survive.
 - Renaming a secret variable needs its value entered again (values are
   matched by name).
-- `ac_secrets` implements the `SecretVault` port of `ac_app`; tests use a
+- `cdog_secrets` implements the `SecretVault` port of `cdog_app`; tests use a
   fake vault.

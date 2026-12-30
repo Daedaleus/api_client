@@ -36,9 +36,9 @@ log('angemeldet, Status', res.status);
 ## API
 
 Die vollständige API mit allen Typen steht in
-[`shared-api.d.ts`](https://github.com/Daedaleus/api_client/blob/main/crates/ac_scripting/api/shared-api.d.ts)
+[`shared-api.d.ts`](https://github.com/Daedaleus/api_client/blob/main/crates/cdog_scripting/api/shared-api.d.ts)
 und
-[`script-api.d.ts`](https://github.com/Daedaleus/api_client/blob/main/crates/ac_scripting/api/script-api.d.ts).
+[`script-api.d.ts`](https://github.com/Daedaleus/api_client/blob/main/crates/cdog_scripting/api/script-api.d.ts).
 
 | Name | Was |
 |---|---|
@@ -92,7 +92,7 @@ Response, Brunos `script:pre-request`, `script:post-response` und `tests` ebenso
 Import in der Liste.
 
 Damit diese Skripte unverändert laufen, bietet die API auch den üblichen Teil beider Programme
-([`compat.d.ts`](https://github.com/Daedaleus/api_client/blob/main/crates/ac_scripting/api/compat.d.ts)):
+([`compat.d.ts`](https://github.com/Daedaleus/api_client/blob/main/crates/cdog_scripting/api/compat.d.ts)):
 
 - **Prüfungen im Chai-Stil** – `expect(x).to.equal(1)`, `.to.be.above(2)`,
   `.to.have.property('id')`, `.to.include('a')`, `.to.be.a('string')`, `.not`, `.deep` und mehr;
@@ -185,7 +185,7 @@ test.each(dataFile('users.csv'))('meldet $name an', { retries: 1 }, async (user)
 - Eine Flow-Datei darf 5 Minuten dauern und 64 MB Speicher benutzen.
 
 Die genauen Typen stehen in
-[`flow-api.d.ts`](https://github.com/Daedaleus/api_client/blob/main/crates/ac_scripting/api/flow-api.d.ts).
+[`flow-api.d.ts`](https://github.com/Daedaleus/api_client/blob/main/crates/cdog_scripting/api/flow-api.d.ts).
 Flows laufen in der App (*Flows* in der Navigation) und auf der [Kommandozeile](cli.md#flows).
 
 <!-- {% endraw %} -->

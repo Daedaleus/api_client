@@ -314,7 +314,7 @@ language only determines how they are implemented idiomatically.
   with `oxc`; a fresh runtime per run with time and memory limits
   ([ADR S1](docs/adr/s1-script-runtime.md)).
 - **Checker and completion (decided):** the TypeScript language service runs
-  in QuickJS inside `ac_scripting` behind the `ScriptAssist` port (below the
+  in QuickJS inside `cdog_scripting` behind the `ScriptAssist` port (below the
   replaceable UI); oxc gives instant syntax errors until it is ready
   ([ADR S2](docs/adr/s2-script-assist.md)).
 - **Open decisions** *(open)*: final UI framework and final product name.
@@ -324,6 +324,6 @@ language only determines how they are implemented idiomatically.
   (public), branch `main`. "api_client" is the repository name.
 - **Product name (provisional):** CDog, short for Courierdog (#13). It is used
   for everything the user sees. Technical names stay until the name is final:
-  binaries (`api-client`), app identifier, `API_CLIENT_*` variables, the file
-  format (`api-client/…`) and the crate prefix `ac_`. Changing the identifier or
+  binaries (`cdog`), app identifier, `CDOG_*` variables, the file
+  format (`cdog/…`) and the crate prefix `ac_`. Changing the identifier or
   the format needs a migration, or users lose settings, keys and collections.

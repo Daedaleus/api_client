@@ -43,7 +43,7 @@ name it in the release notes as breaking (`!` in the PR title).
 
 ## Checked by tests
 
-`crates/ac_storage/src/tests/fixtures/released/<version>` holds files as that
+`crates/cdog_storage/src/tests/fixtures/released/<version>` holds files as that
 version wrote them. A test opens and saves them with the current code. **They
 are never edited:** if a change breaks the test, the code is wrong, not the
 file. A release that changes a stored format adds a folder of its own.

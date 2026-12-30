@@ -13,10 +13,10 @@ use std::process::ExitCode;
 
 fn main() -> ExitCode {
     let mode = std::env::args().nth(1).unwrap_or_default();
-    let committed = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(ac_desktop::BINDINGS_PATH);
+    let committed = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(cdog_desktop::BINDINGS_PATH);
     let fresh_path = std::env::temp_dir().join(format!("ac-bindings-{}.ts", std::process::id()));
 
-    if let Err(error) = ac_desktop::export_bindings(&fresh_path) {
+    if let Err(error) = cdog_desktop::export_bindings(&fresh_path) {
         eprintln!("cannot generate bindings: {error}");
         return ExitCode::FAILURE;
     }

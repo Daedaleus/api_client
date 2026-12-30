@@ -55,15 +55,15 @@ A Cargo workspace; details and dependency rules in
 
 | Path | Content |
 |---|---|
-| `crates/ac_domain` | Domain model: requests, responses, protocol types. No I/O. |
-| `crates/ac_app` | Application layer: commands, events, view models, ports; test doubles behind the `testing` feature. |
-| `crates/ac_http` | HTTP adapter (reqwest). |
-| `crates/ac_storage` | Collections as folders of TOML files (format: `docs/format/v1.md`); test data in `src/tests/fixtures/`. |
-| `crates/ac_secrets` | Secrets encrypted with age, recipients, the user's own key. |
-| `crates/ac_scripting` | Scripts and flows in QuickJS, script checker and completion; script API as `.d.ts` in `api/`. |
-| `crates/ac_interchange` | Import, export, code snippets, data files. |
-| `crates/ac_cli` | Command line runner. |
-| `apps/desktop` | Desktop app: Svelte 5 + TypeScript frontend (`src/`), Tauri shell (`src-tauri/`, crate `ac_desktop`). Only wiring and presentation. |
+| `crates/cdog_domain` | Domain model: requests, responses, protocol types. No I/O. |
+| `crates/cdog_app` | Application layer: commands, events, view models, ports; test doubles behind the `testing` feature. |
+| `crates/cdog_http` | HTTP adapter (reqwest). |
+| `crates/cdog_storage` | Collections as folders of TOML files (format: `docs/format/v1.md`); test data in `src/tests/fixtures/`. |
+| `crates/cdog_secrets` | Secrets encrypted with age, recipients, the user's own key. |
+| `crates/cdog_scripting` | Scripts and flows in QuickJS, script checker and completion; script API as `.d.ts` in `api/`. |
+| `crates/cdog_interchange` | Import, export, code snippets, data files. |
+| `crates/cdog_cli` | Command line runner. |
+| `apps/desktop` | Desktop app: Svelte 5 + TypeScript frontend (`src/`), Tauri shell (`src-tauri/`, crate `cdog_desktop`). Only wiring and presentation. |
 | `locales/app.json` | All display texts in German and English, shared by Rust and the frontend. |
 | `spikes/` | Time-boxed experiments, not part of the workspace. |
 | `docs/` | Architecture, file format, decision records (`docs/adr/`). |

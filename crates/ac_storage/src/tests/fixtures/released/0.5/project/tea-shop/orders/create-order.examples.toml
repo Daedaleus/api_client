@@ -1,7 +1,0 @@
-format = "api-client/examples"
-version = 1
-
-[[example]]
-name = "Created"
-status = 201
-body = '{"total": 31.5}'

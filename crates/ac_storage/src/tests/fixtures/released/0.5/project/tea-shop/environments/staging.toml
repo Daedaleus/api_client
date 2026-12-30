@@ -1,9 +1,0 @@
-format = "api-client/environment"
-version = 1
-name = "Staging"
-id = "a71e85e5-73e9-575b-8aca-7611be74bbf0"
-color = "yellow"
-
-[[variables]]
-name = "baseUrl"
-value = "http://api.teashop.example"

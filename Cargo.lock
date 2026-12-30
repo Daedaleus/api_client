@@ -9,162 +9,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "fe438c63458706e03479442743baae6c88256498e6431708f6dfc520a26515d3"
 
 [[package]]
-name = "ac_app"
-version = "0.5.0"
-dependencies = [
- "ac_domain",
- "ac_interchange",
- "base64 0.22.1",
- "getrandom 0.3.4",
- "hmac 0.12.1",
- "md-5",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "specta",
- "thiserror 2.0.21",
- "tokio",
- "url",
-]
-
-[[package]]
-name = "ac_cli"
-version = "0.5.0"
-dependencies = [
- "ac_app",
- "ac_domain",
- "ac_http",
- "ac_scripting",
- "ac_secrets",
- "ac_storage",
- "clap",
- "serde_json",
- "tempfile",
- "tokio",
- "wiremock",
-]
-
-[[package]]
-name = "ac_desktop"
-version = "0.5.0"
-dependencies = [
- "ac_app",
- "ac_http",
- "ac_scripting",
- "ac_secrets",
- "ac_storage",
- "miniz_oxide 0.8.9",
- "serde",
- "specta",
- "specta-typescript",
- "tauri",
- "tauri-build",
- "tauri-plugin-dialog",
- "tauri-specta",
- "tokio",
-]
-
-[[package]]
-name = "ac_domain"
-version = "0.5.0"
-dependencies = [
- "thiserror 2.0.21",
- "url",
- "uuid",
-]
-
-[[package]]
-name = "ac_http"
-version = "0.5.0"
-dependencies = [
- "ac_app",
- "ac_domain",
- "futures-util",
- "h2",
- "http",
- "http-body-util",
- "p12-keystore",
- "percent-encoding",
- "pkcs8 0.10.2",
- "prost",
- "prost-reflect",
- "protox",
- "rcgen",
- "reqwest",
- "serde_json",
- "shell-words",
- "tempfile",
- "tokio",
- "tokio-rustls",
- "tokio-tungstenite",
- "url",
- "wiremock",
-]
-
-[[package]]
-name = "ac_interchange"
-version = "0.5.0"
-dependencies = [
- "ac_domain",
- "base64 0.22.1",
- "oxc_allocator",
- "oxc_parser",
- "oxc_span",
- "percent-encoding",
- "rmpv",
- "serde_json",
- "sha2 0.10.9",
- "shell-words",
- "thiserror 2.0.21",
- "url",
- "yaml-rust2",
-]
-
-[[package]]
-name = "ac_scripting"
-version = "0.5.0"
-dependencies = [
- "ac_app",
- "ac_domain",
- "miniz_oxide 0.8.9",
- "oxc_allocator",
- "oxc_codegen",
- "oxc_parser",
- "oxc_semantic",
- "oxc_span",
- "oxc_transformer",
- "rquickjs",
- "serde",
- "serde_json",
- "tokio",
-]
-
-[[package]]
-name = "ac_secrets"
-version = "0.5.0"
-dependencies = [
- "ac_app",
- "ac_domain",
- "age",
- "tempfile",
- "toml_edit",
-]
-
-[[package]]
-name = "ac_storage"
-version = "0.5.0"
-dependencies = [
- "ac_app",
- "ac_domain",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
- "toml_edit",
- "trash",
-]
-
-[[package]]
 name = "adler2"
 version = "2.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -825,6 +669,162 @@ dependencies = [
  "jobserver",
  "libc",
  "shlex",
+]
+
+[[package]]
+name = "cdog_app"
+version = "0.5.0"
+dependencies = [
+ "base64 0.22.1",
+ "cdog_domain",
+ "cdog_interchange",
+ "getrandom 0.3.4",
+ "hmac 0.12.1",
+ "md-5",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "specta",
+ "thiserror 2.0.21",
+ "tokio",
+ "url",
+]
+
+[[package]]
+name = "cdog_cli"
+version = "0.5.0"
+dependencies = [
+ "cdog_app",
+ "cdog_domain",
+ "cdog_http",
+ "cdog_scripting",
+ "cdog_secrets",
+ "cdog_storage",
+ "clap",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "wiremock",
+]
+
+[[package]]
+name = "cdog_desktop"
+version = "0.5.0"
+dependencies = [
+ "cdog_app",
+ "cdog_http",
+ "cdog_scripting",
+ "cdog_secrets",
+ "cdog_storage",
+ "miniz_oxide 0.8.9",
+ "serde",
+ "specta",
+ "specta-typescript",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-dialog",
+ "tauri-specta",
+ "tokio",
+]
+
+[[package]]
+name = "cdog_domain"
+version = "0.5.0"
+dependencies = [
+ "thiserror 2.0.21",
+ "url",
+ "uuid",
+]
+
+[[package]]
+name = "cdog_http"
+version = "0.5.0"
+dependencies = [
+ "cdog_app",
+ "cdog_domain",
+ "futures-util",
+ "h2",
+ "http",
+ "http-body-util",
+ "p12-keystore",
+ "percent-encoding",
+ "pkcs8 0.10.2",
+ "prost",
+ "prost-reflect",
+ "protox",
+ "rcgen",
+ "reqwest",
+ "serde_json",
+ "shell-words",
+ "tempfile",
+ "tokio",
+ "tokio-rustls",
+ "tokio-tungstenite",
+ "url",
+ "wiremock",
+]
+
+[[package]]
+name = "cdog_interchange"
+version = "0.5.0"
+dependencies = [
+ "base64 0.22.1",
+ "cdog_domain",
+ "oxc_allocator",
+ "oxc_parser",
+ "oxc_span",
+ "percent-encoding",
+ "rmpv",
+ "serde_json",
+ "sha2 0.10.9",
+ "shell-words",
+ "thiserror 2.0.21",
+ "url",
+ "yaml-rust2",
+]
+
+[[package]]
+name = "cdog_scripting"
+version = "0.5.0"
+dependencies = [
+ "cdog_app",
+ "cdog_domain",
+ "miniz_oxide 0.8.9",
+ "oxc_allocator",
+ "oxc_codegen",
+ "oxc_parser",
+ "oxc_semantic",
+ "oxc_span",
+ "oxc_transformer",
+ "rquickjs",
+ "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "cdog_secrets"
+version = "0.5.0"
+dependencies = [
+ "age",
+ "cdog_app",
+ "cdog_domain",
+ "tempfile",
+ "toml_edit",
+]
+
+[[package]]
+name = "cdog_storage"
+version = "0.5.0"
+dependencies = [
+ "cdog_app",
+ "cdog_domain",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "toml_edit",
+ "trash",
 ]
 
 [[package]]

@@ -1,7 +1,0 @@
-format = "api-client/request"
-version = 1
-name = "Cancel order"
-
-[request]
-method = "DELETE"
-url = "{{baseUrl}}/orders/{{orderId}}"

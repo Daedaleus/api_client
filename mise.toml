@@ -48,15 +48,15 @@ description = "Check formatting, clippy (warnings are errors), bindings, types a
 depends = ["web:build"]
 run = [
     "cargo fmt --all -- --check",
-    "cargo clippy --workspace --all-targets --features ac_desktop/bindings --locked -- -D warnings",
-    "cargo run -q -p ac_desktop --features bindings --bin bindings --locked -- --check",
+    "cargo clippy --workspace --all-targets --features cdog_desktop/bindings --locked -- -D warnings",
+    "cargo run -q -p cdog_desktop --features bindings --bin bindings --locked -- --check",
     "npm --prefix apps/desktop run check",
     "npm --prefix apps/desktop run lint",
 ]
 
 [tasks.bindings]
 description = "Regenerate the TypeScript bindings from the Rust types (apps/desktop/src/lib/bindings.ts)"
-run = "cargo run -q -p ac_desktop --features bindings --bin bindings -- --write"
+run = "cargo run -q -p cdog_desktop --features bindings --bin bindings -- --write"
 
 [tasks.test]
 description = "Run all tests (Rust and frontend)"
@@ -69,7 +69,7 @@ run = ["cargo test --workspace --locked", "npm --prefix apps/desktop run test"]
 description = "Measure line coverage (at least 90 %); reports in target/llvm-cov/html and apps/desktop/coverage"
 depends = ["web:install"]
 run = [
-    'cargo llvm-cov --workspace --exclude ac_desktop --lib --locked --html --ignore-filename-regex "(apps|tests)[^a-zA-Z0-9_]|main[.]rs$"',
+    'cargo llvm-cov --workspace --exclude cdog_desktop --lib --locked --html --ignore-filename-regex "(apps|tests)[^a-zA-Z0-9_]|main[.]rs$"',
     'cargo llvm-cov report --summary-only --fail-under-lines 90 --ignore-filename-regex "(apps|tests)[^a-zA-Z0-9_]|main[.]rs$"',
     "npm --prefix apps/desktop run coverage",
 ]
@@ -103,7 +103,7 @@ run = [
 description = "Collect the license texts of all Rust crates in the command line runner (for its download)"
 run = [
     "cargo fetch --locked",
-    "cargo about generate --locked --offline --fail --manifest-path crates/ac_cli/Cargo.toml --config about.toml --output-file target/third-party-cli.txt about.hbs",
+    "cargo about generate --locked --offline --fail --manifest-path crates/cdog_cli/Cargo.toml --config about.toml --output-file target/third-party-cli.txt about.hbs",
 ]
 
 [tasks.install]

@@ -139,7 +139,7 @@ kannst du die Secrets selbst nicht mehr entschlüsseln.
 
 Für die CI erzeugst du einen Schlüssel für die Pipeline, trägst den öffentlichen als
 Empfänger ein und gibst der Pipeline den privaten in der Umgebungsvariable
-`API_CLIENT_IDENTITY` ([Kommandozeile](../cli.md)). Unverschlüsselte SSH-Schlüssel in
+`CDOG_IDENTITY` ([Kommandozeile](../cli.md)). Unverschlüsselte SSH-Schlüssel in
 `~/.ssh` (`id_ed25519`, `id_rsa`) werden ebenfalls benutzt.
 
 Lässt sich ein Secret nicht entschlüsseln (kein passender Schlüssel), funktionieren

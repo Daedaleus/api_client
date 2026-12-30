@@ -60,7 +60,7 @@ Schlüsselpaar.
    der private Schlüssel und als Kommentar der öffentliche.
 2. Trag den öffentlichen Schlüssel als Empfänger ein und committe, wie oben.
 3. Leg den Inhalt von `ci-key.txt` als geschützte Variable in deinem CI-System ab
-   und gib ihn der Kommandozeile als `API_CLIENT_IDENTITY` mit. Lösch danach die
+   und gib ihn der Kommandozeile als `CDOG_IDENTITY` mit. Lösch danach die
    Datei.
 
 Mehr dazu unter [Kommandozeile](../cli.md).

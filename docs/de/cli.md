@@ -2,7 +2,7 @@
 
 [English](../cli.md)
 
-`api-client-cli` führt die Requests einer Collection nacheinander aus (alle, einen Ordner oder
+`clidog` führt die Requests einer Collection nacheinander aus (alle, einen Ordner oder
 einen einzelnen Request), mit einer Umgebung, und berichtet, was passiert ist. Gedacht ist es für
 CI-Pipelines und Skripte.
 
@@ -13,28 +13,28 @@ immer zur neuesten Version:
 
 | System | Datei |
 |---|---|
-| Windows | [api-client-cli-windows-x64.zip](https://github.com/Daedaleus/api_client/releases/latest/download/api-client-cli-windows-x64.zip) |
-| Linux (ab glibc 2.35) | [api-client-cli-linux-x64.tar.gz](https://github.com/Daedaleus/api_client/releases/latest/download/api-client-cli-linux-x64.tar.gz) |
-| macOS | [api-client-cli-macos-universal.tar.gz](https://github.com/Daedaleus/api_client/releases/latest/download/api-client-cli-macos-universal.tar.gz) |
+| Windows | [clidog-windows-x64.zip](https://github.com/Daedaleus/api_client/releases/latest/download/clidog-windows-x64.zip) |
+| Linux (ab glibc 2.35) | [clidog-linux-x64.tar.gz](https://github.com/Daedaleus/api_client/releases/latest/download/clidog-linux-x64.tar.gz) |
+| macOS | [clidog-macos-universal.tar.gz](https://github.com/Daedaleus/api_client/releases/latest/download/clidog-macos-universal.tar.gz) |
 
 In einer Pipeline unter Linux:
 
 ```sh
-curl -fsSL https://github.com/Daedaleus/api_client/releases/latest/download/api-client-cli-linux-x64.tar.gz | tar -xz
-./api-client-cli-linux-x64/api-client-cli run ./my-api --env Staging
+curl -fsSL https://github.com/Daedaleus/api_client/releases/latest/download/clidog-linux-x64.tar.gz | tar -xz
+./clidog-linux-x64/clidog run ./my-api --env Staging
 ```
 
 Soll jeder Lauf dieselbe Version nehmen, ersetze `latest/download` durch `download/v0.5.0`.
 macOS blockiert ein mit dem Browser geladenes Programm; mit `curl` wie oben geladen startet
-es. Aus dem Quellcode baust du es mit `cargo build --release -p ac_cli`.
+es. Aus dem Quellcode baust du es mit `cargo build --release -p cdog_cli`.
 
 ## Requests ausführen
 
 ```sh
-api-client-cli run ./my-api --env Staging
-api-client-cli run ./my-api --env Staging --only Auth/Login
-api-client-cli run ./my-api --env Staging --format junit > report.xml
-api-client-cli run ./my-api --env Staging --data users.csv --delay 200 --bail
+clidog run ./my-api --env Staging
+clidog run ./my-api --env Staging --only Auth/Login
+clidog run ./my-api --env Staging --format junit > report.xml
+clidog run ./my-api --env Staging --data users.csv --delay 200 --bail
 ```
 
 | Option | Bedeutung |
@@ -70,7 +70,7 @@ Antwort oder ein Status ab 400), `2`, wenn der Lauf nicht starten konnte (dort i
 unbekannte Umgebung, nichts passt zu `--only`).
 
 **Secrets** werden mit dem eigenen Schlüssel entschlüsselt (demselben wie in der App). In der CI
-legst du den Inhalt einer age-Schlüsseldatei in die Umgebungsvariable `API_CLIENT_IDENTITY` und
+legst du den Inhalt einer age-Schlüsseldatei in die Umgebungsvariable `CDOG_IDENTITY` und
 trägst ihren öffentlichen Schlüssel als Empfänger der Collection ein
 ([Secrets einfach erklärt](manual/secrets.md#secrets-in-der-ci)).
 
@@ -88,12 +88,12 @@ JSON hat sie pro Ergebnis, und JUnit hat einen Testfall pro Request und einen pr
 
 ## Flows
 
-`api-client-cli flows` führt die [Flows](scripting.md#flows) einer Collection aus, ihre Tests über
+`clidog flows` führt die [Flows](scripting.md#flows) einer Collection aus, ihre Tests über
 mehrere Requests:
 
 ```sh
-api-client-cli flows ./my-api --env Staging
-api-client-cli flows ./my-api --env Staging --only order --format junit > report.xml
+clidog flows ./my-api --env Staging
+clidog flows ./my-api --env Staging --only order --format junit > report.xml
 ```
 
 | Option | Bedeutung |

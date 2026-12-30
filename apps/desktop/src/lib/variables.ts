@@ -1,5 +1,5 @@
 // Preview of `{{variable}}` placeholders for display. The binding resolution
-// happens in Rust when sending (ac_domain::environment::interpolate); this
+// happens in Rust when sending (cdog_domain::environment::interpolate); this
 // follows the same rules – names trimmed, unclosed `{{` kept, values not
 // resolved again, the later enabled row wins – only to show what will be sent.
 
@@ -31,7 +31,7 @@ export function variableValues(variables: readonly VariableDraft[]): Map<string,
 /**
  * The values of several variable lists, weakest first (collection,
  * environment, folders outer to inner, request): stronger lists win, as when
- * sending (ac_domain::scope).
+ * sending (cdog_domain::scope).
  */
 export function scopeValues(layers: readonly (readonly VariableDraft[])[]): Map<string, string> {
   const values = new Map<string, string>();
@@ -64,7 +64,7 @@ export function preview(text: string, values: ReadonlyMap<string, string>): Prev
 export type VariableSource = 'dynamic' | 'collection' | 'environment' | 'folder' | 'request';
 
 /**
- * Values made anew for every request (ac_domain::dynamic); variables of the
+ * Values made anew for every request (cdog_domain::dynamic); variables of the
  * same name win. Other clients' names for `$uuid` work, but are not suggested.
  */
 export const DYNAMIC_VALUES = ['$uuid', '$timestamp', '$isoTimestamp', '$randomInt'] as const;

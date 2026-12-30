@@ -1,8 +1,8 @@
 //! Desktop app: composition root and thin Tauri adapter.
 //!
-//! Wires the adapters into [`ac_app::App`], exposes four Tauri commands
+//! Wires the adapters into [`cdog_app::App`], exposes four Tauri commands
 //! (`execute`, `query`, `assist`, `import_url`, …) and forwards every [`AppEvent`] to the window as
-//! [`AppEventMessage`]. No logic lives here – it belongs in `ac_app`.
+//! [`AppEventMessage`]. No logic lives here – it belongs in `cdog_app`.
 //!
 //! The TypeScript side of this interface (`apps/desktop/src/lib/bindings.ts`)
 //! is generated from these types by tauri-specta; `mise run lint` fails when
@@ -11,18 +11,18 @@
 //!
 //! Keep this crate free of unit tests: on Windows, test binaries that link
 //! Tauri lack the application manifest and cannot start
-//! (`STATUS_ENTRYPOINT_NOT_FOUND`). Logic belongs in `ac_app` anyway.
+//! (`STATUS_ENTRYPOINT_NOT_FOUND`). Logic belongs in `cdog_app` anyway.
 
 #[cfg(feature = "bindings")]
 use std::path::Path;
 
-use ac_app::about::{self, ManualLanguage, WebPage};
-use ac_app::view::{AssistRequest, AssistResult, GrpcMethodView, LoginView, OutgoingRequest};
-use ac_app::{App, AppEvent, Command, CommandAck, Ports, Query, QueryResult, UserText, text};
-use ac_http::{BrowserOpener, DEFAULT_TIMEOUT, LoopbackLogin, ReqwestSender, SystemBrowser};
-use ac_scripting::{QuickJsRunner, TsAssist, TypeScriptFiles};
-use ac_secrets::{AgeVault, KeyConfig};
-use ac_storage::{FileCookies, FileHistory, FileSettings, FileStore};
+use cdog_app::about::{self, ManualLanguage, WebPage};
+use cdog_app::view::{AssistRequest, AssistResult, GrpcMethodView, LoginView, OutgoingRequest};
+use cdog_app::{App, AppEvent, Command, CommandAck, Ports, Query, QueryResult, UserText, text};
+use cdog_http::{BrowserOpener, DEFAULT_TIMEOUT, LoopbackLogin, ReqwestSender, SystemBrowser};
+use cdog_scripting::{QuickJsRunner, TsAssist, TypeScriptFiles};
+use cdog_secrets::{AgeVault, KeyConfig};
+use cdog_storage::{FileCookies, FileHistory, FileSettings, FileStore};
 use serde::Serialize;
 #[cfg(feature = "bindings")]
 use specta_typescript::Typescript;
@@ -49,13 +49,13 @@ const TYPESCRIPT: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/typescript.d
 const IDENTITY_FILE: &str = "identity.txt";
 /// Another folder for the app's data (request history, cookies), e.g. for
 /// tests that must not touch the user's.
-const DATA_DIR_VARIABLE: &str = "API_CLIENT_DATA_DIR";
+const DATA_DIR_VARIABLE: &str = "CDOG_DATA_DIR";
 /// Another folder for the app's settings, likewise.
-const CONFIG_DIR_VARIABLE: &str = "API_CLIENT_CONFIG_DIR";
+const CONFIG_DIR_VARIABLE: &str = "CDOG_CONFIG_DIR";
 
 /// Another address to look up the newest version, for tests that must not
 /// ask GitHub.
-const LATEST_RELEASE_VARIABLE: &str = "API_CLIENT_LATEST_RELEASE";
+const LATEST_RELEASE_VARIABLE: &str = "CDOG_LATEST_RELEASE";
 
 /// Header of the generated bindings file.
 #[cfg(feature = "bindings")]
