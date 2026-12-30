@@ -131,7 +131,7 @@ describe('remembered tabs', () => {
     expect(remembered.tabs).toHaveLength(2);
   });
 
-  it('keeps the starting tab when nothing comes back', async () => {
+  it('has no tab when nothing comes back', async () => {
     const api = new FakeApi();
     api.queryAnswers.push({ fail: new Error('gone') });
     const storage = memoryStorage({
@@ -143,6 +143,7 @@ describe('remembered tabs', () => {
     });
     const workspace = new Workspace(api, storage);
     await workspace.restore();
-    expect(workspace.tabs.tabs).toHaveLength(1);
+    expect(workspace.tabs.tabs).toHaveLength(0);
+    expect(workspace.restored).toBe(true);
   });
 });

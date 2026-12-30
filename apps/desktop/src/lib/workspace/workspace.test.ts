@@ -92,7 +92,7 @@ describe('Workspace', () => {
   it('routes run results from the backend to the tabs', async () => {
     const { api, workspace } = await setup();
     const stop = await workspace.connect();
-    await workspace.tabs.send(workspace.tabs.active!);
+    await workspace.tabs.send(workspace.tabs.openScratch());
     api.emit(1, OK);
     expect(workspace.tabs.active?.outcome).toEqual(OK);
     stop();
@@ -238,7 +238,7 @@ describe('Workspace', () => {
     await workspace.openRequest('c1', 'r2');
     await workspace.closeTab(workspace.tabs.active!);
     expect(workspace.dialogs.current).toBeNull();
-    expect(workspace.tabs.tabs).toHaveLength(1);
+    expect(workspace.tabs.tabs).toHaveLength(0);
   });
 
   it('saves and takes over the collection the backend reports', async () => {
@@ -271,7 +271,7 @@ describe('Workspace', () => {
 
   it('sends saved requests with the chosen environment, scratch ones without', async () => {
     const { api, workspace } = await setup();
-    await workspace.send(workspace.tabs.active!);
+    await workspace.send(workspace.tabs.openScratch());
     expect(api.commands.at(-1)).toMatchObject({ type: 'sendRequest', context: null });
 
     await workspace.openRequest('c1', 'r2');

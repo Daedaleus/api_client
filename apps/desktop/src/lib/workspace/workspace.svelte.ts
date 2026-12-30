@@ -101,7 +101,7 @@ export class Workspace {
   readonly #api: Api;
   readonly #storage: KeyValueStorage | null;
   /** The last session's tabs are back: from now on the open tabs are remembered. */
-  #tabsRestored = false;
+  restored = $state(false);
   /** Collections are being read again. */
   #reloading = false;
   /** Asked for (again) since the last pass began. */
@@ -226,12 +226,12 @@ export class Workspace {
     if (session) {
       await this.tabs.restore(session, (id) => this.collections.find(id) !== undefined);
     }
-    this.#tabsRestored = true;
+    this.restored = true;
   }
 
   /** Remembers the open tabs for the next start (once the last ones are back). */
   rememberTabs(): void {
-    if (!this.#tabsRestored) return;
+    if (!this.restored) return;
     writeJson(this.#storage, SESSION_KEY, sessionOf(this.tabs.tabs, this.tabs.activeKey));
   }
 
@@ -308,7 +308,11 @@ export class Workspace {
       { key: 'import.title_url', args: {} },
       { key: 'import.url_label', args: {} },
     );
-    if (!url) return;
+    if (url) await this.importUrl(url);
+  }
+
+  /** The same for a URL that is known already. */
+  async importUrl(url: string): Promise<void> {
     this.collections.error = null;
     try {
       const ack = await withLogin(this.dialogs, (login) => this.#api.importUrl(url, login));

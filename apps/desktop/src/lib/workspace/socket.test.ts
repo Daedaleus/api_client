@@ -39,6 +39,7 @@ describe('WebSocket of a tab', () => {
   beforeEach(() => {
     api = new FakeApi();
     tabs = new TabsState(api);
+    tabs.openScratch();
   });
 
   /** The first tab with an open connection of id 7. */
@@ -96,7 +97,7 @@ describe('WebSocket of a tab', () => {
     expect(tab.socket?.status).toBe('closed');
     expect(api.commands.at(-1)).toEqual({ type: 'closeSocket', socketId: 7 });
 
-    const next = tabs.active!;
+    const next = tabs.openScratch();
     api.answers.push({ type: 'socketOpening', socketId: 8 }, { type: 'socketClosing' });
     const opening = tabs.sockets.open(next, tabs.outgoing(next));
     await tabs.sockets.close(next);

@@ -16,6 +16,8 @@ export interface CurlImport {
 export class CurlState {
   /** The open import dialog, if any. */
   importing = $state<CurlImport | null>(null);
+  /** Why the command pasted on the start page could not be read. */
+  pasteError = $state<UserText | null>(null);
 
   readonly #api: Api;
   readonly #tabs: TabsState;
@@ -67,18 +69,28 @@ export class CurlState {
   async import(): Promise<void> {
     const importing = this.importing;
     if (!importing) return;
-    importing.error = null;
+    importing.error = await this.#open(importing.text);
+    if (importing.error === null) this.importing = null;
+  }
+
+  /** The same for a command pasted on the start page. */
+  async paste(text: string): Promise<void> {
+    this.pasteError = await this.#open(text);
+  }
+
+  /** Opens the command `text` as a new tab; resolves to why it could not be read. */
+  async #open(text: string): Promise<UserText | null> {
     try {
-      const result = await this.#api.query({ type: 'parseCurl', text: importing.text });
+      const result = await this.#api.query({ type: 'parseCurl', text });
       if (result.type !== 'parsedCurl') throw new Error(`unexpected answer ${result.type}`);
       const tab = new RequestTab(result.request, null);
       if (result.ignored.length > 0) {
         tab.notice = { key: 'curl.ignored', args: { options: result.ignored.join(' ') } };
       }
       this.#tabs.add(tab);
-      this.importing = null;
+      return null;
     } catch (error) {
-      importing.error = toUserText(error);
+      return toUserText(error);
     }
   }
 }

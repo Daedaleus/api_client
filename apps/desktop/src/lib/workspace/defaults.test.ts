@@ -58,7 +58,7 @@ describe('variables and auth in the workspace', () => {
 
   it('scratch tabs only use their own variables', async () => {
     const { api, workspace } = setup();
-    const tab = workspace.tabs.active!;
+    const tab = workspace.tabs.openScratch();
     tab.draft.variables = [row('host', 'own')];
     expect(Object.fromEntries(workspace.variablesFor(tab))).toEqual({ host: 'own' });
     await workspace.send(tab);
@@ -126,7 +126,7 @@ describe('variables and auth in the workspace', () => {
     const auth = collection.items[0]!;
     if (auth.kind === 'folder') auth.certificateCheck = 'off';
     const { workspace } = setup(collection);
-    const scratch = workspace.tabs.active!;
+    const scratch = workspace.tabs.openScratch();
     expect(workspace.checksCertificates(scratch)).toBe(true);
     scratch.draft.certificateCheck = 'off';
     expect(workspace.checksCertificates(scratch)).toBe(false);
