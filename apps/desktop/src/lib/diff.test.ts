@@ -60,6 +60,7 @@ describe('comparing responses', () => {
   const json = (value: unknown) => ({
     text: typeof value === 'string' ? value : JSON.stringify(value, null, 2),
     pretty: true,
+    xml: false,
     truncated: false,
     binary: false,
   });

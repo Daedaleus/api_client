@@ -8,6 +8,8 @@
   // `pm.expect` (Postman, see `compat.js`).
   const chai = globalThis.__chai;
   delete globalThis.__chai;
+  const parseXml = globalThis.__parseXml;
+  delete globalThis.__parseXml;
   const logs = [];
   const set = [];
 
@@ -72,17 +74,17 @@
   define('log', log);
   define('console', { log, info: log, warn: log, error: log, debug: log });
 
+  /** `ScriptResponse` for a response of the host. */
+  const responseApi = (response) => ({
+    status: response.status,
+    timeMs: response.timeMs,
+    ...headerApi(response.headers),
+    text: () => response.body,
+    json: () => JSON.parse(response.body),
+    xml: () => parseXml(response.body),
+  });
   if (!input.flow) define('req', req);
-  if (input.response) {
-    const response = input.response;
-    define('res', {
-      status: response.status,
-      timeMs: response.timeMs,
-      ...headerApi(response.headers),
-      text: () => response.body,
-      json: () => JSON.parse(response.body),
-    });
-  }
+  if (input.response) define('res', responseApi(input.response));
 
   // --- Tests -------------------------------------------------------------
 
@@ -207,7 +209,7 @@
   define('expect', expect);
   // Flows have their own `test`, see `flow.js`.
   if (input.flow) {
-    globalThis.__shared = { define, recorder, headerApi, messageOf, variables, set };
+    globalThis.__shared = { define, recorder, responseApi, messageOf, variables, set };
     return;
   }
   define('test', test);

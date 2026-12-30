@@ -43,7 +43,7 @@ und
 | Name | Was |
 |---|---|
 | `req` | Der Request: `method`, `url`, `body` (JSON oder Text, sonst `null`), `getHeader`, `setHeader`, `removeHeader`, `headers()`. Vor dem Senden wirken Änderungen; danach ist es der Request, wie er gesendet wurde. |
-| `res` | Die Antwort (erst danach): `status`, `timeMs`, `getHeader`, `headers()`, `text()`, `json()`. |
+| `res` | Die Antwort (erst danach): `status`, `timeMs`, `getHeader`, `headers()`, `text()`, `json()`, `xml()` ([XML](#xml-und-soap)). |
 | `env` | Variablen: `get` und `has` sehen jede Variable, die für den Request gilt; `set` setzt eine. |
 | `log(...)` / `console.log(...)` | Eine Zeile im Log; Werte, die kein Text sind, als JSON. |
 | `test(name, check)` | Ein benannter Test, siehe unten. |
@@ -53,6 +53,24 @@ und
 Sie gelten für diesen und die folgenden Requests der Collection, bis sie geschlossen wird. Sie
 bleiben nur im Arbeitsspeicher und werden nie gespeichert; ein Token, das ein Skript ablegt,
 kann also nicht im Git landen.
+
+## XML und SOAP
+
+`res.xml()` liest eine XML-Antwort und gibt ihr oberstes Element zurück:
+
+```ts
+const order = res.xml().find('/Envelope/Body/PlaceOrderResponse');
+test('has a price', () => expect(order?.find('price')?.text).toBe('4.20'));
+env.set('orderId', order?.attribute('id') ?? '');
+log(res.xml().findAll('//item').length, 'items');
+```
+
+- Ein Element hat `name`, `text`, `children`, `attribute(name)`, `find(pfad)` und
+  `findAll(pfad)`. Werte sind immer Text; zum Rechnen nimmst du `Number(…)`.
+- Pfade lassen das Namespace-Präfix weg: `Body` findet `soap:Body`. Sie beginnen beim
+  Element oder mit einem Schrägstrich ganz oben im Dokument (`/Envelope/Body`).
+  `//item` findet es überall, `item[2]` ist das zweite, `*` ein beliebiges.
+- XML mit einem Dokumenttyp (`<!DOCTYPE …>`) wird nicht gelesen.
 
 ## Tests
 

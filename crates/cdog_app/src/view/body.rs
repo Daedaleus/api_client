@@ -1,9 +1,12 @@
-//! Body preview: text for display, JSON re-indented, large bodies truncated.
+//! Body preview: text for display, JSON and XML (see `xml`) re-indented, large
+//! bodies truncated.
 //!
 //! JSON is re-indented token by token instead of parsed and printed again, so
 //! numbers (`1.10`, big integers) and key order stay exactly as received.
 
 use serde::Serialize;
+
+use super::xml;
 
 /// Bodies larger than this are shown truncated.
 pub const PREVIEW_LIMIT: usize = 1024 * 1024;
@@ -14,11 +17,17 @@ const INDENT: &str = "  ";
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent facts the interface asks for one by one"
+)]
 pub struct BodyView {
     /// Text to show (empty for binary bodies).
     pub text: String,
     /// The text is re-indented JSON.
     pub pretty: bool,
+    /// The text is re-indented XML.
+    pub xml: bool,
     /// Only the first [`PREVIEW_LIMIT`] bytes are shown.
     pub truncated: bool,
     /// The body is not UTF-8 text; nothing is shown.
@@ -36,6 +45,7 @@ fn preview_with_limit(content_type: Option<&str>, body: &[u8], limit: usize) -> 
         return BodyView {
             text: String::new(),
             pretty: false,
+            xml: false,
             truncated: false,
             binary: true,
         };
@@ -45,6 +55,19 @@ fn preview_with_limit(content_type: Option<&str>, body: &[u8], limit: usize) -> 
         return BodyView {
             text: reindent(text),
             pretty: true,
+            xml: false,
+            truncated: false,
+            binary: false,
+        };
+    }
+    if fits
+        && is_xml(content_type)
+        && let Some(text) = xml::reindent(text)
+    {
+        return BodyView {
+            text,
+            pretty: false,
+            xml: true,
             truncated: false,
             binary: false,
         };
@@ -56,18 +79,30 @@ fn preview_with_limit(content_type: Option<&str>, body: &[u8], limit: usize) -> 
     BodyView {
         text: text[..end].to_owned(),
         pretty: false,
+        xml: false,
         truncated: !fits,
         binary: false,
     }
 }
 
-/// `application/json` and `…+json` types, parameters ignored.
+/// `application/json` and `…+json` types.
 fn is_json(content_type: Option<&str>) -> bool {
-    content_type.is_some_and(|value| {
-        let mime = value.split(';').next().unwrap_or_default().trim();
-        mime.eq_ignore_ascii_case("application/json")
-            || mime.to_ascii_lowercase().ends_with("+json")
-    })
+    let mime = media_type(content_type);
+    mime == "application/json" || mime.ends_with("+json")
+}
+
+/// `text/xml`, `application/xml` and `…+xml` types (such as SOAP 1.2), but not
+/// pages, where spaces between elements can matter.
+fn is_xml(content_type: Option<&str>) -> bool {
+    let mime = media_type(content_type);
+    ["text/xml", "application/xml"].contains(&mime.as_str())
+        || (mime.ends_with("+xml") && mime != "application/xhtml+xml")
+}
+
+/// The type without parameters, in lower case.
+fn media_type(content_type: Option<&str>) -> String {
+    let mime = content_type.unwrap_or_default().split(';').next();
+    mime.unwrap_or_default().trim().to_ascii_lowercase()
 }
 
 fn is_valid_json(text: &str) -> bool {

@@ -197,6 +197,9 @@ async function perform(request: APIRequestContext, call: Call, strongest: Layer 
     text: () => received.toString('utf8'),
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     json: <T = any>(): T => JSON.parse(received.toString('utf8')) as T,
+    // Defined at the end of the file if it is used.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    xml: (): any => (globalThis as any).__parseXml(received.toString('utf8')),
   };
   for (const scope of [...call.scopes].reverse()) await scope.after?.({ ...api, res });
   return { res, failures };

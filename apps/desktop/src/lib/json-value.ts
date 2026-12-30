@@ -10,6 +10,18 @@ export interface JsonValue {
   source: string;
 }
 
+/** A value chosen in a response, with the code that uses it. */
+export interface PickedValue {
+  /** Where it is, for people and to copy. */
+  path: string;
+  /** The value as it is written. */
+  source: string;
+  /** A test that it stays as it is. */
+  test: string;
+  /** A line that keeps it as a variable. */
+  variable: string;
+}
+
 const NUMBER_OR_WORD = /[^\s,\]}]+/y;
 const STRING = /"(?:[^"\\]|\\.)*"/y;
 const SPACE = /\s*/y;
@@ -83,7 +95,8 @@ function childAt(
 
 const IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
 
-function quoted(text: string): string {
+/** `text` as a string in a script. */
+export function quoted(text: string): string {
   return `'${JSON.stringify(text).slice(1, -1).replaceAll('\\"', '"').replaceAll("'", "\\'")}'`;
 }
 
@@ -126,6 +139,17 @@ export function variableFor({ path, source }: JsonValue): string {
   const isJson = /^[{[n]/.test(source);
   const kept = isJson ? `JSON.stringify(${value})` : value;
   return `env.set(${quoted(variableNameOf(path))}, ${kept});`;
+}
+
+/** The value of the valid JSON `text` at `offset`. */
+export function jsonValueAt(text: string, offset: number): PickedValue {
+  const value = valueAt(text, offset);
+  return {
+    path: jsonPathOf(value.path),
+    source: value.source,
+    test: testFor(value),
+    variable: variableFor(value),
+  };
 }
 
 /** `script` with `code` at its end; unchanged if it is in there already. */

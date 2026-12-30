@@ -409,3 +409,20 @@ fn flows_that_would_break_the_file_stay_as_a_comment() {
         .collect();
     assert_eq!(left_out, ["open", "waits"]);
 }
+
+#[test]
+fn reading_xml_is_added_where_it_is_used() {
+    let spec = |script: &str| {
+        let mut request = login();
+        request.scripts.post_response = script.into();
+        to_playwright(&empty("Shop", vec![Item::Request(request)]), None, &[]).spec
+    };
+    let defined = "Object.defineProperty(globalThis, '__parseXml'";
+    assert!(!spec("res.json();").contains(defined));
+    let with_xml = spec("test('a', () => expect(res.xml().name).toBe('a'));");
+    assert!(with_xml.contains(defined));
+    let allocator = Allocator::default();
+    let source_type = SourceType::ts();
+    let parsed = Parser::new(&allocator, &with_xml, source_type).parse();
+    assert!(parsed.diagnostics.is_empty());
+}
