@@ -4,6 +4,7 @@
   import { fitsCodeView, formatBytes } from '../../lib/format';
   import { i18n } from '../../lib/i18n/i18n.svelte';
   import { JsonPathError, queryJson } from '../../lib/jsonpath';
+  import { jsonPathOf, testFor, valueAt, variableFor, type JsonValue } from '../../lib/json-value';
   import type { BodyView, UserText } from '../../lib/types';
   import CodeViewer from './CodeViewer.svelte';
 
@@ -14,9 +15,11 @@
     contentType?: string | undefined;
     /** Saves the whole body (as received) to a file; missing if it cannot be. */
     onsave?: (() => void) | undefined;
+    /** Adds code to the script after the response; missing if there is none to add to. */
+    onscript?: ((code: string) => void) | undefined;
   }
 
-  let { body, sizeBytes, contentType, onsave }: Props = $props();
+  let { body, sizeBytes, contentType, onsave, onscript }: Props = $props();
 
   let filter = $state('');
   let copied = $state(false);
@@ -45,6 +48,39 @@
   let shown = $derived(filtered !== null && 'text' in filtered ? filtered.text : body.text);
 
   let language = $derived(body.pretty ? 'json' : languageOf(shown, contentType));
+
+  /** The chosen value of a complete JSON body, and what was done with it. */
+  let chosen = $state<JsonValue | null>(null);
+  let done = $state<'test' | 'variable' | 'path' | null>(null);
+
+  // Another text: the place chosen in the last one means nothing in it.
+  $effect(() => {
+    void shown;
+    chosen = null;
+  });
+
+  function choose(offset: number) {
+    // The result of a filter does not say where its values come from.
+    if (!body.pretty || body.truncated || shown !== body.text) return;
+    chosen = valueAt(shown, offset);
+    done = null;
+  }
+
+  function addToScript(kind: 'test' | 'variable') {
+    if (!chosen) return;
+    onscript?.(kind === 'test' ? testFor(chosen) : variableFor(chosen));
+    done = kind;
+  }
+
+  async function copyPath() {
+    if (!chosen) return;
+    try {
+      await navigator.clipboard.writeText(jsonPathOf(chosen.path));
+      done = 'path';
+    } catch {
+      // No clipboard access: the path is shown and can be selected.
+    }
+  }
 
   async function copy() {
     try {
@@ -99,6 +135,22 @@
         {i18n.t('response.body.truncated', { size: formatBytes(body.text.length) })}
       </p>
     {/if}
+    {#if chosen}
+      <div class="response-body__value" role="group" aria-label={i18n.t('response.value')}>
+        <span class="response-body__chosen">
+          <code class="response-body__path">{jsonPathOf(chosen.path)}</code>
+          <code class="response-body__source">{chosen.source}</code>
+        </span>
+        {#if done}
+          <span class="response-body__done" role="status">{i18n.t(`response.value_${done}`)}</span>
+        {/if}
+        {#if onscript}
+          <Button onclick={() => addToScript('test')}>{i18n.t('response.as_test')}</Button>
+          <Button onclick={() => addToScript('variable')}>{i18n.t('response.as_variable')}</Button>
+        {/if}
+        <Button onclick={() => void copyPath()}>{i18n.t('response.copy_path')}</Button>
+      </div>
+    {/if}
     {#if fitsCodeView(shown)}
       <div class="response-body__text response-body__text--code">
         <CodeViewer
@@ -107,6 +159,7 @@
           label={i18n.t(
             filtered !== null && 'text' in filtered ? 'response.filter_result' : 'response.body',
           )}
+          onplace={choose}
         />
       </div>
     {:else}
@@ -147,6 +200,47 @@
     margin: 0;
     padding: 0 var(--space-l);
     color: var(--color-muted);
+  }
+
+  .response-body__value {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-s);
+    margin: 0 var(--space-m);
+    padding: var(--space-xs) var(--space-xs) var(--space-xs) var(--space-s);
+    border-radius: 6px;
+    background: var(--color-raised);
+  }
+
+  .response-body__chosen {
+    flex: 1;
+    min-width: 120px;
+    display: flex;
+    gap: var(--space-m);
+    font-size: var(--font-size-s);
+    white-space: nowrap;
+  }
+
+  .response-body__path {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--color-link);
+  }
+
+  .response-body__source {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--color-muted);
+  }
+
+  .response-body__done {
+    color: var(--color-success);
+    font-size: var(--font-size-s);
   }
 
   .response-body__text {

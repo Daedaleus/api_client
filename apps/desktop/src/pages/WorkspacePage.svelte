@@ -22,6 +22,7 @@
   import TabBar from '../components/organisms/TabBar.svelte';
   import type { Api } from '../lib/api';
   import type { Appearance } from '../lib/appearance.svelte';
+  import { withCode } from '../lib/json-value';
   import { shortcutFor } from '../lib/shortcuts';
   import { Workspace } from '../lib/workspace/workspace.svelte';
 
@@ -169,6 +170,12 @@
               onsaveexample={workspace.examples.canSave(tab)
                 ? () => workspace.examples.saveFrom(tab)
                 : undefined}
+              onscript={tab.draft.readOnly
+                ? undefined
+                : (code) => {
+                    const { scripts } = tab.draft;
+                    scripts.postResponse = withCode(scripts.postResponse, code);
+                  }}
             />
           {/if}
         </div>

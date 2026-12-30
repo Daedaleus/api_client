@@ -61,6 +61,7 @@
 //  29. a cookie of a request without a collection is shown in the cookie
 //      manager and kept encrypted for the next start,
 //  33. a value is added in the table of environments and saved to its file,
+//  34. a value clicked in a response becomes a test that passes on the next send,
 // and the program is still running after each send.
 //
 // Usage: node e2e/smoke.mjs [path to the program]   (mise run e2e)
@@ -2066,5 +2067,33 @@ check(
 );
 check(!devTable.includes(secretValue), 'the secret stays out of the environment file');
 check(driver.running(), 'program still running after saving the environments');
+
+// --- 34. A test from a value of the response -----------------------------------------
+
+await evaluate(goTo('requests'));
+await waitFor(`!!document.querySelector('.url-bar__input')`, 'request again');
+await send(okUrl);
+await waitFor(
+  `document.querySelector('.response-body__text .cm-content')?.textContent.includes('"price"')`,
+  'JSON response',
+);
+// A click with the mouse on the number 1.10, as far as a page can do it.
+await evaluate(`(() => {
+  const number = [...document.querySelectorAll('.response-body__text .cm-line span')]
+    .find((token) => token.textContent === '1.10');
+  const box = number.getBoundingClientRect();
+  const at = { bubbles: true, cancelable: true, button: 0, detail: 1,
+    clientX: box.left + box.width / 2, clientY: box.top + box.height / 2 };
+  number.dispatchEvent(new MouseEvent('mousedown', { ...at, buttons: 1 }));
+  number.dispatchEvent(new MouseEvent('mouseup', at));
+})()`);
+const chosenValue = await waitFor(text('.response-body__chosen'), 'chosen value');
+check(/price.*1\.10/.test(chosenValue), `the clicked value is offered: ${chosenValue}`);
+await evaluate(`document.querySelector('.response-body__value .button').click()`);
+await waitFor(`!!document.querySelector('.response-body__done')`, 'test added');
+await send(okUrl);
+const testCount = await waitFor(text('.response__count--passed'), 'passed test');
+check(testCount === '1/1', 'the test made from the value passed');
+check(driver.running(), 'program still running after the test');
 
 finish(null);

@@ -1,6 +1,6 @@
 import { language } from '@codemirror/language';
 import { EditorView } from '@codemirror/view';
-import { render, screen } from '@testing-library/svelte';
+import { render, screen, waitFor } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -48,6 +48,50 @@ describe('ResponseBody', () => {
     await userEvent.clear(filter);
     await userEvent.type(filter, 'items');
     expect(screen.getByRole('status')).toHaveTextContent('A JSONPath starts with $.');
+  });
+
+  it('offers a chosen value as test, variable and path', async () => {
+    const writeText = clipboard();
+    const onscript = vi.fn();
+    const result = render(ResponseBody, { body: JSON_BODY, sizeBytes: 50, onscript });
+    expect(screen.queryByRole('group', { name: 'Chosen value' })).toBeNull();
+    const place = (part: string) => {
+      const view = EditorView.findFromDOM(screen.getByRole('textbox', { name: 'Body' }))!;
+      view.dispatch({ selection: { anchor: view.state.doc.toString().indexOf(part) } });
+    };
+    place('2');
+    const chosen = await screen.findByRole('group', { name: 'Chosen value' });
+    expect(chosen).toHaveTextContent('$.items[1].id 2');
+    await userEvent.click(screen.getByRole('button', { name: 'Check in a test' }));
+    expect(onscript).toHaveBeenLastCalledWith(expect.stringContaining('items[1].id).toBe(2);'));
+    expect(screen.getByRole('status')).toHaveTextContent('Test added');
+    await userEvent.click(screen.getByRole('button', { name: 'Keep as variable' }));
+    expect(onscript).toHaveBeenLastCalledWith("env.set('id', res.json().items[1].id);");
+    await userEvent.click(screen.getByRole('button', { name: 'Copy path' }));
+    expect(writeText).toHaveBeenLastCalledWith('$.items[1].id');
+    expect(screen.getByRole('status')).toHaveTextContent('Path copied');
+
+    place('"shop"');
+    await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
+    writeText.mockRejectedValueOnce(new Error('denied'));
+    await userEvent.click(screen.getByRole('button', { name: 'Copy path' }));
+    expect(screen.queryByRole('status')).toBeNull();
+
+    // The result of a filter does not tell where a value is from.
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Filter JSON' }), '$.name');
+    await waitFor(() => expect(screen.queryByRole('group', { name: 'Chosen value' })).toBeNull());
+
+    // Without a script only the path; nothing for a shortened body.
+    result.unmount();
+    const other = render(ResponseBody, { body: JSON_BODY, sizeBytes: 50 });
+    place('"shop"');
+    await screen.findByRole('group', { name: 'Chosen value' });
+    expect(screen.queryByRole('button', { name: 'Check in a test' })).toBeNull();
+    other.unmount();
+    render(ResponseBody, { body: { ...JSON_BODY, truncated: true }, sizeBytes: 50 });
+    place('"shop"');
+    await Promise.resolve();
+    expect(screen.queryByRole('group', { name: 'Chosen value' })).toBeNull();
   });
 
   it('colours the body by its content type', () => {
