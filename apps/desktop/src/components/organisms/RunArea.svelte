@@ -2,12 +2,15 @@
   // Runs of a collection or folder: settings on top, the results as a table
   // of requests and iterations, the chosen result below.
   import Button from '../atoms/Button.svelte';
+  import CollectionPicker from '../molecules/CollectionPicker.svelte';
   import RunDetails from '../molecules/RunDetails.svelte';
   import RunTable from '../molecules/RunTable.svelte';
   import { i18n } from '../../lib/i18n/i18n.svelte';
-  import type { RunnerState } from '../../lib/workspace/runner.svelte';
+  import type { Workspace } from '../../lib/workspace/workspace.svelte';
 
-  let { runner }: { runner: RunnerState } = $props();
+  let { workspace }: { workspace: Workspace } = $props();
+
+  let runner = $derived(workspace.runner);
 
   let counts = $derived(runner.counts);
   let busy = $derived(runner.running !== null);
@@ -27,6 +30,11 @@
   <form class="run-area" onsubmit={submit}>
     <header class="run-area__header">
       <h2 class="run-area__title">{i18n.t('runner.title', { name: runner.shown.name })}</h2>
+      <CollectionPicker
+        collections={workspace.navigation.available}
+        chosen={runner.shown.collectionId}
+        onchoose={(id) => void workspace.chooseCollection(id)}
+      />
       {#if busy}
         <Button onclick={() => void runner.cancel()}>{i18n.t('runner.cancel')}</Button>
       {:else}

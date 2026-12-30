@@ -1,35 +1,31 @@
 <script lang="ts">
+  // Which collection an area is about; nothing to choose with only one.
   import { i18n } from '../../lib/i18n/i18n.svelte';
   import type { CollectionView } from '../../lib/types';
 
   interface Props {
     collections: CollectionView[];
-    /** The chosen collection's id, `null` for all. */
-    chosen: string | null;
-    onchoose: (collectionId: string | null) => void;
+    /** The id of the one shown. */
+    chosen: string;
+    onchoose: (collectionId: string) => void;
   }
 
   let { collections, chosen, onchoose }: Props = $props();
-
-  /** Value of the "all collections" option (ids are never empty). */
-  const ALL = '';
 </script>
 
-<select
-  class="collection-picker"
-  aria-label={i18n.t('header.collection')}
-  title={i18n.t('header.collection')}
-  value={chosen ?? ALL}
-  onchange={(event) => {
-    const { value } = event.currentTarget;
-    onchoose(value === ALL ? null : value);
-  }}
->
-  <option value={ALL}>{i18n.t('header.all_collections')}</option>
-  {#each collections as collection (collection.id)}
-    <option value={collection.id}>{collection.name}</option>
-  {/each}
-</select>
+{#if collections.length > 1}
+  <select
+    class="collection-picker"
+    aria-label={i18n.t('header.collection')}
+    title={i18n.t('header.collection')}
+    value={chosen}
+    onchange={(event) => onchoose(event.currentTarget.value)}
+  >
+    {#each collections as collection (collection.id)}
+      <option value={collection.id}>{collection.name}</option>
+    {/each}
+  </select>
+{/if}
 
 <style>
   .collection-picker {

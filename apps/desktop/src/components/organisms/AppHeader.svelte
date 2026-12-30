@@ -1,5 +1,4 @@
 <script lang="ts">
-  import CollectionPicker from '../molecules/CollectionPicker.svelte';
   import EnvironmentPicker from '../molecules/EnvironmentPicker.svelte';
   import MenuButton from '../molecules/MenuButton.svelte';
   import Icon from '../atoms/Icon.svelte';
@@ -9,7 +8,6 @@
 
   let { workspace }: { workspace: Workspace } = $props();
 
-  let collections = $derived(workspace.navigation.available);
   let project = $derived(workspace.projects.current);
   // An unsaved request belongs to no collection: no environment applies to it.
   let collection = $derived(workspace.environmentCollection);
@@ -23,13 +21,6 @@
     label={project?.root ?? i18n.t('project.choose')}
     items={projectMenu(workspace)}
   />
-  {#if collections.length > 0}
-    <CollectionPicker
-      {collections}
-      chosen={workspace.navigation.chosen}
-      onchoose={(id) => void workspace.chooseCollection(id)}
-    />
-  {/if}
   <button type="button" class="app-header__search" onclick={() => (workspace.searching = true)}>
     <Icon name="search" />
     <span>{i18n.t('search.title')}</span>

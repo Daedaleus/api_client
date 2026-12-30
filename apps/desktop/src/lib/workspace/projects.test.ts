@@ -44,7 +44,7 @@ async function chosen(more: Partial<ProjectView> = {}) {
   return made;
 }
 
-const names = (workspace: Workspace) => workspace.navigation.shown.map(({ name }) => name);
+const names = (workspace: Workspace) => workspace.navigation.available.map(({ name }) => name);
 
 /** Answers the next dialog. */
 async function reply(workspace: Workspace, value: string | boolean) {

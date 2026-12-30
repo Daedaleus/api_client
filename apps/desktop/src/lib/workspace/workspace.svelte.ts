@@ -178,12 +178,14 @@ export class Workspace {
 
   /** Shows the runs of a collection or folder. */
   openRunner(collectionId: string, itemId: string, name: string): void {
+    this.navigation.choose(collectionId);
     this.runner.open({ collectionId, itemId, name });
     this.go('runs');
   }
 
   /** Shows the flows of a collection. */
   async openFlows(collectionId: string): Promise<void> {
+    this.navigation.choose(collectionId);
     this.go('flows');
     await this.flows.open(collectionId);
   }
@@ -203,11 +205,11 @@ export class Workspace {
     else this.openRunner(open.id, open.id, open.name);
   }
 
-  /** Chooses one collection (`null`: all); flows and runs change with it. */
-  async chooseCollection(collectionId: string | null): Promise<void> {
+  /** Shows the current area for another collection. */
+  async chooseCollection(collectionId: string): Promise<void> {
     this.navigation.choose(collectionId);
     const { area } = this.navigation;
-    if (collectionId !== null && (area === 'flows' || area === 'runs')) await this.showArea(area);
+    if (area === 'flows' || area === 'runs') await this.showArea(area);
   }
 
   /** Chooses a project (`null`: none); flows and runs change with it. */

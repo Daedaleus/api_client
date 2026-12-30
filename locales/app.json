@@ -743,7 +743,6 @@
     "en": "These collections of the project could not be opened: {paths}"
   },
   "header.collection": { "de": "Collection wechseln", "en": "Switch collection" },
-  "header.all_collections": { "de": "Alle Collections", "en": "All collections" },
   "settings.appearance": { "de": "Darstellung", "en": "Appearance" },
   "settings.theme": { "de": "Hell oder dunkel", "en": "Light or dark" },
   "settings.theme_system": { "de": "Wie im System eingestellt", "en": "As set in the system" },

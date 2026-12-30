@@ -2,12 +2,14 @@
 
 ## The window
 
-- **Header:** choose which collection to work in (or all), find a request
+- **Header:** choose a [project](collections.md#projects-collections-that-belong-together)
+  to see only its collections, find a request
   (**Ctrl+K**) and switch the [environment](environments.md).
 - **Navigation (far left):** *Requests*, [*Flows*](collections.md#flows-tests-over-several-requests),
   [*Runs*](collections.md), [*Environment*](environments.md#all-environments-side-by-side),
   the [*History*](history.md) and the [*Settings*](settings.md). Flows, runs
-  and environments are those of the chosen collection.
+  and environments belong to one collection; with several open, choose it at
+  the top of the area.
 - **Sidebar:** your open collections as a tree. The folder button opens
   a collection, the *New* menu creates requests and collections and
   imports from other tools.

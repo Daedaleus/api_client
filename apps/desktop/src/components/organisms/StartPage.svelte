@@ -111,16 +111,12 @@
           {/each}
           {#each open as collection (collection.id)}
             <li class="start-page__collection">
-              <button
-                type="button"
-                class="start-page__open"
-                onclick={() => void workspace.chooseCollection(collection.id)}
-              >
+              <div class="start-page__row">
                 <span class="start-page__name">{collection.name}</span>
                 <span class="start-page__detail">
                   {i18n.t('start.requests', { count: String(requestIds(collection).size) })}
                 </span>
-              </button>
+              </div>
               <span
                 class="start-page__badge"
                 class:start-page__badge--unsaved={collection.temporary}
@@ -300,7 +296,15 @@
     cursor: pointer;
   }
 
-  .start-page__open {
+  .start-page__row {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .start-page__open,
+  .start-page__row {
     flex: 1;
     padding: var(--space-s) 0;
   }

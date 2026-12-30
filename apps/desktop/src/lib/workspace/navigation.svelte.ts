@@ -1,6 +1,6 @@
-// Where the user is: the area chosen in the rail and the project and
-// collection chosen in the header. Without a choice every open collection is
-// shown.
+// Where the user is: the area chosen in the rail, the collection that
+// flows, runs and environments are about, and what the project chosen in the
+// header leaves of the open collections.
 
 import type { CollectionView } from '../types';
 import type { CollectionsState } from './collections.svelte';
@@ -33,18 +33,12 @@ export class Navigation {
     return this.available.find((collection) => collection.id === collectionId);
   }
 
-  /** The chosen collection's id; `null` for all (also once it is closed). */
+  /** The id of the collection chosen for the areas; `null` without a choice (also once it is closed). */
   get chosen(): string | null {
     return this.find(this.#chosen)?.id ?? null;
   }
 
-  /** The collections in the tree. */
-  get shown(): CollectionView[] {
-    const chosen = this.find(this.chosen);
-    return chosen ? [chosen] : this.available;
-  }
-
-  /** The collection that flows and runs are about: chosen, else of the active tab, else the first. */
+  /** The collection that the areas are about: chosen, else of the active tab, else the first. */
   get current(): CollectionView | undefined {
     return (
       this.find(this.chosen) ??
@@ -62,7 +56,7 @@ export class Navigation {
     this.#chosen = collectionId;
   }
 
-  /** A tab came to the front: a choice of one collection moves on to the tab's. */
+  /** A tab came to the front: a choice moves on to the tab's. */
   follow(tab: RequestTab | null | undefined): void {
     if (this.chosen !== null && tab?.saved) this.#chosen = tab.saved.collectionId;
   }

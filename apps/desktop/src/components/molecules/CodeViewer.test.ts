@@ -1,4 +1,4 @@
-import { foldable } from '@codemirror/language';
+import { foldable, forceParsing } from '@codemirror/language';
 import { openSearchPanel, searchPanelOpen } from '@codemirror/search';
 import { EditorView } from '@codemirror/view';
 import { render, screen, waitFor } from '@testing-library/svelte';
@@ -17,6 +17,8 @@ describe('CodeViewer', () => {
     expect(view.state.readOnly).toBe(true);
     expect(screen.getByRole('textbox', { name: 'Body' })).toHaveAttribute('aria-readonly', 'true');
     const first = view.state.doc.line(1);
+    // The editor parses in small slices of time: on a busy machine not at once.
+    forceParsing(view, view.state.doc.length, 5000);
     expect(foldable(view.state, first.from, first.to)).not.toBeNull();
     openSearchPanel(view);
     expect(searchPanelOpen(view.state)).toBe(true);

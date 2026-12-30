@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { i18n } from '../../lib/i18n/i18n.svelte';
 import { Workspace } from '../../lib/workspace/workspace.svelte';
-import { FakeApi, memoryStorage, shop } from '../../test/fake-api';
+import { FakeApi, memoryStorage } from '../../test/fake-api';
 import AppHeader from './AppHeader.svelte';
 
 function setup() {
@@ -37,19 +37,5 @@ describe('AppHeader', () => {
     await userEvent.click(screen.getByRole('button', { name: 'No project' }));
     await userEvent.click(screen.getByRole('menuitem', { name: 'Work' }));
     expect(await screen.findByRole('button', { name: 'Work' })).toHaveAttribute('title', 'C:/work');
-  });
-
-  it('chooses the collection to work in', async () => {
-    const workspace = setup();
-    expect(screen.queryByRole('combobox', { name: 'Switch collection' })).toBeNull();
-    workspace.collections.apply(shop());
-    workspace.collections.apply({ ...shop(), id: 'c2', name: 'Bank' });
-    const picker = await screen.findByRole('combobox', { name: 'Switch collection' });
-
-    await userEvent.selectOptions(picker, 'Bank');
-    expect(workspace.navigation.shown.map(({ name }) => name)).toEqual(['Bank']);
-    expect(workspace.navigation.current?.id).toBe('c2');
-    await userEvent.selectOptions(picker, 'All collections');
-    expect(workspace.navigation.shown).toHaveLength(2);
   });
 });

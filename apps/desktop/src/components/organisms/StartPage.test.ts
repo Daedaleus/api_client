@@ -93,9 +93,8 @@ describe('StartPage', () => {
     expect(await screen.findByText('not saved')).toBeVisible();
     expect(screen.getAllByRole('listitem')).toHaveLength(4);
 
-    // An open one is chosen, a closed one is opened and is the last one then.
-    await userEvent.click(button(/^Shop 2/));
-    expect(workspace.navigation.chosen).toBe('c1');
+    // Open ones are in the tree already; a closed one is opened and is the last one then.
+    expect(screen.queryByRole('button', { name: /^Shop 2/ })).toBeNull();
     api.answers.push(changed({ ...shop(), id: 'c2', root: 'C:\\apis\\pay', name: 'Payments' }));
     await userEvent.click(button(/^Payments/));
     expect(api.commands.at(-1)).toEqual({ type: 'openCollection', path: 'C:\\apis\\pay' });

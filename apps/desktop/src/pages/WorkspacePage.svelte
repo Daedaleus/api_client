@@ -73,7 +73,7 @@
     return () => clearTimeout(timer);
   });
 
-  // A choice of one collection moves on with the tab in front.
+  // The collection chosen for flows and runs moves on with the tab in front.
   $effect(() => {
     const tab = workspace.tabs.active;
     untrack(() => workspace.navigation.follow(tab));
@@ -134,9 +134,9 @@
     <Sidebar {workspace} />
     <main class="workspace-page__main">
       {#if workspace.navigation.area === 'flows'}
-        <FlowArea flows={workspace.flows} assist={workspace.flowAssist} />
+        <FlowArea {workspace} />
       {:else if workspace.navigation.area === 'runs'}
-        <RunArea runner={workspace.runner} />
+        <RunArea {workspace} />
       {:else if workspace.navigation.area === 'environments'}
         <EnvironmentArea {workspace} />
       {:else if workspace.navigation.area === 'update'}

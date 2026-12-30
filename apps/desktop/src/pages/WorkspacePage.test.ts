@@ -299,13 +299,6 @@ describe('WorkspacePage', () => {
     await fireEvent.keyDown(window, { key: 'Enter', ctrlKey: true });
     await waitFor(() => expect(api.commands.at(-1)?.type).toBe('startFlowRun'));
 
-    // Another collection chosen in the header stays with the flows.
-    api.queryAnswers.push({ type: 'collection', collection: { ...shop(), flows: ['order'] } });
-    await userEvent.selectOptions(
-      screen.getByRole('combobox', { name: 'Switch collection' }),
-      'Shop',
-    );
-    expect(screen.getByRole('textbox', { name: 'Code of the flow' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'GET Health' }));
     expect(await screen.findByRole('textbox', { name: 'URL' })).toBeInTheDocument();
   });
@@ -315,10 +308,6 @@ describe('WorkspacePage', () => {
     await newTab();
     // A scratch tab is in front: no environment applies to it.
     expect(screen.queryByRole('combobox', { name: 'Environment' })).not.toBeInTheDocument();
-    await userEvent.selectOptions(
-      screen.getByRole('combobox', { name: 'Switch collection' }),
-      'Shop',
-    );
     await userEvent.click(screen.getByRole('button', { name: 'GET Health' }));
     expect(await screen.findByRole('combobox', { name: 'Environment' })).toBeInTheDocument();
   });

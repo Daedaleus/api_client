@@ -33,11 +33,11 @@ describe('Navigation', () => {
     expect(navigation.chosen).toBe('c2');
   });
 
-  it('shows all collections again once the chosen one is closed', async () => {
+  it('forgets the choice once the collection is closed', async () => {
     const { navigation, collections } = setup();
     navigation.choose('c2');
     await collections.close('c2');
     expect(navigation.chosen).toBeNull();
-    expect(navigation.shown.map(({ id }) => id)).toEqual(['c1']);
+    expect(navigation.current?.id).toBe('c1');
   });
 });

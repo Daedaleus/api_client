@@ -68,7 +68,7 @@
       />
     {/if}
 
-    {#each workspace.navigation.shown as collection (collection.id)}
+    {#each collections as collection (collection.id)}
       <section class="sidebar__collection" aria-label={collection.name}>
         <ContextMenu
           label={i18n.t('menu.more', { name: collection.name })}
