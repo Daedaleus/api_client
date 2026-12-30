@@ -70,6 +70,10 @@ pub struct OAuth2 {
     pub client_secret: String,
     /// Requested scopes, separated by spaces; empty for none.
     pub scope: String,
+    /// The user's name (password grant only).
+    pub username: String,
+    /// The user's password (password grant only).
+    pub password: String,
 }
 
 /// How an OAuth 2 access token is obtained.
@@ -82,9 +86,12 @@ pub enum OAuth2Grant {
     /// The user signs in in the browser; secured with PKCE (RFC 6749
     /// section 4.1, RFC 7636, RFC 8252).
     AuthorizationCode,
+    /// The client sends the user's name and password (RFC 6749, section
+    /// 4.3). Outdated, but common in test and in-house APIs.
+    Password,
 }
 
-/// The secret is never shown in debug output.
+/// Secret and password are never shown in debug output.
 impl std::fmt::Debug for OAuth2 {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("OAuth2")
@@ -94,6 +101,7 @@ impl std::fmt::Debug for OAuth2 {
             .field("redirect_url", &self.redirect_url)
             .field("client_id", &self.client_id)
             .field("scope", &self.scope)
+            .field("username", &self.username)
             .finish_non_exhaustive()
     }
 }

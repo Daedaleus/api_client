@@ -16,6 +16,8 @@ mod field {
     pub const GRANT_TYPE: &str = "grant_type";
     pub const SCOPE: &str = "scope";
     pub const CLIENT_ID: &str = "client_id";
+    pub const USERNAME: &str = "username";
+    pub const PASSWORD: &str = "password";
     pub const CODE: &str = "code";
     pub const REDIRECT_URI: &str = "redirect_uri";
     pub const CODE_VERIFIER: &str = "code_verifier";
@@ -27,7 +29,6 @@ mod field {
 }
 
 /// What a token is requested with.
-#[derive(Debug)]
 pub(super) enum TokenGrant<'a> {
     /// The client's own credentials.
     ClientCredentials,
@@ -36,6 +37,11 @@ pub(super) enum TokenGrant<'a> {
         code: &'a str,
         redirect_uri: &'a Url,
         verifier: &'a str,
+    },
+    /// The user's name and password.
+    Password {
+        username: &'a str,
+        password: &'a str,
     },
     /// A refresh token from an earlier answer.
     Refresh { refresh_token: &'a str },
@@ -73,6 +79,11 @@ pub(super) fn token_request(
             form.append_pair(field::REDIRECT_URI, redirect_uri.as_str());
             form.append_pair(field::CODE_VERIFIER, verifier);
         }
+        TokenGrant::Password { username, password } => {
+            form.append_pair(field::GRANT_TYPE, grant_type::PASSWORD);
+            form.append_pair(field::USERNAME, username);
+            form.append_pair(field::PASSWORD, password);
+        }
         TokenGrant::Refresh { refresh_token } => {
             form.append_pair(field::GRANT_TYPE, grant_type::REFRESH_TOKEN);
             form.append_pair(field::REFRESH_TOKEN, refresh_token);
@@ -87,7 +98,10 @@ pub(super) fn token_request(
         Header::new(header::ACCEPT, media_type::JSON),
     ];
     if client.client_secret.is_empty() {
-        form.append_pair(field::CLIENT_ID, &client.client_id);
+        // The password grant works without a client at some servers.
+        if !client.client_id.is_empty() {
+            form.append_pair(field::CLIENT_ID, &client.client_id);
+        }
     } else {
         let encode = |text: &str| byte_serialize(text.as_bytes()).collect::<String>();
         let credentials = format!(

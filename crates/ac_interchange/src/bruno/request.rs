@@ -7,7 +7,7 @@ use ac_domain::collection::{Body, FormField, GraphQl, HeaderEntry, MultipartFiel
 use ac_domain::environment::Variable;
 use ac_domain::params::{PathParam, QueryParam, path_param_names};
 use ac_domain::protocol::HttpMethod;
-use ac_domain::protocol::grant_type::{AUTHORIZATION_CODE, CLIENT_CREDENTIALS};
+use ac_domain::protocol::grant_type::{AUTHORIZATION_CODE, CLIENT_CREDENTIALS, PASSWORD};
 use ac_domain::script::Scripts;
 
 use super::bru::{Block, find};
@@ -263,8 +263,19 @@ fn auth(blocks: &[Block], mode: Option<&str>, item: &str, report: &mut Vec<Skipp
                 client_id: field("auth:oauth2", "client_id"),
                 client_secret: field("auth:oauth2", "client_secret"),
                 scope: field("auth:oauth2", "scope"),
+                ..Default::default()
             })
         }
+        Some("oauth2") if field("auth:oauth2", "grant_type") == PASSWORD => Auth::OAuth2(OAuth2 {
+            grant: OAuth2Grant::Password,
+            token_url: field("auth:oauth2", "access_token_url"),
+            client_id: field("auth:oauth2", "client_id"),
+            client_secret: field("auth:oauth2", "client_secret"),
+            scope: field("auth:oauth2", "scope"),
+            username: field("auth:oauth2", "username"),
+            password: field("auth:oauth2", "password"),
+            ..Default::default()
+        }),
         Some("apikey") => Auth::ApiKey {
             name: field("auth:apikey", "key"),
             value: field("auth:apikey", "value"),

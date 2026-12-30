@@ -94,6 +94,10 @@ impl TokenCache {
             Flow::ClientCredentials => {
                 request(http, client, &TokenGrant::ClientCredentials, verify_tls).await?
             }
+            Flow::Password { username, password } => {
+                let grant = TokenGrant::Password { username, password };
+                request(http, client, &grant, verify_tls).await?
+            }
             Flow::AuthorizationCode { auth_url, redirect } => {
                 sign_in(http, login, client, auth_url, redirect, verify_tls).await?
             }

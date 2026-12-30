@@ -222,3 +222,21 @@ async fn reports_why_no_token_came() {
         Err(TokenError::Transport(TransportError::Timeout))
     );
 }
+
+#[tokio::test]
+async fn the_password_grant_needs_no_browser() {
+    let http = FakeHttpSender::new().reply(token(r#"{"access_token":"abc","expires_in":3600}"#));
+    let (cache, login) = (TokenCache::default(), FakeBrowserLogin::new());
+    let client = OAuthClient {
+        flow: Flow::Password {
+            username: "ann".into(),
+            password: "geheim".into(),
+        },
+        ..credentials()
+    };
+    assert_eq!(get(&cache, &http, &login, &client).await.unwrap(), "abc");
+    assert_eq!(form(&http.sent()[0])["grant_type"], "password");
+    assert_eq!(form(&http.sent()[0])["username"], "ann");
+    let debug = format!("{client:?}");
+    assert!(debug.contains("ann") && !debug.contains("geheim"));
+}

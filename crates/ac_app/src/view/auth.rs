@@ -48,6 +48,10 @@ pub enum AuthDraft {
         client_secret: String,
         /// Scopes, separated by spaces.
         scope: String,
+        /// User name (password grant).
+        username: String,
+        /// Password (password grant).
+        password: String,
     },
     /// API key.
     ApiKey {
@@ -102,6 +106,8 @@ pub enum OAuth2GrantView {
     ClientCredentials,
     /// Authorization code with PKCE, signing in in the browser.
     AuthorizationCode,
+    /// The user's name and password.
+    Password,
 }
 
 /// Whether the server's TLS certificate is checked.
@@ -169,6 +175,7 @@ impl AuthDraft {
                 grant: match oauth.grant {
                     OAuth2Grant::ClientCredentials => OAuth2GrantView::ClientCredentials,
                     OAuth2Grant::AuthorizationCode => OAuth2GrantView::AuthorizationCode,
+                    OAuth2Grant::Password => OAuth2GrantView::Password,
                 },
                 token_url: oauth.token_url.clone(),
                 auth_url: oauth.auth_url.clone(),
@@ -176,6 +183,8 @@ impl AuthDraft {
                 client_id: oauth.client_id.clone(),
                 client_secret: oauth.client_secret.clone(),
                 scope: oauth.scope.clone(),
+                username: oauth.username.clone(),
+                password: oauth.password.clone(),
             },
             Auth::ApiKey {
                 name,
@@ -230,10 +239,13 @@ impl AuthDraft {
                 client_id,
                 client_secret,
                 scope,
+                username,
+                password,
             } => Auth::OAuth2(OAuth2 {
                 grant: match grant {
                     OAuth2GrantView::ClientCredentials => OAuth2Grant::ClientCredentials,
                     OAuth2GrantView::AuthorizationCode => OAuth2Grant::AuthorizationCode,
+                    OAuth2GrantView::Password => OAuth2Grant::Password,
                 },
                 token_url: token_url.clone(),
                 auth_url: auth_url.clone(),
@@ -241,6 +253,8 @@ impl AuthDraft {
                 client_id: client_id.clone(),
                 client_secret: client_secret.clone(),
                 scope: scope.clone(),
+                username: username.clone(),
+                password: password.clone(),
             }),
             Self::ApiKey {
                 name,

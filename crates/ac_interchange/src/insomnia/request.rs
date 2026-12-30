@@ -3,7 +3,7 @@
 use ac_domain::auth::{Auth, AwsSigV4, KeyPlacement, OAuth2, OAuth2Grant};
 use ac_domain::collection::{Body, FormField, GraphQl, HeaderEntry, MultipartField, Request};
 use ac_domain::params::{PathParam, QueryParam};
-use ac_domain::protocol::grant_type::{AUTHORIZATION_CODE, CLIENT_CREDENTIALS};
+use ac_domain::protocol::grant_type::{AUTHORIZATION_CODE, CLIENT_CREDENTIALS, PASSWORD};
 use ac_domain::script::Scripts;
 use ac_domain::transport::{Cookies, Redirects};
 use serde_json::Value;
@@ -236,6 +236,17 @@ fn auth_with(auth: Option<&Value>, templates: &mut Templates, skipped: &mut Vec<
             client_id: field("clientId"),
             client_secret: field("clientSecret"),
             scope: field("scope"),
+            ..Default::default()
+        }),
+        "oauth2" if field("grantType") == PASSWORD => Auth::OAuth2(OAuth2 {
+            grant: OAuth2Grant::Password,
+            token_url: field("accessTokenUrl"),
+            client_id: field("clientId"),
+            client_secret: field("clientSecret"),
+            scope: field("scope"),
+            username: field("username"),
+            password: field("password"),
+            ..Default::default()
         }),
         other => {
             skipped.push(Skipped {

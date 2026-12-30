@@ -287,7 +287,11 @@ clientId: string;
 /**  Client secret. */
 clientSecret: string; 
 /**  Scopes, separated by spaces. */
-scope: string } | 
+scope: string; 
+/**  User name (password grant). */
+username: string; 
+/**  Password (password grant). */
+password: string } | 
 /**  API key. */
 { kind: "apiKey"; 
 /**  Header or parameter name. */
@@ -1869,7 +1873,9 @@ export type OAuth2GrantView =
 /**  Client credentials. */
 "clientCredentials" | 
 /**  Authorization code with PKCE, signing in in the browser. */
-"authorizationCode";
+"authorizationCode" | 
+/**  The user's name and password. */
+"password";
 
 /**  A request as entered in the editor, with where its variables come from. */
 export type OutgoingRequest = OutgoingRequest_Serialize | OutgoingRequest_Deserialize;

@@ -58,6 +58,13 @@ pub enum SkippedKind {
     /// served, e.g. `/api/v3`: the host is unknown, so `baseUrl` got
     /// `http://localhost` in front.
     RelativeServer(String),
+    /// OAuth 2 of an `OpenAPI` description without the token URL the app
+    /// needs (the outdated implicit flow has none): what was filled in, a
+    /// guess from the sign-in URL; empty if there is none.
+    TokenUrl(String),
+    /// `OpenID` Connect: the sign-in and token URLs are not in the description
+    /// but at this address.
+    OpenIdConnect(String),
     /// Export: a secret variable written without its value, e.g. `token`.
     SecretValue(String),
     /// Export: a flow with a syntax error or an `await` outside its tests.

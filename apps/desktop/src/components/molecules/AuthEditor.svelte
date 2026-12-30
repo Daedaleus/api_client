@@ -42,6 +42,8 @@
               clientId: '',
               clientSecret: '',
               scope: '',
+              username: '',
+              password: '',
             };
     }
   }
@@ -56,7 +58,7 @@
           : auth.kind === 'apiKey'
             ? [auth.value]
             : auth.kind === 'oauth2'
-              ? [auth.clientSecret]
+              ? [auth.clientSecret, auth.grant === 'password' ? auth.password : '']
               : auth.kind === 'digest'
                 ? [auth.password]
                 : auth.kind === 'awsSigV4'
@@ -209,6 +211,7 @@
       <select class="auth-editor__select" bind:value={auth.grant}>
         <option value="clientCredentials">{i18n.t('auth.grant_clientCredentials')}</option>
         <option value="authorizationCode">{i18n.t('auth.grant_authorizationCode')}</option>
+        <option value="password">{i18n.t('auth.grant_password')}</option>
       </select>
     </label>
     <label class="auth-editor__field">
@@ -233,6 +236,25 @@
           spellcheck="false"
           placeholder={i18n.t('auth.redirect_placeholder')}
           bind:value={auth.redirectUrl}
+        />
+      </label>
+    {:else if auth.grant === 'password'}
+      <label class="auth-editor__field">
+        <span class="auth-editor__label">{i18n.t('auth.username')}</span>
+        <input
+          class="auth-editor__input"
+          type="text"
+          spellcheck="false"
+          bind:value={auth.username}
+        />
+      </label>
+      <label class="auth-editor__field">
+        <span class="auth-editor__label">{i18n.t('auth.password')}</span>
+        <input
+          class="auth-editor__input"
+          type="text"
+          spellcheck="false"
+          bind:value={auth.password}
         />
       </label>
     {/if}
