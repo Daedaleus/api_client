@@ -151,10 +151,16 @@ Request bei allen im Team, die die Dateien am selben Platz haben.
 | API-Key | Ein Header oder Query-Parameter mit dem Schlüssel. |
 | Digest | Benutzername und Passwort (HTTP Digest, MD5 oder SHA-256): Der Request geht zuerst ohne Zugangsdaten raus; antwortet der Server mit 401 und einer Digest-Aufgabe, wird er mit der Lösung noch einmal gesendet. |
 | AWS Signature v4 | Access Key ID, Secret Access Key, bei Bedarf Session-Token, Region und Service (z. B. `execute-api`, `s3`): Der Request wird direkt vor dem Senden signiert. Datei- und Multipart-Bodys sind nicht Teil der Signatur (`UNSIGNED-PAYLOAD`, das akzeptiert S3). |
-| OAuth 2 | Ein Token wird geholt und als Bearer-Token gesendet: *Client Credentials*, *Authorization Code* mit Anmeldung im Browser (mit PKCE) oder *Benutzername und Passwort*, wie es ältere und firmeninterne Server noch nutzen. Tokens bleiben im Arbeitsspeicher, bis sie ablaufen. |
+| OAuth 2 | Ein Token wird geholt und als Bearer-Token gesendet: *Client Credentials*, *Authorization Code* mit Anmeldung im Browser (mit PKCE) oder *Benutzername und Passwort*, wie es ältere und firmeninterne Server noch nutzen. Alle Requests mit denselben Einstellungen nutzen dasselbe Token, bis es abläuft, siehe unten. |
 
 Leg Zugangsdaten als [Secrets](environments.md#secrets) an und schreib `{{token}}` in die
 Auth-Felder. Dann stehen sie nie im Klartext in einer Datei.
+
+**OAuth-2-Tokens** liegen nur im Arbeitsspeicher, nie in einer Variable oder Datei. Eine
+Anmeldung reicht für alle Requests einer Umgebung, auch für solche, die weniger Scopes
+brauchen. Braucht ein Request einen weiteren Scope, meldet er sich dafür an. Sagt der
+Server nicht, wie lange ein Token gilt, wird es eine Minute lang wiederverwendet, nach
+einer Anmeldung im Browser bis zum Schließen der App.
 
 ## Variablen
 

@@ -119,6 +119,7 @@ fn reads_token_lifetime_and_refresh_token() {
             access_token: "a".into(),
             expires_in: Some(Duration::from_secs(3600)),
             refresh_token: Some("r".into()),
+            scope: None,
         }
     );
     assert_eq!(
@@ -127,6 +128,7 @@ fn reads_token_lifetime_and_refresh_token() {
             access_token: "a".into(),
             expires_in: Some(Duration::from_secs(60)),
             refresh_token: None,
+            scope: None,
         }
     );
     assert_eq!(answer(r#"{"token":"x"}"#), Err(TokenError::NoToken));
