@@ -140,6 +140,8 @@ fn texts<'a>(request: &'a Request, auth: &'a Auth) -> Vec<&'a str> {
             &oauth.client_id,
             &oauth.client_secret,
             &oauth.scope,
+            &oauth.username,
+            &oauth.password,
         ]),
         Auth::AwsSigV4(aws) => texts.extend([
             aws.access_key_id.as_str(),

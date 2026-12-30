@@ -9,9 +9,10 @@
 //! No table means "inherit". `basic` has `username` and `password`,
 //! `bearer` has `token`, `api-key` has `name`, `value` and
 //! `in` (`header` or `query`), `oauth2` has `grant`
-//! (`client-credentials`, the default, or `authorization-code`),
-//! `token_url`, `client_id`, `client_secret`, optionally `scope` and, for
-//! the authorization code, `auth_url` and optionally `redirect_url`.
+//! (`client-credentials`, the default, `authorization-code` or
+//! `password`), `token_url`, `client_id`, `client_secret`, optionally
+//! `scope`, for the authorization code `auth_url` and optionally
+//! `redirect_url`, and for the password grant `username` and `password`.
 //! `digest` has `username` and `password`; `aws-sigv4` has
 //! `access_key_id`, `secret_access_key`, `region`, `service` and optionally
 //! `session_token`.
@@ -38,6 +39,7 @@ const AWS_SIGV4: &str = "aws-sigv4";
 const GRANT: &str = "grant";
 const CLIENT_CREDENTIALS: &str = "client-credentials";
 const AUTHORIZATION_CODE: &str = "authorization-code";
+const PASSWORD: &str = "password";
 const IN: &str = "in";
 const HEADER: &str = "header";
 const QUERY: &str = "query";
@@ -82,12 +84,13 @@ pub(crate) fn read(
             grant: match document::opt_str(table, GRANT, path)?.as_deref() {
                 None | Some(CLIENT_CREDENTIALS) => OAuth2Grant::ClientCredentials,
                 Some(AUTHORIZATION_CODE) => OAuth2Grant::AuthorizationCode,
+                Some(PASSWORD) => OAuth2Grant::Password,
                 Some(other) => {
                     return Err(StorageError::invalid(
                         path,
                         field,
                         format!(
-                            "`grant` must be \"{CLIENT_CREDENTIALS}\" or \"{AUTHORIZATION_CODE}\", found {other:?}"
+                            "`grant` must be \"{CLIENT_CREDENTIALS}\", \"{AUTHORIZATION_CODE}\" or \"{PASSWORD}\", found {other:?}"
                         ),
                     ));
                 }
@@ -98,6 +101,8 @@ pub(crate) fn read(
             client_id: text("client_id")?,
             client_secret: text("client_secret")?,
             scope: text("scope")?,
+            username: text("username")?,
+            password: text("password")?,
         })),
         Some(API_KEY) => Ok(Auth::ApiKey {
             name: text("name")?,
@@ -177,6 +182,11 @@ fn to_table(auth: &Auth) -> Option<Table> {
                     if !oauth.redirect_url.is_empty() {
                         set("redirect_url", &oauth.redirect_url);
                     }
+                }
+                OAuth2Grant::Password => {
+                    set(GRANT, PASSWORD);
+                    set("username", &oauth.username);
+                    set("password", &oauth.password);
                 }
             }
             set("token_url", &oauth.token_url);

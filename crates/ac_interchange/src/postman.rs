@@ -278,6 +278,16 @@ fn auth(auth: Option<&Value>, item: &str, skipped: &mut Vec<Skipped>) -> Auth {
             scope: field("scope"),
             ..Default::default()
         }),
+        "oauth2" if field("grant_type") == PASSWORD_GRANT => Auth::OAuth2(OAuth2 {
+            grant: OAuth2Grant::Password,
+            token_url: field("accessTokenUrl"),
+            client_id: field("clientId"),
+            client_secret: field("clientSecret"),
+            scope: field("scope"),
+            username: field("username"),
+            password: field("password"),
+            ..Default::default()
+        }),
         // With or without PKCE in Postman: the app always uses it.
         "oauth2" if AUTHORIZATION_CODE_GRANTS.contains(&field("grant_type").as_str()) => {
             Auth::OAuth2(OAuth2 {
@@ -288,6 +298,7 @@ fn auth(auth: Option<&Value>, item: &str, skipped: &mut Vec<Skipped>) -> Auth {
                 client_id: field("clientId"),
                 client_secret: field("clientSecret"),
                 scope: field("scope"),
+                ..Default::default()
             })
         }
         "digest" => Auth::Digest {
@@ -319,6 +330,9 @@ fn auth(auth: Option<&Value>, item: &str, skipped: &mut Vec<Skipped>) -> Auth {
         }
     }
 }
+
+/// Postman's name of the password grant.
+pub(crate) const PASSWORD_GRANT: &str = "password_credentials";
 
 /// Postman's names of the authorization code grant.
 const AUTHORIZATION_CODE_GRANTS: [&str; 2] = [AUTHORIZATION_CODE, "authorization_code_with_pkce"];

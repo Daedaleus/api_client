@@ -241,6 +241,18 @@
     "de": "„{item}“: Vorlagen-Tag {tag} bleibt als Text stehen",
     "en": "“{item}”: template tag {tag} stays as text"
   },
+  "import.token_url": {
+    "de": "„{item}“: Die Token-URL für OAuth 2 steht nicht in der Beschreibung. Eingetragen ist {url} – bitte in der Auth prüfen.",
+    "en": "“{item}”: the description does not name the token URL of OAuth 2. It is set to {url} – please check it in the auth."
+  },
+  "import.no_token_url": {
+    "de": "„{item}“: Die Token-URL für OAuth 2 steht nicht in der Beschreibung. Bitte in der Auth eintragen.",
+    "en": "“{item}”: the description does not name the token URL of OAuth 2. Please enter it in the auth."
+  },
+  "import.openid": {
+    "de": "„{item}“: Die Adressen für OpenID Connect stehen unter {url}. Bitte „authorization_endpoint“ und „token_endpoint“ von dort in der Auth eintragen.",
+    "en": "“{item}”: the addresses of OpenID Connect are at {url}. Please enter “authorization_endpoint” and “token_endpoint” from there in the auth."
+  },
   "import.relative_server": {
     "de": "„{item}“: Der Server „{url}“ ist relativ zum Ort der Beschreibung. baseUrl ist vorläufig http://localhost{url} – bitte den Host in den Variablen der Collection anpassen.",
     "en": "“{item}”: the server “{url}” is relative to where the description is served. baseUrl is http://localhost{url} for now – please adjust the host in the collection's variables."
@@ -536,6 +548,10 @@
   "auth.grant_authorizationCode": {
     "de": "Authorization Code (Anmeldung im Browser)",
     "en": "Authorization code (sign in in the browser)"
+  },
+  "auth.grant_password": {
+    "de": "Benutzername und Passwort",
+    "en": "Username and password"
   },
   "auth.token_url": { "de": "Token-URL", "en": "Token URL" },
   "auth.auth_url": { "de": "Anmelde-URL", "en": "Authorization URL" },

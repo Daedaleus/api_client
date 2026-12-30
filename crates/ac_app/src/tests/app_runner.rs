@@ -144,6 +144,8 @@ async fn fetches_an_oauth_token_once_and_sends_it() {
     let mut health = fixture.draft(&fixture.health);
     health.url = "https://health.example.com".into();
     health.auth = crate::view::AuthDraft::OAuth2 {
+        username: String::new(),
+        password: String::new(),
         grant: crate::view::OAuth2GrantView::ClientCredentials,
         auth_url: String::new(),
         redirect_url: String::new(),
@@ -191,6 +193,8 @@ async fn a_request_without_an_oauth_token_fails() {
     let mut health = fixture.draft(&fixture.health);
     health.url = "https://health.example.com".into();
     health.auth = crate::view::AuthDraft::OAuth2 {
+        username: String::new(),
+        password: String::new(),
         grant: crate::view::OAuth2GrantView::ClientCredentials,
         auth_url: String::new(),
         redirect_url: String::new(),
@@ -228,6 +232,8 @@ async fn signs_in_in_the_browser_for_the_authorization_code() {
     let mut health = fixture.draft(&fixture.health);
     health.url = "https://health.example.com".into();
     health.auth = crate::view::AuthDraft::OAuth2 {
+        username: String::new(),
+        password: String::new(),
         grant: crate::view::OAuth2GrantView::AuthorizationCode,
         token_url: "https://auth.example.com/token".into(),
         auth_url: "https://auth.example.com/authorize".into(),

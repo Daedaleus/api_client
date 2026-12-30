@@ -320,6 +320,7 @@ fn insert_auth(object: &mut Map<String, Value>, auth: &Auth) {
                     match oauth.grant {
                         OAuth2Grant::ClientCredentials => CLIENT_CREDENTIALS,
                         OAuth2Grant::AuthorizationCode => AUTHORIZATION_CODE,
+                        OAuth2Grant::Password => crate::postman::PASSWORD_GRANT,
                     },
                 ),
                 ("accessTokenUrl", oauth.token_url.as_str()),
@@ -328,6 +329,8 @@ fn insert_auth(object: &mut Map<String, Value>, auth: &Auth) {
                 ("clientId", oauth.client_id.as_str()),
                 ("clientSecret", oauth.client_secret.as_str()),
                 ("scope", oauth.scope.as_str()),
+                ("username", oauth.username.as_str()),
+                ("password", oauth.password.as_str()),
             ],
         ),
     };

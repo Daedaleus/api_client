@@ -324,3 +324,25 @@ fn descriptions_become_docs() {
     assert_eq!(group.docs, "Group docs");
     assert_eq!(request(&group.items, "R").docs, "Request docs");
 }
+
+#[test]
+fn oauth2_with_name_and_password_is_imported() {
+    let export = r#"{"_type": "export", "resources": [
+        {"_id": "w", "_type": "workspace", "name": "W"},
+        {"_id": "r1", "parentId": "w", "_type": "request", "name": "Me",
+         "authentication": {"type": "oauth2", "grantType": "password",
+            "accessTokenUrl": "https://a/token", "username": "ann", "password": "{{ _.pw }}"}}
+    ]}"#;
+    let imported = import_collection(export).unwrap();
+    let me = request(&imported.collection.items, "Me");
+    assert_eq!(
+        me.auth,
+        Auth::OAuth2(ac_domain::auth::OAuth2 {
+            grant: ac_domain::auth::OAuth2Grant::Password,
+            token_url: "https://a/token".into(),
+            username: "ann".into(),
+            password: "{{pw}}".into(),
+            ..Default::default()
+        })
+    );
+}

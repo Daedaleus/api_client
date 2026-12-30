@@ -387,3 +387,27 @@ fn unknown_body_modes_are_reported() {
         }]
     );
 }
+
+#[test]
+fn oauth2_with_name_and_password_is_imported() {
+    let imported = from_postman(
+        r#"{"info": {"name": "T", "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"},
+            "auth": {"type": "oauth2", "oauth2": [
+                {"key": "grant_type", "value": "password_credentials"},
+                {"key": "accessTokenUrl", "value": "{{auth}}/token"},
+                {"key": "username", "value": "ann"},
+                {"key": "password", "value": "{{pw}}"}]},
+            "item": []}"#,
+    )
+    .unwrap();
+    assert_eq!(
+        imported.collection.auth,
+        Auth::OAuth2(ac_domain::auth::OAuth2 {
+            grant: ac_domain::auth::OAuth2Grant::Password,
+            token_url: "{{auth}}/token".into(),
+            username: "ann".into(),
+            password: "{{pw}}".into(),
+            ..Default::default()
+        })
+    );
+}

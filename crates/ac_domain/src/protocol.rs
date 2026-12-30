@@ -250,6 +250,8 @@ pub mod grant_type {
     pub const CLIENT_CREDENTIALS: &str = "client_credentials";
     /// The user signed in; the code of the redirect is exchanged.
     pub const AUTHORIZATION_CODE: &str = "authorization_code";
+    /// The user's name and password.
+    pub const PASSWORD: &str = "password";
     /// A new access token for a refresh token.
     pub const REFRESH_TOKEN: &str = "refresh_token";
 }

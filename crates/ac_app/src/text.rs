@@ -136,6 +136,12 @@ pub mod keys {
     pub const IMPORT_TEMPLATE_TAG: &str = "import.template_tag";
     /// A relative `OpenAPI` server. Placeholders: `item`, `url`.
     pub const IMPORT_RELATIVE_SERVER: &str = "import.relative_server";
+    /// An `OpenAPI` token URL that was guessed. Placeholders: `item`, `url`.
+    pub const IMPORT_TOKEN_URL: &str = "import.token_url";
+    /// `OAuth` 2 without a token URL. Placeholder: `item`.
+    pub const IMPORT_NO_TOKEN_URL: &str = "import.no_token_url";
+    /// `OpenID` Connect: where its URLs are. Placeholders: `item`, `url`.
+    pub const IMPORT_OPENID: &str = "import.openid";
     // What an update of a collection did. Argument: `item`.
     /// An import from a URL got nothing usable. Placeholder: `detail`.
     pub const IMPORT_DOWNLOAD: &str = "error.import_download";
@@ -229,7 +235,7 @@ pub mod keys {
 
     /// All keys with the names of their placeholders, checked against the
     /// translation file by a test.
-    pub const ALL: [(&str, &[&str]); 86] = [
+    pub const ALL: [(&str, &[&str]); 89] = [
         (URL_EMPTY, &[]),
         (SOCKET_DIGEST, &[]),
         (SOCKET_MESSAGE_KIND, &[]),
@@ -262,6 +268,9 @@ pub mod keys {
         (IMPORT_SKIPPED_AUTH, &["item", "kind"]),
         (IMPORT_SKIPPED_BODY, &["item", "mode"]),
         (IMPORT_RELATIVE_SERVER, &["item", "url"]),
+        (IMPORT_TOKEN_URL, &["item", "url"]),
+        (IMPORT_NO_TOKEN_URL, &["item"]),
+        (IMPORT_OPENID, &["item", "url"]),
         (EXPORT_SECRET_VALUE, &["item", "name"]),
         (EXPORT_TIMEOUT, &["item"]),
         (EXPORT_REDIRECTS, &["item"]),

@@ -8,19 +8,27 @@
 //! downloaded from; from a file it gets `http://localhost` in front and is
 //! pointed out. Path parameters and required query
 //! parameters become `{{variables}}` of the request with their example as
-//! value; header parameters become headers. Bodies are filled with the
-//! example of the description, or one built from its schema. Security
-//! schemes become auth with `{{token}}`, `{{username}}`, `{{password}}` or
-//! `{{apiKey}}` – their values belong in an environment. Auth that most
-//! operations or a whole folder share is set there and inherited.
+//! value, optional ones are there but switched off; header parameters become
+//! headers. Bodies are filled with the example of the description, or one
+//! built from its schema, and so are the examples of responses. Types and
+//! allowed values go into the docs. Security schemes become auth with
+//! `{{token}}`, `{{username}}`, `{{clientId}}` … – their values belong in an
+//! environment. Auth that most operations or a whole folder share is set
+//! there and inherited.
 //!
 //! - this file: the tree.
 //! - `request`: one operation as a request.
+//! - `details`: parameters and body fields as docs.
+//! - `responses`: responses as examples.
+//! - `security`: security schemes as auth.
 //! - `shared_auth`: auth moved to the collection and its folders.
 //! - `schema`: `$ref`s and examples from schemas.
 
+mod details;
 mod request;
+mod responses;
 mod schema;
+mod security;
 mod shared_auth;
 
 use ac_domain::auth::Auth;
@@ -32,6 +40,7 @@ use url::Url;
 
 use crate::import::{Imported, Skipped, SkippedKind};
 use schema::Document;
+use security::Security;
 
 /// HTTP methods of a path item, in a stable order.
 const METHODS: [&str; 8] = [
@@ -58,7 +67,10 @@ pub(crate) fn from_value(root: &Value, origin: Option<&Url>) -> Option<Imported>
         .unwrap_or(UNNAMED)
         .to_owned();
     let mut skipped = Vec::new();
-    let mut auth = request::security(&document, root.get("security"), &name, &mut skipped)
+    let (base_url, relative) = server_url(root, origin);
+    let security = Security::new(&document, &base_url);
+    let mut auth = security
+        .auth(root.get("security"), &name, &mut skipped)
         .unwrap_or(Auth::Inherit);
     let mut folders = Folders::new(root);
     for (path, path_item) in root
@@ -82,6 +94,7 @@ pub(crate) fn from_value(root: &Value, origin: Option<&Url>) -> Option<Imported>
                     spec: operation,
                     global_auth: &auth,
                 },
+                &security,
                 &mut skipped,
             );
             let tag = operation
@@ -93,8 +106,12 @@ pub(crate) fn from_value(root: &Value, origin: Option<&Url>) -> Option<Imported>
         }
     }
     let mut items = folders.into_items();
-    shared_auth::share(&mut auth, &mut items, request::declared_auth(&document));
-    let (base_url, relative) = server_url(root, origin);
+    if shared_auth::is_undecided(&auth, &mut items) && skipped_no_auth(&skipped) {
+        // Nothing says what needs it, so everything gets it.
+        auth = security.declared(&name, &mut skipped).unwrap_or(auth);
+    } else {
+        shared_auth::share(&mut auth, &mut items);
+    }
     if let Some(url) = relative {
         skipped.push(Skipped {
             item: name.clone(),
@@ -126,7 +143,10 @@ pub(crate) fn from_value(root: &Value, origin: Option<&Url>) -> Option<Imported>
 /// put below [`NO_SERVER`]).
 fn server_url(root: &Value, origin: Option<&Url>) -> (String, Option<String>) {
     let Some(server) = root.pointer("/servers/0") else {
-        return (NO_SERVER.to_owned(), None);
+        // Without a server it is the root of where the description is.
+        let url = origin.and_then(|origin| origin.join("/").ok());
+        let url = url.map_or_else(|| NO_SERVER.to_owned(), String::from);
+        return (url.trim_end_matches('/').to_owned(), None);
     };
     let mut url = server
         .get("url")
@@ -217,6 +237,13 @@ impl Folders {
             .chain(self.untagged)
             .collect()
     }
+}
+
+/// Whether nothing was reported about auth.
+fn skipped_no_auth(skipped: &[Skipped]) -> bool {
+    !skipped
+        .iter()
+        .any(|skipped| matches!(skipped.what, SkippedKind::Auth(_)))
 }
 
 /// For reporting: what an unnamed item is called.

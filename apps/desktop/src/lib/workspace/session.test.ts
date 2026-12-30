@@ -53,6 +53,26 @@ describe('remembered tabs', () => {
     ]);
   });
 
+  it('keeps neither secret nor password of OAuth 2', () => {
+    const auth = {
+      kind: 'oauth2',
+      grant: 'password',
+      tokenUrl: 'https://auth.test/token',
+      authUrl: '',
+      redirectUrl: '',
+      clientId: 'app',
+      clientSecret: 's3cret',
+      scope: '',
+      username: 'ann',
+      password: 'pw',
+    } as const;
+    expect(withoutCredentials(draft('x', 'X', { auth })).auth).toEqual({
+      ...auth,
+      clientSecret: '',
+      password: '',
+    });
+  });
+
   it('checks credentials for variables quickly, even with long runs of spaces', () => {
     const auth = (token: string) =>
       withoutCredentials(draft('x', 'X', { auth: { kind: 'bearer', token } })).auth;

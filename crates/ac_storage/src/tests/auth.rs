@@ -78,6 +78,13 @@ fn every_kind_round_trips() {
             auth_url: "a".into(),
             ..OAuth2::default()
         }),
+        Auth::OAuth2(OAuth2 {
+            grant: ac_domain::auth::OAuth2Grant::Password,
+            token_url: "t".into(),
+            username: "ann".into(),
+            password: "{{password}}".into(),
+            ..OAuth2::default()
+        }),
     ] {
         assert_eq!(round_trip(&auth), auth);
     }

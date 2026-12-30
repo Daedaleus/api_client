@@ -484,3 +484,27 @@ fn all_bodies(items: &[Item]) -> Vec<&Body> {
         })
         .collect()
 }
+
+#[test]
+fn oauth2_with_name_and_password_is_imported() {
+    let imported = from_files(
+        Path::new("/bruno"),
+        &[BrunoFile {
+            path: "me.bru".into(),
+            text: "meta {\n  name: Me\n}\nget {\n  url: x\n  auth: oauth2\n}\nauth:oauth2 {\n  grant_type: password\n  access_token_url: {{auth}}/token\n  username: ann\n  password: {{pw}}\n}".into(),
+        }],
+    );
+    let Item::Request(request) = &imported.collection.items[0] else {
+        panic!("expected a request");
+    };
+    assert_eq!(
+        request.auth,
+        Auth::OAuth2(ac_domain::auth::OAuth2 {
+            grant: ac_domain::auth::OAuth2Grant::Password,
+            token_url: "{{auth}}/token".into(),
+            username: "ann".into(),
+            password: "{{pw}}".into(),
+            ..Default::default()
+        })
+    );
+}

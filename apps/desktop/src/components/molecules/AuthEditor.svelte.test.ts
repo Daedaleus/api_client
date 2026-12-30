@@ -143,10 +143,31 @@ describe('AuthEditor', () => {
       clientId: 'app',
       clientSecret: 'pw',
       scope: 'read',
+      username: '',
+      password: '',
     });
     expect(screen.getByRole('status')).toHaveTextContent('plain text');
     expect(screen.getByText(/never saved/)).toBeInTheDocument();
     expect(authOf('oauth2', auth.value)).toBe(auth.value);
+  });
+
+  it('edits OAuth 2 with name and password', async () => {
+    const auth = $state<{ value: AuthDraft }>({ value: authOf('oauth2', { kind: 'none' }) });
+    render(AuthEditor, {
+      get auth() {
+        return auth.value;
+      },
+      set auth(next) {
+        auth.value = next;
+      },
+    });
+    expect(screen.queryByLabelText('Password')).not.toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByLabelText('Grant type'), 'Username and password');
+    await userEvent.type(screen.getByLabelText('Username'), 'ann');
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('Password'), 'pw');
+    expect(auth.value).toMatchObject({ grant: 'password', username: 'ann', password: 'pw' });
+    expect(screen.getByRole('status')).toHaveTextContent('plain text');
   });
 
   it('edits the authorization code sign-in', async () => {

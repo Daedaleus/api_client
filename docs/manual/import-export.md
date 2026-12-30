@@ -47,13 +47,28 @@ and tests. Bruno's `assert` blocks become tests.
 ## OpenAPI
 
 *OpenAPI description …* reads an OpenAPI 3 description (JSON or YAML): one
-request per operation, in folders by tag. Path parameters and required query
-parameters become `{{variables}}` of the request with their examples,
-bodies are filled with an example, and security schemes become auth with
-placeholders like `{{token}}` (put the values into an environment). Auth that
-most operations or all requests of a folder share is set on the collection or
-folder, and the requests inherit it. The first
-server becomes the collection variable `baseUrl`.
+request per operation, in folders by tag. The first server becomes the
+collection variable `baseUrl`.
+
+- **Parameters:** path parameters and required query parameters become
+  `{{variables}}` of the request with their example, default or first allowed
+  value. Optional ones are listed but switched off.
+- **Bodies** are filled with the example of the description, or one built from
+  the types.
+- **Docs** of the request list parameters and body fields with type, allowed
+  values, limits and description.
+- **Examples** hold the responses the description shows; where it only
+  describes the types, an example is built from them.
+- **Auth** is taken from the security schemes, with placeholders like
+  `{{token}}` or `{{clientId}}` (put the values into an environment). Auth that
+  most operations or all requests of a folder share is set on the collection
+  or folder, and the requests inherit it.
+
+For OAuth 2 the addresses and scopes come from the description. Two cases need
+a look, and the app tells you after the import: the outdated *implicit* flow has
+no token URL (the app uses signing in in the browser instead and suggests the
+usual address), and *OpenID Connect* only names the address where the others
+are listed.
 
 ## From a URL
 

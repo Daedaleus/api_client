@@ -270,6 +270,13 @@ fn skipped_text(skipped: &Skipped) -> UserText {
         SkippedKind::RelativeServer(url) => {
             UserText::new(keys::IMPORT_RELATIVE_SERVER).with("url", url.clone())
         }
+        SkippedKind::TokenUrl(url) if url.is_empty() => UserText::new(keys::IMPORT_NO_TOKEN_URL),
+        SkippedKind::TokenUrl(url) => {
+            UserText::new(keys::IMPORT_TOKEN_URL).with("url", url.clone())
+        }
+        SkippedKind::OpenIdConnect(url) => {
+            UserText::new(keys::IMPORT_OPENID).with("url", url.clone())
+        }
         SkippedKind::SecretFromEnvironment { name, variable } => {
             UserText::new(keys::EXPORT_SECRET_FROM_ENVIRONMENT)
                 .with("name", name.clone())

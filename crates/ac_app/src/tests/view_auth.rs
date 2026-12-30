@@ -37,6 +37,12 @@ fn every_kind_round_trips_and_matches_the_ui_contract() {
             client_id: "app".into(),
             ..Default::default()
         }),
+        Auth::OAuth2(OAuth2 {
+            grant: ac_domain::auth::OAuth2Grant::Password,
+            username: "ann".into(),
+            password: "{{password}}".into(),
+            ..Default::default()
+        }),
     ];
     for auth in &all {
         assert_eq!(&AuthDraft::from_auth(auth).to_auth(), auth);
@@ -51,7 +57,8 @@ fn every_kind_round_trips_and_matches_the_ui_contract() {
         json,
         serde_json::json!({ "kind": "oauth2", "grant": "clientCredentials",
             "tokenUrl": "https://auth.example.com/token", "authUrl": "", "redirectUrl": "",
-            "clientId": "app", "clientSecret": "{{secret}}", "scope": "read write" })
+            "clientId": "app", "clientSecret": "{{secret}}", "scope": "read write",
+            "username": "", "password": "" })
     );
     let json = serde_json::to_value(AuthDraft::from_auth(&all[7])).unwrap();
     assert_eq!(json["grant"], "authorizationCode");

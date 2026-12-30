@@ -6,8 +6,8 @@
 //!   the token to a request.
 //! - `token`: token requests and responses (RFC 6749, section 5).
 //! - `pkce`: the sign-in URL secured with PKCE (RFC 7636).
-//! - `cache`: obtaining tokens (client credentials, sign-in in the browser,
-//!   refresh) and keeping them.
+//! - `cache`: obtaining tokens (client credentials, password, sign-in in the
+//!   browser, refresh) and keeping them.
 
 mod cache;
 mod pkce;
@@ -46,12 +46,32 @@ pub(crate) struct OAuthClient {
 }
 
 /// How the token is obtained.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Clone, PartialEq, Eq, Hash)]
 pub(crate) enum Flow {
     /// Client credentials: no user involved.
     ClientCredentials,
     /// The user signs in in the browser, which returns to `redirect`.
     AuthorizationCode { auth_url: Url, redirect: Url },
+    /// The user's name and password, without a browser.
+    Password { username: String, password: String },
+}
+
+/// The password is never shown in debug output.
+impl std::fmt::Debug for Flow {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::ClientCredentials => f.write_str("ClientCredentials"),
+            Self::AuthorizationCode { auth_url, redirect } => f
+                .debug_struct("AuthorizationCode")
+                .field("auth_url", &auth_url.as_str())
+                .field("redirect", &redirect.as_str())
+                .finish(),
+            Self::Password { username, .. } => f
+                .debug_struct("Password")
+                .field("username", username)
+                .finish_non_exhaustive(),
+        }
+    }
 }
 
 /// The secret is never shown in debug output.
@@ -77,6 +97,10 @@ impl OAuthClient {
             OAuth2Grant::AuthorizationCode => Flow::AuthorizationCode {
                 auth_url: resolve_url(&fill(&oauth.auth_url)?)?,
                 redirect: loopback_redirect(&fill(&oauth.redirect_url)?)?,
+            },
+            OAuth2Grant::Password => Flow::Password {
+                username: fill(&oauth.username)?,
+                password: fill(&oauth.password)?,
             },
         };
         Ok(Self {

@@ -225,7 +225,27 @@ server = http.createServer((request, response) => {
         openapi: '3.0.4',
         info: { title: 'Pets from a URL' },
         servers: [{ url: '/api/v3' }],
-        paths: { '/pet': { post: { summary: 'Add a pet' } } },
+        paths: {
+          '/pet': {
+            post: {
+              summary: 'Add a pet',
+              parameters: [
+                { name: 'mode', in: 'query', schema: { type: 'string', enum: ['fast', 'safe'] } },
+              ],
+              responses: {
+                200: {
+                  description: 'Added',
+                  content: { 'application/json': { example: { id: 7 } } },
+                },
+              },
+            },
+          },
+        },
+        components: {
+          securitySchemes: {
+            login: { type: 'oauth2', flows: { password: { tokenUrl: '/token', scopes: {} } } },
+          },
+        },
       }),
     );
     return;
@@ -1172,6 +1192,18 @@ check(
     fromUrl.collection.temporary === true &&
     fromUrl.collection.variables?.[0]?.value === `${origin}/api/v3`,
   `import from a URL resolves the relative server (${fromUrl?.collection?.variables?.[0]?.value})`,
+);
+// What the description says about auth, values and responses comes along.
+const petFile = (name) => readFileSync(path.join(fromUrl.collection.root, name), 'utf8');
+check(
+  petFile('collection.toml').includes('grant = "password"') &&
+    petFile('collection.toml').includes(`token_url = "${origin}/token"`),
+  'OAuth 2 of the description is set on the collection',
+);
+check(
+  petFile('add-a-pet.toml').includes('`fast`, `safe`') &&
+    petFile('add-a-pet.examples.toml').includes('"id": 7'),
+  'allowed values are documented, the response is kept as an example',
 );
 // The same behind HTTP Basic: the app asks for the login and tries again.
 const collectionCount = `document.querySelector('.sidebar').textContent.split('Pets from a URL').length`;

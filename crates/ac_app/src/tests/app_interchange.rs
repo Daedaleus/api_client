@@ -290,6 +290,8 @@ async fn the_curl_command_holds_a_placeholder_for_an_oauth_token() {
     let fixture = Fixture::new();
     let mut request = OutgoingRequest::get("https://api.example.com");
     request.auth = AuthDraft::OAuth2 {
+        username: String::new(),
+        password: String::new(),
         grant: crate::view::OAuth2GrantView::ClientCredentials,
         auth_url: String::new(),
         redirect_url: String::new(),

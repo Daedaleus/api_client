@@ -88,6 +88,28 @@ fn a_public_client_names_its_id_in_the_form() {
 }
 
 #[test]
+fn the_password_grant_sends_name_and_password() {
+    let grant = TokenGrant::Password {
+        username: "ann",
+        password: "p&w",
+    };
+    assert_eq!(
+        body(&token_request(&client("x"), &grant, true)),
+        "grant_type=password&username=ann&password=p%26w&scope=read+write"
+    );
+    // Some servers know no clients.
+    let nobody = OAuthClient {
+        client_id: String::new(),
+        scope: String::new(),
+        ..client("")
+    };
+    assert_eq!(
+        body(&token_request(&nobody, &grant, true)),
+        "grant_type=password&username=ann&password=p%26w"
+    );
+}
+
+#[test]
 fn reads_token_lifetime_and_refresh_token() {
     let answer = |body: &str| parse(&response(200, media_type::JSON, body));
     assert_eq!(
