@@ -6,8 +6,29 @@
 einen einzelnen Request), mit einer Umgebung, und berichtet, was passiert ist. Gedacht ist es für
 CI-Pipelines und Skripte.
 
-Die Installer enthalten nur die Desktop-App. Die Kommandozeile baust du aus dem Quellcode:
-`cargo build --release -p ac_cli`.
+## Download
+
+Die Kommandozeile ist ein eigener Download: ein Programm ohne Installer. Die Adressen führen
+immer zur neuesten Version:
+
+| System | Datei |
+|---|---|
+| Windows | [api-client-cli-windows-x64.zip](https://github.com/Daedaleus/api_client/releases/latest/download/api-client-cli-windows-x64.zip) |
+| Linux (ab glibc 2.35) | [api-client-cli-linux-x64.tar.gz](https://github.com/Daedaleus/api_client/releases/latest/download/api-client-cli-linux-x64.tar.gz) |
+| macOS | [api-client-cli-macos-universal.tar.gz](https://github.com/Daedaleus/api_client/releases/latest/download/api-client-cli-macos-universal.tar.gz) |
+
+In einer Pipeline unter Linux:
+
+```sh
+curl -fsSL https://github.com/Daedaleus/api_client/releases/latest/download/api-client-cli-linux-x64.tar.gz | tar -xz
+./api-client-cli-linux-x64/api-client-cli run ./my-api --env Staging
+```
+
+Soll jeder Lauf dieselbe Version nehmen, ersetze `latest/download` durch `download/v0.5.0`.
+macOS blockiert ein mit dem Browser geladenes Programm; mit `curl` wie oben geladen startet
+es. Aus dem Quellcode baust du es mit `cargo build --release -p ac_cli`.
+
+## Requests ausführen
 
 ```sh
 api-client-cli run ./my-api --env Staging

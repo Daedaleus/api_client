@@ -6,8 +6,30 @@
 them, a folder or one request – with an environment, and reports what
 happened. It is meant for CI pipelines and scripts.
 
-The installers contain only the desktop app. Build the runner from source:
+## Download
+
+It is a download of its own, one program without an installer. The addresses
+always lead to the newest version:
+
+| System | File |
+|---|---|
+| Windows | [api-client-cli-windows-x64.zip](https://github.com/Daedaleus/api_client/releases/latest/download/api-client-cli-windows-x64.zip) |
+| Linux (glibc 2.35 or later) | [api-client-cli-linux-x64.tar.gz](https://github.com/Daedaleus/api_client/releases/latest/download/api-client-cli-linux-x64.tar.gz) |
+| macOS | [api-client-cli-macos-universal.tar.gz](https://github.com/Daedaleus/api_client/releases/latest/download/api-client-cli-macos-universal.tar.gz) |
+
+In a pipeline on Linux:
+
+```sh
+curl -fsSL https://github.com/Daedaleus/api_client/releases/latest/download/api-client-cli-linux-x64.tar.gz | tar -xz
+./api-client-cli-linux-x64/api-client-cli run ./my-api --env Staging
+```
+
+For the same result every time, use a fixed version: replace `latest/download`
+with `download/v0.5.0`. macOS blocks a program downloaded with the browser;
+downloaded with `curl` as above it runs. From source:
 `cargo build --release -p ac_cli`.
+
+## Running requests
 
 ```sh
 api-client-cli run ./my-api --env Staging
