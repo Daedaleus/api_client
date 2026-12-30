@@ -109,6 +109,34 @@ tests; **Open response** shows it in a tab, and **Repeat only this one**
 sends that request again with the data of its iteration. The same runs work in CI with the
 [command line runner](../cli.md).
 
+## Comparing roles
+
+Who may do what? *Compare roles …* in the menu of a collection or folder, or
+the switch at the top of *Runs*, sends the same requests with several
+[environments](environments.md#stages-and-roles-sub-environments), e.g.
+*DEV / Customer* and *DEV / Guest*. The table has a row per request and a
+column per role, with the status and size of each answer; requests whose roles
+got different statuses are marked.
+
+- **Send first**: a request or folder every role starts with, usually its
+  login. Cookies and variables set by scripts stay within a role and are
+  forgotten afterwards, so nobody works with the session of somebody else.
+- **Only requests that read** is on at first and leaves out everything but
+  GET, HEAD and OPTIONS. Switch it off to include requests that create, change
+  or delete – they are then sent **once per role**.
+- **Record as expected** keeps the statuses in `.access.toml` in the
+  collection. From then on a comparison marks every answer that differs. Click
+  an answer to change its **expected status**, e.g. to `403` where a guest
+  wrongly got `200`: it stays red until the server is fixed.
+
+Commit `.access.toml` and check it in CI with
+[`clidog access`](../cli.md#access-of-roles).
+
+A status says little about the content: compare the sizes too, and open an
+answer if in doubt. With OAuth 2 and signing in in the browser each environment
+has a sign-in of its own, but the browser may silently use the account that is
+already signed in there. Sign out in between.
+
 ## Flows: tests over several requests
 
 <picture>

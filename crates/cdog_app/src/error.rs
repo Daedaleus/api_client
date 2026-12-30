@@ -91,6 +91,12 @@ pub enum AppError {
     /// Nothing in the collection matches what should be run.
     #[error("no folder or request at {0:?}")]
     NothingToRun(String),
+    /// No status is expected of any role that should be checked.
+    #[error("no expected statuses to check")]
+    NothingExpected,
+    /// The request that should be sent first with every role is gone.
+    #[error("the request to send first is gone")]
+    AccessBeforeGone,
     /// The collection has no flow to run, or none of this name.
     #[error("no flow {0:?}")]
     NoFlow(Option<String>),
@@ -249,6 +255,8 @@ impl AppError {
                 UserText::new(keys::UNKNOWN_ENVIRONMENT).with("name", name.clone())
             }
             Self::EnvironmentTree(error) => error.user_text(),
+            Self::NothingExpected => UserText::new(keys::NOTHING_EXPECTED),
+            Self::AccessBeforeGone => UserText::new(keys::ACCESS_BEFORE_GONE),
             Self::NothingToRun(path) => {
                 UserText::new(keys::NOTHING_TO_RUN).with("path", path.clone())
             }

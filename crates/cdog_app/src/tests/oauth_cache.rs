@@ -14,6 +14,7 @@ fn credentials() -> OAuthClient {
         client_id: "app".into(),
         client_secret: "pw".into(),
         scope: "read".into(),
+        role: None,
     }
 }
 
@@ -118,6 +119,28 @@ async fn signs_in_in_the_browser_and_exchanges_the_code() {
         opened["code_challenge"],
         super::super::pkce::challenge(&exchange["code_verifier"])
     );
+}
+
+/// Two roles use the same OAuth settings and differ in who signs in.
+#[tokio::test]
+async fn every_environment_signs_in_on_its_own() {
+    let http = FakeHttpSender::new()
+        .reply(token(r#"{"access_token":"customer"}"#))
+        .reply(token(r#"{"access_token":"guest"}"#));
+    let login = FakeBrowserLogin::new()
+        .answer(LoginAnswer::Approve("one".into()))
+        .answer(LoginAnswer::Approve("two".into()));
+    let cache = TokenCache::default();
+    let role = |id: &str| OAuthClient {
+        role: Some(id.into()),
+        ..code_flow()
+    };
+    for expected in ["customer", "guest", "customer"] {
+        let client = role(expected);
+        let found = get(&cache, &http, &login, &client).await.unwrap();
+        assert_eq!(found, expected);
+    }
+    assert_eq!(login.opened().len(), 2);
 }
 
 #[tokio::test]

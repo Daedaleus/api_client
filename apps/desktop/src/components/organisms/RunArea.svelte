@@ -4,6 +4,7 @@
   import Button from '../atoms/Button.svelte';
   import CollectionPicker from '../molecules/CollectionPicker.svelte';
   import RunDetails from '../molecules/RunDetails.svelte';
+  import RunModes from '../molecules/RunModes.svelte';
   import RunTable from '../molecules/RunTable.svelte';
   import { i18n } from '../../lib/i18n/i18n.svelte';
   import type { Workspace } from '../../lib/workspace/workspace.svelte';
@@ -30,6 +31,10 @@
   <form class="run-area" onsubmit={submit}>
     <header class="run-area__header">
       <h2 class="run-area__title">{i18n.t('runner.title', { name: runner.shown.name })}</h2>
+      <RunModes
+        comparing={false}
+        onchoose={(comparing) => void workspace.chooseRunMode(comparing)}
+      />
       <CollectionPicker
         collections={workspace.navigation.available}
         chosen={runner.shown.collectionId}

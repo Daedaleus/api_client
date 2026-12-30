@@ -24,6 +24,7 @@ fn send(fixture: &Fixture, url: &str, environment: Option<&str>) -> Result<Comma
             variables: Vec::new(),
             auth: crate::view::AuthDraft::Inherit,
             context: Some(SendContext {
+                session: None,
                 collection_id: fixture.collection.clone(),
                 request_id: None,
                 environment_id: environment.map(Into::into),

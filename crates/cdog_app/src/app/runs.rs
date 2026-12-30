@@ -27,6 +27,7 @@ use crate::ports::{HistoryStore, ScriptAssist, SettingsStore};
 use crate::resolve::{Entered, Prepared, Purpose, resolve_request};
 use crate::signing::{Signer, aws, digest};
 use crate::text::UserText;
+use crate::view::SendContext;
 use crate::view::{HeaderDraft, OutgoingRequest, ParamDraft};
 
 impl<
@@ -140,10 +141,16 @@ impl<
             Auth::ApiKey { name, .. } => Some(name.clone()),
             _ => None,
         };
+        if let Some(client) = &mut prepared.oauth {
+            client.role = outgoing
+                .context
+                .as_ref()
+                .and_then(|context| context.environment_id.clone());
+        }
         prepared.masking = Masking::new(secrets_of(context.as_ref(), &own), api_key);
         if prepared.request.transport.cookies {
-            let collection = outgoing.context.as_ref().map(|c| c.collection_id.as_str());
-            prepared.cookies = Some(self.cookie_jar(collection));
+            let jar = outgoing.context.as_ref().map(SendContext::state_key);
+            prepared.cookies = Some(self.cookie_jar(jar.as_deref()));
         }
         Ok(prepared)
     }

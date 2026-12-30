@@ -5,6 +5,7 @@
 //! clidog run ./my-api --env Staging --only Auth --format junit > report.xml
 //! clidog run ./my-api --env Staging --data users.csv --delay 200 --bail
 //! clidog flows ./my-api --env Staging
+//! clidog access ./my-api --env DEV/Guest
 //! ```
 //!
 //! Exit code 0 when every request passed, 1 when one failed (no response, or
@@ -12,6 +13,7 @@
 //! could not start (no collection, unknown environment …).
 //!
 //! - this file: the run – wiring the adapters, the exit code.
+//! - `access`: checking the statuses expected per role.
 //! - `args`: the command line.
 //! - `flows`: running flows (tests over several requests) and their reports.
 //! - `report`: text, JSON and `JUnit` output.
@@ -21,6 +23,7 @@
 //! Secrets are decrypted with the user's key, or in CI with the key in
 //! `CDOG_IDENTITY` (ADR S4).
 
+mod access;
 mod args;
 mod flows;
 mod report;
@@ -38,7 +41,8 @@ use cdog_secrets::{AgeVault, KeyConfig};
 use cdog_storage::{FileStore, app_folders};
 use clap::Parser;
 
-pub use args::{Args, FlowsArgs, Format, RunArgs};
+pub use access::check_access;
+pub use args::{AccessArgs, Args, FlowsArgs, Format, RunArgs};
 pub use flows::run_flows;
 pub use texts::Texts;
 
@@ -82,6 +86,7 @@ pub fn main(arguments: impl IntoIterator<Item = std::ffi::OsString>) -> ExitCode
     let (mut out, mut err) = (std::io::stdout(), std::io::stderr());
     let outcome = match args.command {
         args::Command::Run(args) => run(&args, &texts, keys, &mut out, &mut err),
+        args::Command::Access(args) => check_access(&args, &texts, keys, &mut out, &mut err),
         args::Command::Flows(args) => run_flows(&args, &texts, keys, &mut out, &mut err),
     };
     outcome.into()

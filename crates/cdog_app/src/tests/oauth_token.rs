@@ -10,6 +10,7 @@ fn client(secret: &str) -> OAuthClient {
         client_id: "shop app".into(),
         client_secret: secret.into(),
         scope: "read write".into(),
+        role: None,
     }
 }
 

@@ -16,6 +16,7 @@
 //! - [`update`]: what an update from the source will do.
 //! - [`variable`]: variable rows and where variables come from when sending.
 
+pub mod access;
 pub mod assist;
 pub mod auth;
 pub mod body;
@@ -46,6 +47,9 @@ pub mod update;
 pub mod variable;
 mod xml;
 
+pub use access::{
+    AccessReport, AccessResult, ComparisonSettings, ExpectedAccessView, ExpectedStatusView,
+};
 pub use assist::{
     AssistRequest, AssistResult, CompletionKindView, CompletionView, DiagnosticView,
     ScriptKindView, SeverityView,

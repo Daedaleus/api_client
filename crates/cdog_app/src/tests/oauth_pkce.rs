@@ -10,6 +10,7 @@ fn client(scope: &str) -> OAuthClient {
         client_id: "app".into(),
         client_secret: String::new(),
         scope: scope.into(),
+        role: None,
     }
 }
 

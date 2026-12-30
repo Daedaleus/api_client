@@ -65,17 +65,8 @@ pub(crate) fn text(
         out.push_str(&texts.get(keys::STOPPED, &[]));
         out.push('\n');
     }
-    let total = report.results.len();
     let failed = report.failed(error_status_fails);
-    out.push_str(&texts.get(
-        keys::SUMMARY,
-        &[
-            ("total", &total.to_string()),
-            ("passed", &(total - failed).to_string()),
-            ("failed", &failed.to_string()),
-        ],
-    ));
-    out.push('\n');
+    out.push_str(&summary(report.results.len(), failed, texts));
     let all_tests: Vec<_> = report
         .results
         .iter()
@@ -97,6 +88,20 @@ pub(crate) fn heading(collection: &str, environment: Option<&str>, texts: &Texts
         ),
         None => texts.get(keys::HEADING, &[("collection", collection)]),
     };
+    line.push('\n');
+    line
+}
+
+/// The line that counts the requests.
+pub(crate) fn summary(total: usize, failed: usize, texts: &Texts) -> String {
+    let mut line = texts.get(
+        keys::SUMMARY,
+        &[
+            ("total", &total.to_string()),
+            ("passed", &(total - failed).to_string()),
+            ("failed", &failed.to_string()),
+        ],
+    );
     line.push('\n');
     line
 }

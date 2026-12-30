@@ -103,6 +103,18 @@ export class TabsState {
     this.add(new RequestTab(result.request, { collectionId, requestId }));
   }
 
+  /** Opens a saved request with the response a run got for it. */
+  async openWithOutcome(
+    collectionId: string,
+    { requestId, runId, outcome }: { requestId: string; runId: number; outcome: RunOutcome },
+  ): Promise<void> {
+    await this.openSaved(collectionId, requestId);
+    const tab = this.active;
+    if (!tab) return;
+    tab.outcome = outcome;
+    tab.outcomeRun = runId;
+  }
+
   /** Closes a tab. Without any tab the start page is shown. */
   close(key: string): void {
     const index = this.all.findIndex((tab) => tab.key === key);

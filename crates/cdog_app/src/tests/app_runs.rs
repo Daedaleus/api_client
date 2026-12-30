@@ -277,6 +277,7 @@ async fn requests_of_a_collection_share_their_cookies() {
             ..TransportDraft::default()
         };
         request.context = in_collection.then(|| SendContext {
+            session: None,
             collection_id: fixture.collection.clone(),
             request_id: None,
             environment_id: None,

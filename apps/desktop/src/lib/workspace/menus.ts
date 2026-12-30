@@ -153,6 +153,9 @@ export function collectionMenu(workspace: Workspace, collection: CollectionView)
     entry('new-request', i18n.t('collection.new_request'), () => workspace.newRequest(id, id)),
     entry('new-folder', i18n.t('collection.new_folder'), () => workspace.newFolder(id, id)),
     entry('run', i18n.t('collection.run'), () => workspace.openRunner(id, id, collection.name)),
+    entry('compare', i18n.t('collection.compare'), () =>
+      workspace.openComparison(id, id, collection.name),
+    ),
     entry('flows', i18n.t('collection.flows'), () => workspace.openFlows(id)),
     entry('settings', i18n.t('collection.variables'), () => workspace.defaults.open(id, id)),
     entry('cookies', i18n.t('collection.cookies'), () =>
@@ -209,6 +212,9 @@ export function treeItemMenu(
     ),
     entry('run', i18n.t('collection.run'), () =>
       workspace.openRunner(collectionId, item.id, item.name),
+    ),
+    entry('compare', i18n.t('collection.compare'), () =>
+      workspace.openComparison(collectionId, item.id, item.name),
     ),
     entry('settings', i18n.t('collection.variables'), () =>
       workspace.defaults.open(collectionId, item.id),

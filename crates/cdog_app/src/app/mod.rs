@@ -24,6 +24,7 @@
 //! - `sockets`: WebSocket connections and their messages.
 //! - `settings`: the app's own settings (network), applied to the sender.
 
+mod access;
 mod arrange;
 mod assist;
 mod collection_runs;
@@ -54,6 +55,7 @@ mod sockets;
 mod update;
 mod version_check;
 
+pub use access::AccessPlan;
 use defaults::DefaultsDraft;
 pub use flows::FlowPlan;
 pub use runner::RunPlan;
@@ -358,6 +360,20 @@ impl<
                 request_id,
                 index,
             } => self.delete_example(&collection_id, &request_id, index),
+            Command::OpenSocket { request } => self.open_socket(&request),
+            Command::SendSocketMessage { socket_id, request } => {
+                self.send_socket_message(socket_id, &request)
+            }
+            Command::CloseSocket { socket_id } => Ok(self.close_socket(socket_id)),
+            Command::ClearHistory => self.clear_history(),
+            Command::SaveSettings { settings } => self.save_settings(&settings),
+            other => self.execute_run(other),
+        }
+    }
+
+    /// The commands around runs: of collections, roles and flows.
+    fn execute_run(&self, command: Command) -> Result<CommandAck, AppError> {
+        match command {
             Command::StartCollectionRun {
                 collection_id,
                 settings,
@@ -384,14 +400,16 @@ impl<
             Command::CancelCollectionRun { collection_run_id } => {
                 Ok(self.cancel_collection_run(collection_run_id))
             }
-            Command::OpenSocket { request } => self.open_socket(&request),
-            Command::SendSocketMessage { socket_id, request } => {
-                self.send_socket_message(socket_id, &request)
-            }
-            Command::CloseSocket { socket_id } => Ok(self.close_socket(socket_id)),
-            Command::ClearHistory => self.clear_history(),
-            Command::SaveSettings { settings } => self.save_settings(&settings),
-            tree_command => unreachable!("handled by execute: {tree_command:?}"),
+            Command::StartComparison {
+                collection_id,
+                settings,
+            } => self.start_comparison(&collection_id, &settings),
+            Command::ExpectAccess {
+                collection_id,
+                before_id,
+                statuses,
+            } => self.expect_access(&collection_id, before_id.as_deref(), &statuses),
+            earlier => unreachable!("handled by execute: {earlier:?}"),
         }
     }
 
@@ -406,6 +424,7 @@ impl<
                 collection_id,
                 request_id,
             } => self.query_request(&collection_id, &request_id),
+            Query::ExpectedAccess { collection_id } => self.query_expected_access(&collection_id),
             Query::Keys => self.query_keys(),
             Query::Recipients { collection_id } => self.query_recipients(&collection_id),
             Query::VariableUses { collection_id } => self.query_variable_uses(&collection_id),

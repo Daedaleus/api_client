@@ -127,3 +127,25 @@ lines, in order – only if it failed; the JSON report always has it (`timeline`
 Exit code: `0` when every test passed, `1` when a test failed or a flow broke
 off, `2` when the flows could not start (no collection, unknown environment,
 no flow to run).
+
+## Access of roles
+
+`clidog access` checks that every role still gets the statuses recorded when
+[comparing roles](manual/collections.md#comparing-roles) in the app:
+
+```sh
+clidog access ./my-api
+clidog access ./my-api --env DEV/Guest --only Orders --format junit > report.xml
+```
+
+| Option | Meaning |
+|---|---|
+| `--env <name>` | Only this environment; may be given several times. By default all with recorded statuses. |
+| `--only <path>` | Only this folder or request, by its names, e.g. `Orders/List`. |
+| `--delay <ms>` | Pause between two requests. |
+| `--format text\|json\|junit` | As above. JUnit has one test case per role and request. |
+
+Only requests with a recorded status are sent, whatever their method, after
+the login chosen in the app. Exit code: `0` when every status is as expected,
+`1` when one differs, a login failed or a server did not answer, `2` when the
+check could not start (no collection, unknown environment, nothing recorded).

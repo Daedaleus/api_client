@@ -7,6 +7,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
+use cdog_domain::access::ExpectedAccess;
 use cdog_domain::collection::{Collection, Folder, Item, ItemId, Request, RequestDefaults};
 use cdog_domain::environment::Environment;
 use cdog_domain::example::ResponseExample;
@@ -32,6 +33,7 @@ pub struct MemoryStore {
     recipients: Mutex<HashMap<PathBuf, Vec<String>>>,
     /// What collections were imported from, by root.
     sources: Mutex<HashMap<PathBuf, ImportSource>>,
+    access: Mutex<HashMap<PathBuf, ExpectedAccess>>,
     /// Projects by folder.
     projects: Mutex<HashMap<PathBuf, OpenedProject>>,
     /// Text files to import, by path.
@@ -516,6 +518,21 @@ impl CollectionStore for MemoryStore {
     fn write_recipients(&self, root: &Path, recipients: &[String]) -> Result<(), StoreError> {
         self.check_failure()?;
         self.set_recipients(root, recipients.to_vec());
+        Ok(())
+    }
+
+    fn expected_access(&self, root: &Path) -> Result<ExpectedAccess, StoreError> {
+        self.check_failure()?;
+        Ok(lock(&self.access).get(root).cloned().unwrap_or_default())
+    }
+
+    fn write_expected_access(
+        &self,
+        root: &Path,
+        access: &ExpectedAccess,
+    ) -> Result<(), StoreError> {
+        self.check_failure()?;
+        lock(&self.access).insert(root.to_owned(), access.clone());
         Ok(())
     }
 

@@ -24,6 +24,7 @@ fn outgoing(fixture: &Fixture, url: &str, pre: &str, post: &str) -> OutgoingRequ
         post_response: post.into(),
     };
     request.context = Some(SendContext {
+        session: None,
         collection_id: fixture.collection.clone(),
         request_id: None,
         environment_id: Some(fixture.dev.clone()),

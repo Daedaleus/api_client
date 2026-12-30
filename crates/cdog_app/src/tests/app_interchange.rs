@@ -28,6 +28,7 @@ async fn the_curl_command_is_what_would_be_sent() {
         token: "t0ken".into(),
     };
     request.context = Some(SendContext {
+        session: None,
         collection_id: fixture.collection.clone(),
         request_id: Some(fixture.login.clone()),
         environment_id: Some(fixture.dev.clone()),
@@ -549,6 +550,7 @@ async fn snippets_are_what_would_be_sent_in_every_language() {
     let fixture = Fixture::new();
     let mut request = OutgoingRequest::get("{{baseUrl}}/health");
     request.context = Some(SendContext {
+        session: None,
         collection_id: fixture.collection.clone(),
         request_id: Some(fixture.health.clone()),
         environment_id: Some(fixture.dev.clone()),

@@ -78,6 +78,35 @@
   "flows.count": { "de": "{passed} von {total} bestanden", "en": "{passed} of {total} passed" },
   "flows.no_run": { "de": "Noch nicht ausgeführt.", "en": "Not run yet." },
   "flows.go_to_line": { "de": "Zur Zeile {line}", "en": "Go to line {line}" },
+  "runner.mode": { "de": "Art des Laufs", "en": "Kind of run" },
+  "runner.mode_run": { "de": "Nacheinander", "en": "One by one" },
+  "runner.mode_compare": { "de": "Rollen vergleichen", "en": "Compare roles" },
+  "collection.compare": { "de": "Rollen vergleichen …", "en": "Compare roles …" },
+  "comparison.title": { "de": "Rollen vergleichen: „{name}“", "en": "Compare roles: “{name}”" },
+  "comparison.intro": { "de": "Sendet dieselben Requests mit jeder gewählten Umgebung, zum Beispiel DEV / Kunde und DEV / Gast. Die Tabelle zeigt, wer was darf. Cookies und Variablen aus Skripten gelten nur innerhalb einer Rolle; braucht eine Rolle eine Anmeldung per Request, wähle ihn unter „Zuerst senden“.", "en": "Sends the same requests with every chosen environment, for example DEV / Customer and DEV / Guest. The table shows who may do what. Cookies and variables set by scripts stay within a role; if a role signs in with a request, choose it under “Send first”." },
+  "comparison.roles": { "de": "Umgebungen (eine pro Rolle)", "en": "Environments (one per role)" },
+  "comparison.no_environments": { "de": "Diese Collection hat noch keine Umgebungen.", "en": "This collection has no environments yet." },
+  "comparison.before": { "de": "Zuerst senden, z. B. eine Anmeldung", "en": "Send first, e.g. a login" },
+  "comparison.before_none": { "de": "Nichts", "en": "Nothing" },
+  "comparison.read_only": { "de": "Nur lesende Requests (GET, HEAD, OPTIONS)", "en": "Only requests that read (GET, HEAD, OPTIONS)" },
+  "comparison.writes": { "de": "Auch Requests, die etwas anlegen, ändern oder löschen, werden mit jeder Rolle gesendet.", "en": "Requests that create, change or delete something are sent with every role, too." },
+  "comparison.start": { "de": "Vergleichen", "en": "Compare" },
+  "comparison.results": { "de": "Antworten je Rolle", "en": "Answers per role" },
+  "comparison.sent_first": { "de": "zuerst", "en": "first" },
+  "comparison.differs": { "de": "unterschiedlich", "en": "differs" },
+  "comparison.only_notable": { "de": "Nur Auffälliges", "en": "Only notable ones" },
+  "comparison.record": { "de": "Als erwartet festhalten", "en": "Record as expected" },
+  "comparison.nothing_expected": { "de": "Kein Status festgehalten", "en": "No status recorded" },
+  "comparison.as_expected": { "de": "Wie erwartet", "en": "As expected" },
+  "comparison.expected": { "de": "erwartet: {status}", "en": "expected {status}" },
+  "comparison.unexpected": { "de": "{count} nicht wie erwartet", "en": "{count} not as expected" },
+  "comparison.choose_result": { "de": "Eine Antwort anklicken, um sie zu öffnen oder den erwarteten Status zu ändern.", "en": "Click an answer to open it or to change the expected status." },
+  "comparison.expected_status": { "de": "Erwarteter Status", "en": "Expected status" },
+  "comparison.any": { "de": "beliebig", "en": "any" },
+  "comparison.save_expected": { "de": "Übernehmen", "en": "Apply" },
+  "comparison.expected_note": { "de": "Leer: Diese Rolle wird hier nicht geprüft.", "en": "Empty: this role is not checked here." },
+  "comparison.no_roles": { "de": "Wähle mindestens eine Umgebung.", "en": "Choose at least one environment." },
+  "comparison.invalid_status": { "de": "Erwarteter Status: eine Zahl von 100 bis 599, oder leer.", "en": "Expected status: a number from 100 to 599, or empty." },
   "runner.title": { "de": "„{name}“ ausführen", "en": "Run “{name}”" },
   "runner.intro": { "de": "Sendet die Requests nacheinander, wie der Kommandozeilen-Runner. Ergebnisse erscheinen, sobald sie da sind. Einen einzelnen Ordner startest du über sein Menü.", "en": "Sends the requests one after another, as the command line runner does. Results show up as they arrive. A single folder is run from its menu." },
   "runner.iterations": { "de": "Durchläufe (leer: einer pro Datenzeile)", "en": "Iterations (empty: one per data row)" },
@@ -1503,6 +1532,18 @@
   "error.key_unknown": {
     "de": "Diesen Schlüssel gibt es nicht mehr oder er lässt sich hier nicht ändern.",
     "en": "This key is no longer there or cannot be changed here."
+  },
+  "cli.expected_status": {
+    "de": "erwartet: {status}",
+    "en": "expected {status}"
+  },
+  "error.nothing_expected": {
+    "de": "Für diese Rollen ist noch kein Status festgehalten. Vergleiche sie in der App unter „Läufe“ und halte das Ergebnis dort fest.",
+    "en": "No status is recorded for these roles yet. Compare them in the app under “Runs” and record the result there."
+  },
+  "error.access_before_gone": {
+    "de": "Den Request, der für jede Rolle zuerst gesendet werden soll, gibt es nicht mehr. Wähle ihn im Rollenvergleich neu.",
+    "en": "The request to send first for every role is gone. Choose it again in the comparison of roles."
   },
   "error.secret_key": {
     "de": "Dein Schlüssel für Secrets lässt sich nicht lesen oder anlegen: {detail}",

@@ -13,11 +13,11 @@ use crate::text::UserText;
 use crate::view::SignalRMessageView;
 use crate::view::SocketMessageView;
 use crate::view::{
-    AuthDraft, CertificateCheckView, CollectionRunSettings, CollectionView, CookieKeyView,
-    CookieView, EnvironmentDraft, ExampleView, ExportFormatView, HistoryItemView, KeyDraft,
-    OutgoingRequest, ProjectView, RecipientsView, RequestDraft, RunOutcomeView, ScriptsDraft,
-    SettingsView, SnippetLanguageView, TakenFieldView, TransportDraft, UpdateNoteView,
-    VariableDraft, VariableUseView,
+    AuthDraft, CertificateCheckView, CollectionRunSettings, CollectionView, ComparisonSettings,
+    CookieKeyView, CookieView, EnvironmentDraft, ExampleView, ExpectedAccessView,
+    ExpectedStatusView, ExportFormatView, HistoryItemView, KeyDraft, OutgoingRequest, ProjectView,
+    RecipientsView, RequestDraft, RunOutcomeView, ScriptsDraft, SettingsView, SnippetLanguageView,
+    TakenFieldView, TransportDraft, UpdateNoteView, VariableDraft, VariableUseView,
 };
 
 /// Something the user wants the application to do.
@@ -386,6 +386,25 @@ pub enum Command {
         /// The flow.
         name: String,
     },
+    /// Send requests with several environments, one role after the other;
+    /// each result arrives as [`crate::AppEvent::ComparisonProgress`], the
+    /// end as [`crate::AppEvent::CollectionRunFinished`].
+    StartComparison {
+        /// The collection.
+        collection_id: String,
+        /// What to send, and as whom.
+        settings: ComparisonSettings,
+    },
+    /// Record or forget the statuses expected per role; others stay.
+    ExpectAccess {
+        /// The collection.
+        collection_id: String,
+        /// The request or folder to send first with every role.
+        #[serde(default)]
+        before_id: Option<String>,
+        /// What to expect.
+        statuses: Vec<ExpectedStatusView>,
+    },
     /// Stop a run of a collection or of flows after the request on its way.
     CancelCollectionRun {
         /// The run from [`CommandAck::CollectionRunStarted`].
@@ -513,6 +532,11 @@ pub enum CommandAck {
     HistoryCleared,
     /// The app's settings were applied and saved.
     SettingsSaved,
+    /// The statuses expected per role changed.
+    AccessExpected {
+        /// All of them now.
+        access: ExpectedAccessView,
+    },
     /// The user's keys changed.
     KeysChanged {
         /// All of them now.
@@ -529,6 +553,11 @@ pub enum CommandAck {
     rename_all_fields = "camelCase"
 )]
 pub enum Query {
+    /// The statuses expected per role of a collection.
+    ExpectedAccess {
+        /// The collection.
+        collection_id: String,
+    },
     /// The user's keys for secrets.
     Keys,
     /// The current tree of an open collection, read anew from disk.
@@ -626,6 +655,11 @@ pub enum Query {
     rename_all_fields = "camelCase"
 )]
 pub enum QueryResult {
+    /// The statuses expected per role.
+    ExpectedAccess {
+        /// All of them.
+        access: ExpectedAccessView,
+    },
     /// The user's keys, the own one first.
     Keys {
         /// The keys, by their public ones.

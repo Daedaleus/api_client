@@ -6,6 +6,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use cdog_domain::access::ExpectedAccess;
 use cdog_domain::collection::{Collection, ItemId, Request, RequestDefaults};
 use cdog_domain::environment::Environment;
 use cdog_domain::example::ResponseExample;
@@ -197,6 +198,19 @@ pub trait CollectionStore: Send + Sync + 'static {
     /// If the list cannot be read or written.
     fn write_recipients(&self, root: &Path, recipients: &[String]) -> Result<(), StoreError>;
 
+    /// The statuses expected per role; none if nothing was recorded.
+    ///
+    /// # Errors
+    /// If the record exists but cannot be read.
+    fn expected_access(&self, root: &Path) -> Result<ExpectedAccess, StoreError>;
+
+    /// Records the statuses expected per role.
+    ///
+    /// # Errors
+    /// If the record is damaged or cannot be written.
+    fn write_expected_access(&self, root: &Path, access: &ExpectedAccess)
+    -> Result<(), StoreError>;
+
     /// What the collection `root` was imported from; `None` if it was not,
     /// or before the app recorded it.
     ///
@@ -341,6 +355,16 @@ impl<T: CollectionStore> CollectionStore for Arc<T> {
     }
     fn write_recipients(&self, root: &Path, recipients: &[String]) -> Result<(), StoreError> {
         T::write_recipients(self, root, recipients)
+    }
+    fn expected_access(&self, root: &Path) -> Result<ExpectedAccess, StoreError> {
+        T::expected_access(self, root)
+    }
+    fn write_expected_access(
+        &self,
+        root: &Path,
+        access: &ExpectedAccess,
+    ) -> Result<(), StoreError> {
+        T::write_expected_access(self, root, access)
     }
     fn import_source(&self, root: &Path) -> Result<Option<ImportSource>, StoreError> {
         T::import_source(self, root)
