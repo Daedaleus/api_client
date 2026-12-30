@@ -1,6 +1,8 @@
 format = "cdog/environment"
 version = 1
+id = "0193a8f2-7c1e-7b40-9d3a-5f2c8e1b4a02"
 name = "Staging"
+color = "yellow"
 
 [[variables]]
 name = "baseUrl"

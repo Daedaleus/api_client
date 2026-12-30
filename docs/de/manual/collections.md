@@ -89,6 +89,11 @@ sortiert.
 
 ## Eine Collection oder einen Ordner ausführen
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../images/runs-dark.de.webp">
+  <img src="../../images/runs-light.de.webp" alt="Ein fertiger Lauf: sechs Requests mit Status und Zeit und die Tests des letzten">
+</picture>
+
 *Läufe* in der Navigation oder *Ausführen …* im Menü einer Collection oder eines
 Ordners sendet alle Requests nacheinander in der Reihenfolge des Baums, mit der oben
 rechts gewählten Umgebung. Die Ergebnisse füllen eine Tabelle: eine Zeile pro Request,
@@ -106,6 +111,11 @@ den Request noch einmal mit den Daten seines Durchlaufs. Dieselben Läufe gibt e
 CI mit der [Kommandozeile](../cli.md).
 
 ## Flows: Tests über mehrere Requests
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../images/flow-dark.de.webp">
+  <img src="../../images/flow-light.de.webp" alt="Ein Flow, der sich anmeldet, Tee bestellt und wieder storniert, mit den Schritten des letzten Laufs">
+</picture>
 
 *Flows* in der Navigation oder *Flows …* im Menü einer Collection zeigt ihre Flows
 neben dem Baum der Requests. Ein Flow ist eine kleine TypeScript-Datei, die mehrere
@@ -142,7 +152,8 @@ Seite hat diese Bereiche:
 - **Skripte**, die um jeden Request darin laufen: vor dem Senden von außen nach innen
   (Collection, äußere Ordner, innere Ordner, Request), nach der Response umgekehrt
   ([Skripte](../scripting.md)).
-- **Einstellungen**, z. B. die Zertifikatsprüfung, die genauso vererbt werden.
+- **Einstellungen**: Zertifikatsprüfung, Weiterleitungen, Zeitlimit und Cookies, die
+  genauso vererbt werden ([was sie tun](requests.md#einstellungen)).
 - **Docs:** eine Beschreibung in Markdown.
 
 ## Nicht gespeicherte Collections

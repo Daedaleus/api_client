@@ -1,0 +1,7 @@
+format = "cdog/collection"
+version = 1
+name = "Stock (SOAP)"
+
+[[variables]]
+name = "baseUrl"
+value = "http://stock.teashop.example"

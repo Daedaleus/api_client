@@ -146,7 +146,10 @@ const screenshotWith =
     });
     // Transitions and the layout in the new size.
     await sleep(500);
-    const { result } = await call('Page.captureScreenshot', { format: 'png' });
+    const { result } = await call('Page.captureScreenshot', {
+      format: 'webp',
+      quality: 90,
+    });
     return Buffer.from(result.data, 'base64');
   };
 

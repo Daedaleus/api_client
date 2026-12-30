@@ -2,6 +2,8 @@
 // find broken links, missing translations and text Jekyll would swallow.
 import { describe, expect, it } from 'vitest';
 
+import readme from '../../../../README.md?raw';
+
 const ROOT = '../../../../docs/';
 const files = import.meta.glob<string>('../../../../docs/**/*.md', {
   query: '?raw',
@@ -14,6 +16,9 @@ const pages = new Map(
     path.slice(ROOT.length),
     text.replaceAll('\r\n', '\n'),
   ]),
+);
+const pictures = Object.keys(import.meta.glob('../../../../docs/images/*.webp')).map((path) =>
+  path.slice(ROOT.length),
 );
 const GERMAN = 'de/';
 
@@ -61,6 +66,19 @@ describe('documentation', () => {
         return anchor !== undefined && !anchors(targetText).has(anchor);
       });
     expect(broken).toEqual([]);
+  });
+
+  it('shows every picture, and only pictures that exist, in the language of the page', () => {
+    const shown = new Set<string>();
+    for (const [page, text] of [...pages, ['../README.md', readme] as const]) {
+      for (const [, link = ''] of text.matchAll(/(?:src|srcset)="([^"]+\.webp)"/g)) {
+        const file = page === '../README.md' ? link.replace('docs/', '') : resolve(page, link);
+        expect(pictures, `${page}: ${link}`).toContain(file);
+        expect(file.endsWith('.de.webp'), `${page}: ${link}`).toBe(page.startsWith(GERMAN));
+        shown.add(file);
+      }
+    }
+    expect([...shown].sort()).toEqual([...pictures].sort());
   });
 
   it('has every page for users in both languages, linked to each other', () => {

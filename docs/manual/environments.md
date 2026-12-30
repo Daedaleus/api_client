@@ -82,6 +82,11 @@ On the command line, use `--env DEV/Customer`.
 
 ### All environments side by side
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/environments-dark.webp">
+  <img src="../images/environments-light.webp" alt="The variables of a collection as rows; columns for the collection, Production, Staging and its sub-environment Customer">
+</picture>
+
 *Environment* in the navigation shows every variable of the collection as a
 row, with a column for the collection and one per environment.
 

@@ -8,4 +8,4 @@ url = "{{baseUrl}}/sign-in"
 
 [request.body]
 type = "json"
-content = '{"user": "ada"}'
+content = '{"user": "{{user}}"}'

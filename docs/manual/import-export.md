@@ -90,6 +90,11 @@ are listed.
 
 ## WSDL (SOAP)
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/soap-dark.webp">
+  <img src="../images/soap-light.webp" alt="A SOAP request with its XML envelope; in the response the value of grams is chosen, to check it in a test or keep it as a variable">
+</picture>
+
 *WSDL description (SOAP) …* reads the description of a SOAP service (WSDL 1.1),
 usually found at the address of the service with `?wsdl` – that address also
 works with *From a URL …*. Every operation becomes a `POST` request with the

@@ -15,7 +15,7 @@ Auf dem Mac nimmst du **Cmd** statt **Strg**.
 | **Strg+E** | Zur Auswahl der Umgebung |
 | **Strg+K** | Einen Request in allen offenen Collections suchen |
 | **Strg+F** | Im Body der Antwort suchen |
-| **Strg+Leertaste** | Vorschläge im Skript- und Flow-Editor |
+| **Strg+Leertaste** | Vorschläge im Skript- und Flow-Editor und in XML-Bodys |
 | **Esc** | Dialog oder Menü schließen |
 
 Auch Menüs, Dialoge und der Baum lassen sich mit der Tastatur bedienen: **Tab**

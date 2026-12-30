@@ -123,7 +123,7 @@ run = "node apps/desktop/e2e/smoke.mjs"
 
 # Needs no personal data or settings: demo collection, temporary folders.
 [tasks.screenshots]
-description = "Windows: take the screenshots of the README (docs/images) with the release build"
+description = "Windows: take the screenshots of the README and the manual (docs/images) with the release build"
 depends = ["release"]
 run = "node apps/desktop/e2e/screenshots.mjs"
 

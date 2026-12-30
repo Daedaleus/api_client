@@ -4,7 +4,7 @@
 
 # CDog
 
-**Send, test and document API requests: HTTP, GraphQL, WebSocket and gRPC, with collections as plain files in git.**
+**Send, test and document API requests: REST, GraphQL, SOAP, gRPC and WebSocket, with collections as plain files in git.**
 
 [![Release](https://img.shields.io/github/v/release/Daedaleus/api_client)](https://github.com/Daedaleus/api_client/releases/latest)
 [![CI](https://github.com/Daedaleus/api_client/actions/workflows/ci.yml/badge.svg)](https://github.com/Daedaleus/api_client/actions/workflows/ci.yml)
@@ -20,8 +20,8 @@
 </div>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/request-dark.png">
-  <img src="docs/images/request-light.png" alt="A POST request with a JSON body, its response with status 201 and two passed tests">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/request-dark.webp">
+  <img src="docs/images/request-light.webp" alt="A POST request with a JSON body, its response with status 201 and two passed tests">
 </picture>
 
 A fast desktop app for Windows, Linux and macOS, written in Rust – an
@@ -37,8 +37,8 @@ early development, but usable.
   versioned in git next to your code
 - **Projects** group collections; the file goes into git, so the whole team opens the
   same ones
-- **HTTP, GraphQL, WebSocket and gRPC**, with the gRPC schema from `.proto` files
-  or from the server, and SignalR hubs
+- **REST, GraphQL, SOAP, gRPC, WebSocket and SignalR**, with the gRPC schema from
+  `.proto` files or from the server and SOAP requests from the WSDL
 - **Authentication:** Basic, Bearer, API key, Digest, AWS Signature v4, OAuth 2
   and client certificates
 - **Variables and environments:** `{{variable}}` in every field, all environments
@@ -47,7 +47,7 @@ early development, but usable.
 - **Encrypted secrets**, shared safely through git with your team and CI
   ([how it works](https://daedaleus.github.io/api_client/manual/secrets.html))
 - **Scripts and tests in TypeScript**, sandboxed, with type checking and
-  completion in the editor
+  completion in the editor, for JSON and XML responses
 - **Flows:** tests over several requests, with steps, data sets, retries and a
   timeline
 - **Runs whole collections**, in the app or on the command line with JUnit and
@@ -55,16 +55,36 @@ early development, but usable.
 - **Response viewer** with search, JSONPath filter, saved examples and a history;
   click a value to test it or keep it as a variable
 - **Imports** Postman, Insomnia, Bruno, OpenAPI, WSDL (SOAP), HAR and cURL
-- **Follows the API:** an imported collection is updated from its OpenAPI
-  description, with a preview of every change; your auth, variables and scripts stay
+- **Follows the API:** an imported collection is updated from its OpenAPI or
+  WSDL description, with a preview of every change; your auth, variables and scripts stay
 - **Exports** to Postman, cURL, Playwright tests and code (JavaScript, Python, Go,
   HTTPie)
 - **Works without telemetry**, in English and German, in light and dark
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/flow-dark.png">
-  <img src="docs/images/flow-light.png" alt="A flow that signs in, orders tea and cancels the order, with the timeline of its run">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/flow-dark.webp">
+  <img src="docs/images/flow-light.webp" alt="A flow that signs in, orders tea and cancels the order, with the timeline of its run">
 </picture>
+
+<details>
+<summary>More pictures: environments, runs and SOAP</summary>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/environments-dark.webp">
+  <img src="docs/images/environments-light.webp" alt="All environments of a collection side by side in a table">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/runs-dark.webp">
+  <img src="docs/images/runs-light.webp" alt="A run of the whole collection with the tests of one request">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/soap-dark.webp">
+  <img src="docs/images/soap-light.webp" alt="A SOAP request; a value of its XML response can be tested or kept as a variable">
+</picture>
+
+</details>
 
 ## Installation
 
@@ -99,7 +119,7 @@ the app yourself, see [CONTRIBUTING.md](CONTRIBUTING.md).
 1. **Send a request:** enter a URL and press *Send* or `Ctrl+Enter`. Headers, body
    and authentication are in the tabs below the URL.
 2. **Create or import a collection** with *New* in the sidebar, e.g. from Postman,
-   Insomnia, Bruno or an OpenAPI description.
+   Insomnia, Bruno, an OpenAPI description or a WSDL.
 3. **Add an environment** for values that change, such as `baseUrl`, and use them
    as `{{baseUrl}}`. Mark passwords and tokens as secret to encrypt them.
 4. **Test the response** under *Scripts*, e.g.

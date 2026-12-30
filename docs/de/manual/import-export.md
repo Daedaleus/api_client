@@ -86,6 +86,11 @@ Adresse vor), und *OpenID Connect* nennt nur die Adresse, unter der die anderen 
 
 ## WSDL (SOAP)
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../images/soap-dark.de.webp">
+  <img src="../../images/soap-light.de.webp" alt="Ein SOAP-Request mit seinem XML-Umschlag; in der Antwort ist der Wert von grams gewählt, um ihn als Test zu prüfen oder als Variable zu übernehmen">
+</picture>
+
 *WSDL-Beschreibung (SOAP) …* liest die Beschreibung eines SOAP-Dienstes (WSDL 1.1). Meist
 findest du sie unter der Adresse des Dienstes mit `?wsdl`. Diese Adresse geht auch über
 *Von einer URL …*. Jede Operation wird ein `POST`-Request mit dem kompletten XML-Umschlag

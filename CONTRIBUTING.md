@@ -42,7 +42,7 @@ The same tasks run locally and in CI, on Windows, Linux and macOS:
 | `mise run release` | Release build of the desktop app (`target/release/`) |
 | `mise run bundle` | Installers for this system (`target/release/bundle/`) |
 | `mise run install` | Windows: release build, copy to `dist\` and a desktop shortcut "CDog" |
-| `mise run screenshots` | Windows: retake the README's pictures (`docs/images/`) with a demo collection |
+| `mise run screenshots` | Windows: retake the pictures of the README and the manual (`docs/images/`) with a demo project |
 | `mise run changelog` | Preview of the changelog for unreleased commits |
 
 `mise tasks` lists them all. Without mise, the plain `cargo` and `npm`
