@@ -45,7 +45,10 @@ fn every_page_belongs_to_the_project() {
         WebPage::License,
     ] {
         let url = page.url(ManualLanguage::En);
-        assert!(url.as_str().starts_with(REPOSITORY), "{url}");
+        let ours = [REPOSITORY, WEBSITE]
+            .iter()
+            .any(|base| url.as_str().starts_with(base));
+        assert!(ours, "{url}");
         assert_eq!(url.scheme(), "https");
     }
 }
@@ -56,9 +59,15 @@ fn the_manual_opens_in_the_language_of_the_app_and_exists() {
     for page in [WebPage::Manual, WebPage::Secrets] {
         let [german, english] = [ManualLanguage::De, ManualLanguage::En].map(|language| {
             let url = page.url(language);
-            let (_, file) = url.path().split_once("/blob/main/").unwrap();
-            assert!(docs.join(file).is_file(), "{file}");
-            file.to_owned()
+            let path = url.as_str().strip_prefix(WEBSITE).unwrap().to_owned();
+            // The website is built from these files.
+            let file = if path.ends_with('/') {
+                format!("docs{path}README.md")
+            } else {
+                format!("docs{}", path.replace(".html", ".md"))
+            };
+            assert!(docs.join(&file).is_file(), "{file}");
+            path
         });
         assert_ne!(german, english);
         assert!(german.contains("/de/"), "{german}");
