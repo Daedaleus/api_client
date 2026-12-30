@@ -55,7 +55,7 @@ jobs:
             os: windows-latest
             args: ''
             cli: windows-x64
-            targets: x86_64-pc-windows-msvc
+            target: x86_64-pc-windows-msvc
             folder: target/release/bundle
           # The oldest supported Ubuntu: programs built there also run on
           # systems with an older glibc.
@@ -63,7 +63,7 @@ jobs:
             os: ubuntu-22.04
             args: -- --bundles deb,appimage
             cli: linux-x64
-            targets: x86_64-unknown-linux-gnu
+            target: x86_64-unknown-linux-gnu
             folder: target/release/bundle
           # One file for Apple Silicon and Intel. GitHub sometimes assigns no
           # macOS runner; then start the failed job again.
@@ -71,7 +71,7 @@ jobs:
             os: macos-latest
             args: -- --target universal-apple-darwin --bundles dmg
             cli: macos-universal
-            targets: aarch64-apple-darwin x86_64-apple-darwin
+            target: universal-apple-darwin
             folder: target/universal-apple-darwin/release/bundle
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
@@ -117,26 +117,14 @@ jobs:
         shell: bash
         env:
           NAME: clidog-${{ matrix.cli }}
-          TARGETS: ${{ matrix.targets }}
+          TARGET: ${{ matrix.target }}
         run: |
-          mise run licenses:cli
           mkdir -p "cli/$NAME/licenses"
-          built=()
-          for target in $TARGETS; do
-            cargo build --release --locked -p cdog_cli --target "$target"
-            built+=("target/$target/release/clidog")
-          done
-          case "$RUNNER_OS" in
-            Windows) cp "${built[0]}.exe" "cli/$NAME/" ;;
-            macOS)
-              lipo -create "${built[@]}" -output "cli/$NAME/clidog"
-              # Without a developer account, like the app: the linker signs
-              # only the Apple Silicon half.
-              codesign --force --sign - "cli/$NAME/clidog"
-              ;;
-            *) cp "${built[0]}" "cli/$NAME/" ;;
-          esac
-          cp LICENSE-MIT LICENSE-APACHE target/third-party-cli.txt "cli/$NAME/licenses/"
+          # The one that is in the installers.
+          extension=
+          if [ "$RUNNER_OS" = Windows ]; then extension=.exe; fi
+          cp "apps/desktop/src-tauri/binaries/clidog-$TARGET$extension" "cli/$NAME/clidog$extension"
+          cp LICENSE-MIT LICENSE-APACHE apps/desktop/src-tauri/third-party-cli.txt "cli/$NAME/licenses/"
           cd cli
           if [ "$RUNNER_OS" = Windows ]; then
             7z a "../installers/$NAME.zip" "$NAME"
@@ -168,6 +156,21 @@ jobs:
           cat report.xml
           test "$code" -eq 1
           grep -q '<testsuite' report.xml
+      # Really installed: the command line runner is found by its name, and
+      # uninstalling takes its folder out of PATH again.
+      - name: Install and remove the Debian package
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y ./installers/*.deb
+          test -x /usr/bin/cdog
+          clidog --version
+          package=$(dpkg-deb --field installers/*.deb Package)
+          sudo apt-get remove -y "$package"
+          test ! -e /usr/bin/clidog
+      - name: Install and remove the app with both Windows installers
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./apps/desktop/scripts/check-installers.ps1 -Folder installers
       # The end-to-end test does not run on macOS, so at least: the installed
       # app has a valid signature, both architectures and its licenses, and
       # keeps running after the start.
@@ -181,6 +184,9 @@ jobs:
           codesign --verify --deep --strict --verbose=2 "$app"
           lipo "$app/Contents/MacOS/cdog" -verify_arch arm64 x86_64
           test -s "$app/Contents/Resources/licenses/third-party-rust.txt"
+          test -s "$app/Contents/Resources/licenses/third-party-cli.txt"
+          lipo "$app/Contents/MacOS/clidog" -verify_arch arm64 x86_64
+          "$app/Contents/MacOS/clidog" --version
           "$app/Contents/MacOS/cdog" &
           pid=$!
           sleep 15

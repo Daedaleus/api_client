@@ -1,9 +1,20 @@
 {
   "bundle": {
+    "externalBin": ["binaries/clidog"],
+    "windows": {
+      "nsis": {
+        "installerHooks": "installer/path.nsh"
+      },
+      "wix": {
+        "fragmentPaths": ["installer/path.wxs"],
+        "componentRefs": ["CommandLinePath"]
+      }
+    },
     "resources": {
       "../../../LICENSE-MIT": "licenses/LICENSE-MIT.txt",
       "../../../LICENSE-APACHE": "licenses/LICENSE-APACHE.txt",
       "third-party-rust.txt": "licenses/third-party-rust.txt",
+      "third-party-cli.txt": "licenses/third-party-cli.txt",
       "../dist/third-party-frontend.md": "licenses/third-party-frontend.md",
       "../node_modules/typescript/LICENSE.txt": "licenses/typescript-LICENSE.txt",
       "../node_modules/typescript/ThirdPartyNoticeText.txt": "licenses/typescript-third-party.txt"

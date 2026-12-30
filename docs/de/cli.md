@@ -8,8 +8,16 @@ CI-Pipelines und Skripte.
 
 ## Download
 
-Die Kommandozeile ist ein eigener Download: ein Programm ohne Installer. Die Adressen führen
-immer zur neuesten Version:
+**Mit der App:** Die Installer für Windows und das `.deb` bringen `clidog` mit. Öffne danach ein
+neues Terminal, dann ist es da. Unter macOS verlinkst du es einmal:
+
+```sh
+sudo mkdir -p /usr/local/bin
+sudo ln -s /Applications/CDog.app/Contents/MacOS/clidog /usr/local/bin/clidog
+```
+
+**Ohne die App,** zum Beispiel für die CI oder neben dem AppImage, gibt es die Kommandozeile als
+eigenen Download: ein Programm ohne Installer. Die Adressen führen immer zur neuesten Version:
 
 | System | Datei |
 |---|---|
