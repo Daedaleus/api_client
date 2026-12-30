@@ -47,3 +47,16 @@ fn order_must_be_an_array_of_strings() {
     let doc: DocumentMut = "order = [\"a\", \"b\"]".parse().unwrap();
     assert_eq!(order(doc.as_table(), &path).unwrap(), ["a", "b"]);
 }
+
+#[test]
+fn files_with_the_next_format_name_are_read() {
+    let path = PathBuf::from("a.toml");
+    let text = "format = \"cdog/request\"\nversion = 1\n";
+    let parsed = parse(&path, text, crate::format::REQUEST_FORMAT).unwrap();
+    // Opening changes nothing.
+    assert_eq!(parsed.doc.to_string(), text);
+    let error = parse(&path, text, crate::format::FOLDER_FORMAT)
+        .err()
+        .unwrap();
+    assert!(matches!(error, StorageError::WrongFormat { .. }), "{error}");
+}

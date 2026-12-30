@@ -4,6 +4,7 @@
 use std::path::Path;
 
 use ac_domain::collection::ItemId;
+use ac_domain::product::is_format;
 use toml_edit::{DocumentMut, Item, TableLike, Value};
 
 use crate::error::StorageError;
@@ -41,7 +42,7 @@ pub(crate) fn parse(
                 message: error.to_string().trim().to_owned(),
             })?;
     let found = doc.get("format").and_then(Item::as_str);
-    if found != Some(expected_format) {
+    if !found.is_some_and(|found| is_format(found, expected_format)) {
         return Err(StorageError::WrongFormat {
             path: path.to_owned(),
             expected: expected_format,

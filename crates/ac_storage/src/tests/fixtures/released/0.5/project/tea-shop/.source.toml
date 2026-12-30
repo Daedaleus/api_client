@@ -1,0 +1,12 @@
+format = "api-client/source"
+version = 1
+url = "https://api.teashop.example/openapi.json"
+
+[[requests]]
+key = "POST {{baseUrl}}/orders"
+id = "141426d3-8f15-56dd-8c49-57c8fa9725f5"
+name = "name-1"
+url = "url-1"
+headers = "headers-1"
+body = "body-1"
+docs = "docs-1"

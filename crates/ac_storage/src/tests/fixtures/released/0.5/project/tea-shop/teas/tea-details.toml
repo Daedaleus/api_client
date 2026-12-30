@@ -1,0 +1,7 @@
+format = "api-client/request"
+version = 1
+name = "Tea details"
+
+[request]
+method = "GET"
+url = "{{baseUrl}}/teas/12"

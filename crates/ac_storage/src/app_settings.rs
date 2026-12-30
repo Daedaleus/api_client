@@ -35,7 +35,7 @@ use ac_app::settings::{
 };
 use toml_edit::{Array, ArrayOfTables, DocumentMut, Item, Table, value};
 
-use crate::document;
+use crate::document::{self, Parsed};
 use crate::format::CURRENT_VERSION;
 
 /// File name in the configuration folder.
@@ -72,6 +72,18 @@ impl FileSettings {
         }
     }
 
+    /// The file as it is; `None` if there is none yet.
+    fn read(&self) -> Result<Option<Parsed>, SettingsError> {
+        let text = match std::fs::read_to_string(&self.path) {
+            Ok(text) => text,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+            Err(error) => return Err(self.failed(error)),
+        };
+        document::parse(&self.path, &text, FORMAT)
+            .map(Some)
+            .map_err(|error| SettingsError(error.to_string()))
+    }
+
     fn failed(&self, detail: impl std::fmt::Display) -> SettingsError {
         SettingsError(format!("{}: {detail}", self.path.display()))
     }
@@ -79,21 +91,18 @@ impl FileSettings {
 
 impl SettingsStore for FileSettings {
     fn load(&self) -> Result<AppSettings, SettingsError> {
-        let text = match std::fs::read_to_string(&self.path) {
-            Ok(text) => text,
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-                return Ok(AppSettings::default());
-            }
-            Err(error) => return Err(self.failed(error)),
-        };
-        let parsed = document::parse(&self.path, &text, FORMAT)
-            .map_err(|error| SettingsError(error.to_string()))?;
-        settings_from(&parsed.doc).map_err(|detail| self.failed(detail))
+        match self.read()? {
+            None => Ok(AppSettings::default()),
+            Some(parsed) => settings_from(&parsed.doc).map_err(|detail| self.failed(detail)),
+        }
     }
 
     fn save(&self, settings: &AppSettings) -> Result<(), SettingsError> {
-        if self.path.exists() && self.load().is_err() {
-            // Never overwrite what cannot be read: keep it next to the new file.
+        let newer = matches!(self.read(), Ok(Some(parsed)) if parsed.read_only());
+        if self.path.exists() && (newer || self.load().is_err()) {
+            // Never overwrite what cannot be read, or what a newer version
+            // wrote and this one knows only in part: keep it next to the new
+            // file.
             let backup = self.path.with_extension(format!("toml.{}.bak", now_ms()));
             std::fs::rename(&self.path, &backup).map_err(|error| self.failed(error))?;
         }

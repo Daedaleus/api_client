@@ -1,0 +1,20 @@
+format = "api-client/settings"
+version = 1
+
+[proxy]
+mode = "manual"
+url = "http://proxy:8080"
+no_proxy = "localhost,.internal"
+
+[tls]
+ca_certificates = ["C:/certs/ca.pem"]
+
+[[tls.client_certificates]]
+host = "*.internal"
+certificate = "C:/certs/me.pem"
+key = "C:/certs/me.key"
+passphrase = "c2VhbGVk"
+
+[[tls.client_certificates]]
+host = "api.example.com:8443"
+certificate = "C:/certs/me.p12"

@@ -1,0 +1,1 @@
+{"version":1,"entry":{"id":"01a2c747-f101-7527-982f-7e2ad3cfc1a0","atMs":1798639710465,"collection":null,"request":{"method":"GET","url":"https://api.teashop.example/teas","headers":[],"body":null},"outcome":{"kind":"failed","key":"error.request","args":{}}}}

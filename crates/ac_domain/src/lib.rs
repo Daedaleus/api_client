@@ -16,6 +16,7 @@
 //! - [`environment`]: environments, variables and `{{name}}` placeholders.
 //! - [`params`]: path variables (`/users/:id`) and switched-off query
 //!   parameters.
+//! - [`product`]: the names files say what they are with.
 //! - [`scope`]: which value wins when variables are defined in several
 //!   places (collection, environment, folders, request).
 //! - [`tls`]: whether server certificates are checked (inherited).
@@ -35,6 +36,7 @@ pub mod environment_tree;
 pub mod example;
 pub mod exchange;
 pub mod params;
+pub mod product;
 pub mod protocol;
 pub mod scope;
 pub mod script;

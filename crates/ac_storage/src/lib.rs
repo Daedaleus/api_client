@@ -57,6 +57,9 @@ pub mod load;
 pub mod names;
 mod order;
 pub mod project_file;
+#[cfg(test)]
+#[path = "tests/released.rs"]
+mod released;
 pub mod remove;
 pub mod request_file;
 mod rows;
