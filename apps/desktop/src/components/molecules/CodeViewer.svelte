@@ -15,9 +15,11 @@
     language?: CodeLanguage;
     /** Accessible name. */
     label: string;
+    /** The cursor was put somewhere in the text (from its start). */
+    onplace?: ((offset: number) => void) | undefined;
   }
 
-  let { text, language = 'plain', label }: Props = $props();
+  let { text, language = 'plain', label, onplace }: Props = $props();
 
   let host = $state<HTMLDivElement>();
   let view: EditorView | undefined;
@@ -39,6 +41,9 @@
       highlightSelectionMatches(),
       keymap.of([...searchKeymap, ...foldKeymap, ...defaultKeymap]),
       EditorView.contentAttributes.of({ 'aria-label': label, 'aria-readonly': 'true' }),
+      EditorView.updateListener.of((update) => {
+        if (update.selectionSet) onplace?.(update.state.selection.main.head);
+      }),
       codeTheme,
       layout,
     ];

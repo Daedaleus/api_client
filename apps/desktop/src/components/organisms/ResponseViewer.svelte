@@ -13,9 +13,11 @@
     onsavebody?: (() => void) | undefined;
     /** Keeps the response as an example of the request; missing when it cannot be. */
     onsaveexample?: (() => void) | undefined;
+    /** Adds code to the request's script after the response. */
+    onscript?: ((code: string) => void) | undefined;
   }
 
-  let { outcome, sending, onsavebody, onsaveexample }: Props = $props();
+  let { outcome, sending, onsavebody, onsaveexample, onscript }: Props = $props();
 
   type Tab = 'body' | 'headers' | 'tests' | 'logs';
   let tab = $state<Tab>('body');
@@ -107,6 +109,7 @@
           contentType={outcome.headers.find(({ name }) => name.toLowerCase() === 'content-type')
             ?.value}
           onsave={onsavebody}
+          {onscript}
         />
       {:else}
         <table class="response__headers">

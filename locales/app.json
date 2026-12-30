@@ -131,6 +131,19 @@
     "en": "The shown body is no complete JSON (maybe shortened) – it cannot be filtered."
   },
   "response.copy_body": { "de": "Body kopieren", "en": "Copy body" },
+  "response.value": { "de": "Gewählter Wert", "en": "Chosen value" },
+  "response.as_test": { "de": "Als Test prüfen", "en": "Check in a test" },
+  "response.as_variable": { "de": "Als Variable", "en": "Keep as variable" },
+  "response.copy_path": { "de": "Pfad kopieren", "en": "Copy path" },
+  "response.value_test": {
+    "de": "Test steht im Skript nach der Response",
+    "en": "Test added to the script after the response"
+  },
+  "response.value_variable": {
+    "de": "Variable steht im Skript nach der Response",
+    "en": "Variable added to the script after the response"
+  },
+  "response.value_path": { "de": "Pfad kopiert", "en": "Path copied" },
   "response.copy_result": { "de": "Ergebnis kopieren", "en": "Copy result" },
   "response.copied": { "de": "Kopiert", "en": "Copied" },
   "response.save_body": { "de": "Speichern …", "en": "Save …" },
