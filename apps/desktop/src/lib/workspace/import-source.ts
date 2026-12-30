@@ -5,7 +5,7 @@ import type { FileFilter, PickOptions } from '../api';
 import { i18n } from '../i18n/i18n.svelte';
 
 /** The formats the app imports. */
-export type ImportFormat = 'postman' | 'insomnia' | 'openapi' | 'har' | 'bruno';
+export type ImportFormat = 'postman' | 'insomnia' | 'openapi' | 'wsdl' | 'har' | 'bruno';
 
 /** The file a Bruno collection is recognised by, in its folder. */
 export const BRUNO_MARKER = 'bruno.json';
@@ -35,6 +35,10 @@ const SOURCES: Record<ImportFormat, Source> = {
     title: 'import.title_openapi',
     filter: { name: 'import.filter_openapi', extensions: ['json', 'yaml', 'yml'] },
   },
+  wsdl: {
+    title: 'import.title_wsdl',
+    filter: { name: 'import.filter_wsdl', extensions: ['wsdl', 'xml'] },
+  },
   bruno: { title: 'import.title_bruno', filter: null },
 };
 
@@ -60,7 +64,10 @@ export function updateOptions(): PickOptions {
   return {
     title: i18n.t('update.title_file'),
     filters: [
-      { name: i18n.t('update.filter_file'), extensions: ['json', 'yaml', 'yml', 'har'] },
+      {
+        name: i18n.t('update.filter_file'),
+        extensions: ['json', 'yaml', 'yml', 'har', 'wsdl', 'xml'],
+      },
       { name: i18n.t('import.filter_all'), extensions: ['*'] },
     ],
   };

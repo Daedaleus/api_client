@@ -79,6 +79,9 @@ tauri-plugin-dialog = "2"
 rfd = { version = "0.18", default-features = false }
 tauri-specta = { version = "=2.0.0-rc.29", features = ["derive"] }
 thiserror = "2"
+# roxmltree: reading WSDL descriptions and their XML schemas (pure Rust, does
+# not expand external entities).
+roxmltree = "0.21"
 # yaml-rust2: reading OpenAPI descriptions written in YAML (pure Rust,
 # maintained; serde_yaml is not any more).
 yaml-rust2 = "0.13"

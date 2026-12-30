@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<wsdl:definitions name="TeaShop" targetNamespace="urn:tea:service"
+    xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/" xmlns:tns="urn:tea:service"
+    xmlns:o="urn:tea:orders" xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+    xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/"
+    xmlns:soap12="http://schemas.xmlsoap.org/wsdl/soap12/"
+    xmlns:http="http://schemas.xmlsoap.org/wsdl/http/">
+  <wsdl:types>
+    <xsd:schema targetNamespace="urn:tea:wsdl">
+      <xsd:import namespace="urn:tea:orders" schemaLocation="types/orders.xsd"/>
+    </xsd:schema>
+  </wsdl:types>
+  <wsdl:message name="OrderIn"><wsdl:part name="body" element="o:PlaceOrder"/></wsdl:message>
+  <wsdl:message name="OrderOut"><wsdl:part name="body" element="o:PlaceOrderResponse"/></wsdl:message>
+  <wsdl:message name="Session"><wsdl:part name="session" element="o:Session"/></wsdl:message>
+  <wsdl:message name="PingIn"/>
+  <wsdl:portType name="Orders">
+    <wsdl:operation name="PlaceOrder">
+      <wsdl:documentation>Orders a tea.</wsdl:documentation>
+      <wsdl:input message="tns:OrderIn"/>
+      <wsdl:output message="tns:OrderOut"/>
+      <wsdl:fault name="SoldOut" message="tns:OrderOut"/>
+    </wsdl:operation>
+    <wsdl:operation name="Ping"><wsdl:input message="tns:PingIn"/></wsdl:operation>
+  </wsdl:portType>
+  <wsdl:binding name="Orders11" type="tns:Orders">
+    <soap:binding transport="http://schemas.xmlsoap.org/soap/http"/>
+    <wsdl:operation name="PlaceOrder">
+      <soap:operation soapAction="urn:tea:PlaceOrder" style="document"/>
+      <wsdl:input>
+        <soap:header message="tns:Session" part="session" use="literal"/>
+        <soap:body use="literal"/>
+      </wsdl:input>
+      <wsdl:output><soap:body use="literal"/></wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="Ping">
+      <soap:operation soapAction=""/>
+      <wsdl:input><soap:body use="literal"/></wsdl:input>
+    </wsdl:operation>
+  </wsdl:binding>
+  <wsdl:binding name="Orders12" type="tns:Orders">
+    <soap12:binding transport="http://schemas.xmlsoap.org/soap/http"/>
+    <wsdl:operation name="PlaceOrder">
+      <soap12:operation soapAction="urn:tea:PlaceOrder"/>
+      <wsdl:input><soap12:body use="literal"/></wsdl:input>
+    </wsdl:operation>
+  </wsdl:binding>
+  <wsdl:binding name="OrdersGet" type="tns:Orders"><http:binding verb="GET"/></wsdl:binding>
+  <wsdl:service name="TeaShopService">
+    <wsdl:documentation>Tea by the cup.</wsdl:documentation>
+    <wsdl:port name="OrdersSoap" binding="tns:Orders11">
+      <soap:address location="http://tea.example:8080/Orders.asmx"/>
+    </wsdl:port>
+    <wsdl:port name="OrdersSoap12" binding="tns:Orders12">
+      <soap12:address location="https://other.example/Orders.asmx"/>
+    </wsdl:port>
+    <wsdl:port name="OrdersHttpGet" binding="tns:OrdersGet">
+      <http:address location="http://tea.example:8080/Orders.asmx"/>
+    </wsdl:port>
+  </wsdl:service>
+</wsdl:definitions>

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xs:schema targetNamespace="urn:tea:orders" elementFormDefault="qualified"
+    xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:o="urn:tea:orders">
+  <xs:include schemaLocation="common.xsd"/>
+  <xs:element name="PlaceOrder">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="tea" type="o:Tea">
+          <xs:annotation><xs:documentation>What to brew</xs:documentation></xs:annotation>
+        </xs:element>
+        <xs:element name="cups" type="xs:int" default="2"/>
+        <xs:element name="note" type="xs:string" minOccurs="0"/>
+        <xs:element name="topping" type="o:Topping" minOccurs="0" maxOccurs="unbounded"/>
+        <xs:choice>
+          <xs:element name="card" type="xs:string"/>
+          <xs:element name="cash" type="xs:boolean"/>
+        </xs:choice>
+        <xs:element name="customer" type="o:Customer"/>
+      </xs:sequence>
+      <xs:attribute name="channel" type="xs:string" use="required" fixed="a &amp; b"/>
+      <xs:attribute name="trace" type="xs:string"/>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="PlaceOrderResponse">
+    <xs:complexType><xs:sequence>
+      <xs:element name="ready" type="xs:dateTime"/>
+      <xs:element name="price" type="o:Money"/>
+    </xs:sequence></xs:complexType>
+  </xs:element>
+  <xs:element name="Session" type="xs:string"/>
+</xs:schema>

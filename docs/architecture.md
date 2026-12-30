@@ -51,7 +51,7 @@ former ones, so that files, folders and variables from then still work.
 | `cdog_storage` | M2 | File format, migrations, backups |
 | `cdog_secrets` | M3 | age encryption, recipients, key store |
 | `cdog_scripting` | M4 | JavaScript engine, TypeScript transpiling, sandbox, checker and completion |
-| `cdog_interchange` | M6 | Import (Postman, Insomnia, Bruno, OpenAPI, HAR, cURL), export (Postman, cURL, code snippets, Playwright), data files |
+| `cdog_interchange` | M6 | Import (Postman, Insomnia, Bruno, OpenAPI, WSDL, HAR, cURL), export (Postman, cURL, code snippets, Playwright), data files |
 | `cdog_cli` | M6 | Command line runner for CI |
 
 ## Application layer (`cdog_app`)

@@ -15,6 +15,8 @@ use cdog_domain::environment::Variable;
 use cdog_domain::source::{Fingerprints, SourceField, SourceRequest};
 use sha2::{Digest, Sha256};
 
+use crate::wsdl::Version;
+
 /// Bytes of the hash that are kept: enough to tell versions of a field
 /// apart, short enough for readable diffs.
 const FINGERPRINT_BYTES: usize = 8;
@@ -252,12 +254,14 @@ fn match_up(candidates: &mut [Known], incoming: &[(Vec<&Folder>, &Request)]) -> 
     let mut matches = vec![None; incoming.len()];
     for by_name in [true, false] {
         for (matched, (_, request)) in matches.iter_mut().zip(incoming) {
-            if matched.is_some() {
+            // SOAP operations differ in nothing but the name.
+            let only_name = !by_name && Version::of_body(&request.body).is_some();
+            if matched.is_some() || only_name {
                 continue;
             }
             let (key, name) = (key(request), fingerprint(request, SourceField::Name));
             *matched = candidates.iter().position(|known| {
-                !known.used && known.key == key && (!by_name || known.name == name)
+                !known.used && is_same_key(&known.key, &key) && (!by_name || known.name == name)
             });
             if let Some(index) = *matched {
                 candidates[index].used = true;
@@ -411,7 +415,24 @@ fn lines(rows: impl Iterator<Item = (bool, String)>) -> String {
 /// (names and parameters change more often than paths).
 fn key(request: &Request) -> String {
     let path = request.url.split('?').next().unwrap_or_default();
-    format!("{} {path}", request.method.as_str())
+    let key = format!("{} {path}", request.method.as_str());
+    // A service can offer both versions at the same address.
+    match Version::of_body(&request.body) {
+        Some(version) => format!("{key}{}", soap_mark(version)),
+        None => key,
+    }
+}
+
+fn soap_mark(version: Version) -> String {
+    format!(" ({})", version.name())
+}
+
+/// Whether both keys mean the same; up to version 0.6 SOAP was not marked.
+fn is_same_key(known: &str, key: &str) -> bool {
+    let unmarked = [Version::V11, Version::V12]
+        .iter()
+        .find_map(|version| key.strip_suffix(&soap_mark(*version)));
+    known == key || unmarked == Some(known)
 }
 
 fn source_request(request: &Request, id: ItemId) -> SourceRequest {

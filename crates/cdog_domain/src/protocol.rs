@@ -110,6 +110,8 @@ pub enum StatusClass {
 }
 
 impl StatusCode {
+    /// `200 OK`.
+    pub const OK: Self = Self(200);
     /// `401 Unauthorized`: the server asks for (other) credentials.
     pub const UNAUTHORIZED: Self = Self(401);
 

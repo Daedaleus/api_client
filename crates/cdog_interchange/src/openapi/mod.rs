@@ -13,7 +13,7 @@
 //! - this file: the tree.
 //! - `servers`: `baseUrl` and environments.
 //! - `request`: one operation as a request, with its `parameters` and `body`.
-//! - `details`: parameters, fields and responses as docs, in a `table`.
+//! - `details`: parameters, fields and responses as docs, in a table.
 //! - `responses`: responses as examples.
 //! - `security`: security schemes as auth.
 //! - `shared_auth`: auth moved to the collection and its folders.
@@ -33,7 +33,6 @@ mod security;
 mod servers;
 mod shared_auth;
 pub(crate) mod swagger2;
-mod table;
 
 use cdog_domain::auth::Auth;
 use cdog_domain::collection::{Collection, Folder, Item, ItemId};

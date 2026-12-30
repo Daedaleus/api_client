@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Without a namespace of its own: it takes on that of orders.xsd. -->
+<xs:schema elementFormDefault="qualified" xmlns:xs="http://www.w3.org/2001/XMLSchema">
+  <xs:simpleType name="Tea">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="green"/><xs:enumeration value="black"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:complexType name="Topping">
+    <xs:sequence>
+      <xs:element name="name" type="xs:string"/>
+      <xs:element name="with" type="Topping" minOccurs="0"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="Customer" abstract="true">
+    <xs:sequence><xs:element name="id" type="xs:long"/></xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="Member">
+    <xs:complexContent><xs:extension base="Customer">
+      <xs:sequence><xs:group ref="Discount"/></xs:sequence>
+    </xs:extension></xs:complexContent>
+  </xs:complexType>
+  <xs:group name="Discount">
+    <xs:sequence><xs:element name="percent" type="xs:decimal"/></xs:sequence>
+  </xs:group>
+  <xs:complexType name="Money">
+    <xs:simpleContent><xs:extension base="xs:decimal">
+      <xs:attribute name="currency" type="xs:string" use="required"/>
+    </xs:extension></xs:simpleContent>
+  </xs:complexType>
+</xs:schema>

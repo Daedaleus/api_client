@@ -10,7 +10,14 @@
   let { workspace }: { workspace: Workspace } = $props();
 
   /** Tools whose exports can be imported from a file or folder. */
-  const FORMATS: readonly ImportFormat[] = ['openapi', 'postman', 'insomnia', 'bruno', 'har'];
+  const FORMATS: readonly ImportFormat[] = [
+    'openapi',
+    'postman',
+    'insomnia',
+    'bruno',
+    'wsdl',
+    'har',
+  ];
 
   let input = $state('');
   let busy = $state(false);

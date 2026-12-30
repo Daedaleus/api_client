@@ -7,7 +7,7 @@ use serde_json::Value;
 use url::Url;
 
 use crate::insomnia::v5::Format5;
-use crate::{har, insomnia, openapi, postman};
+use crate::{har, insomnia, openapi, postman, wsdl};
 
 /// A converted collection.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -109,11 +109,11 @@ pub enum ItemSetting {
 /// Why a file cannot be imported.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum ImportError {
-    /// Neither JSON nor YAML.
-    #[error("neither JSON nor YAML: {0}")]
+    /// Neither JSON, YAML nor XML.
+    #[error("neither JSON, YAML nor XML: {0}")]
     Parse(String),
     /// A format this program does not read.
-    #[error("not a Postman, Insomnia, HAR or OpenAPI file")]
+    #[error("not a Postman, Insomnia, HAR, OpenAPI or WSDL file")]
     Unknown,
     /// A folder without `bruno.json`: no Bruno collection.
     #[error("no Bruno collection here (bruno.json is missing)")]
@@ -121,13 +121,20 @@ pub enum ImportError {
     /// Swagger before 2.0, e.g. `1.2`.
     #[error("Swagger {0} is not supported, only Swagger 2.0 and OpenAPI 3")]
     OldSwagger(String),
+    /// WSDL 2.0, which hardly any service uses.
+    #[error("WSDL 2.0 is not supported, only WSDL 1.1")]
+    NewWsdl,
+    /// A WSDL description without operations to call over SOAP and HTTP.
+    #[error("this WSDL file describes no SOAP service over HTTP")]
+    NoSoap,
     /// An Insomnia file (format 5) without requests, e.g. `environment`.
     #[error("this Insomnia file holds no requests ({0}); export a collection instead")]
     InsomniaKind(String),
 }
 
 /// Converts a Postman collection, an Insomnia export, a HAR file or an
-/// `OpenAPI` 3 or Swagger 2.0 description (JSON or YAML), whichever `text` is.
+/// `OpenAPI` 3 or Swagger 2.0 description (JSON or YAML) or a WSDL 1.1
+/// description, whichever `text` is.
 ///
 /// # Errors
 /// [`ImportError`] if the text is none of them.
@@ -142,6 +149,9 @@ pub fn import_collection(text: &str) -> Result<Imported, ImportError> {
 /// # Errors
 /// [`ImportError`] if the text is none of the formats.
 pub fn import_collection_from(text: &str, origin: Option<&Url>) -> Result<Imported, ImportError> {
+    if wsdl::is_xml(text) {
+        return wsdl::import(&[wsdl::Source::alone(text, origin)]);
+    }
     from_document(parse(text)?, origin)
 }
 

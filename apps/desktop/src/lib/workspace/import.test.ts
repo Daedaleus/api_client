@@ -158,7 +158,7 @@ describe('collection import', () => {
     api.answers.push({ type: 'collectionImported', collection: shop(), skipped: [] });
     const importing = workspace.importFromUrl();
     const field = await screen.findByLabelText(
-      'Address of the OpenAPI description or Postman collection',
+      'Address of the OpenAPI or WSDL description or Postman collection',
     );
     await userEvent.type(field, 'https://example.com/openapi.json{Enter}');
     await importing;
@@ -168,7 +168,9 @@ describe('collection import', () => {
     api.answers.push({ fail: { key: 'error.import_download', args: { detail: 'status 404' } } });
     const failing = workspace.importFromUrl();
     await userEvent.type(
-      await screen.findByLabelText('Address of the OpenAPI description or Postman collection'),
+      await screen.findByLabelText(
+        'Address of the OpenAPI or WSDL description or Postman collection',
+      ),
       'https://example.com/gone{Enter}',
     );
     await failing;
@@ -182,7 +184,9 @@ describe('collection import', () => {
     const refused = { fail: { key: 'error.import_login', args: { host: 'example.com' } } };
     const enterUrl = async () =>
       userEvent.type(
-        await screen.findByLabelText('Address of the OpenAPI description or Postman collection'),
+        await screen.findByLabelText(
+          'Address of the OpenAPI or WSDL description or Postman collection',
+        ),
         `${url}{Enter}`,
       );
     api.answers.push(refused, refused, {

@@ -26,7 +26,7 @@ code. No account, no cloud: everything stays on your machine.
 6. [Scripts and tests](../scripting.md) – TypeScript before the request and
    after the response, tests, scripts from Postman and Bruno.
 7. [Import and export](import-export.md) – Postman (also export),
-   Insomnia, HAR, Bruno, OpenAPI, cURL.
+   Insomnia, HAR, Bruno, OpenAPI, WSDL (SOAP), cURL.
 8. [History](history.md) – every request you sent.
 9. [Keyboard shortcuts](shortcuts.md)
 10. [Settings](settings.md) – language, proxy, extra CA certificates,

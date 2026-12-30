@@ -1,6 +1,6 @@
 [package]
 name = "cdog_interchange"
-description = "Import and export: Postman, Insomnia, HAR, Bruno, OpenAPI, cURL and code snippets."
+description = "Import and export: Postman, Insomnia, HAR, Bruno, OpenAPI, WSDL, cURL and code snippets."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -19,6 +19,7 @@ serde_json = { workspace = true, features = ["preserve_order"] }
 # Fingerprints of imported requests.
 sha2.workspace = true
 percent-encoding.workspace = true
+roxmltree.workspace = true
 rmpv.workspace = true
 shell-words.workspace = true
 thiserror.workspace = true
