@@ -23,7 +23,16 @@ export type DialogRequest =
       remember: boolean;
       answer(login: Login | null): void;
     }
-  | { kind: 'confirm'; title: UserText; message: UserText; answer(ok: boolean): void }
+  | {
+      kind: 'confirm';
+      title: UserText;
+      message: UserText;
+      /** What it is about, if it is several things. */
+      items: UserText[];
+      /** What the button says instead of OK. */
+      ok: UserText;
+      answer(ok: boolean): void;
+    }
   | {
       kind: 'choose';
       title: UserText;
@@ -41,6 +50,8 @@ export type DialogRequest =
       items: UserText[];
       answer(ok: boolean): void;
     };
+
+const OK: UserText = { key: 'dialog.ok', args: {} };
 
 export class Dialogs {
   current = $state<DialogRequest | null>(null);
@@ -131,12 +142,18 @@ export class Dialogs {
   }
 
   /** Asks for a confirmation; resolves to `true` if confirmed. */
-  confirm(title: UserText, message: UserText): Promise<boolean> {
+  confirm(
+    title: UserText,
+    message: UserText,
+    { items = [], ok = OK }: { items?: UserText[]; ok?: UserText } = {},
+  ): Promise<boolean> {
     return new Promise((resolve) => {
       this.current = {
         kind: 'confirm',
         title,
         message,
+        items,
+        ok,
         answer: (ok) => {
           this.current = null;
           resolve(ok);

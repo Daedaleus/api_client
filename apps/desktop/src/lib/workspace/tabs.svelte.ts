@@ -6,12 +6,15 @@ import { toUserText } from '../errors';
 import type { AppEvent, CollectionView, OutgoingRequest, RunOutcome, SendContext } from '../types';
 import { DefaultsTab } from './defaults-tab.svelte';
 import { RequestTab } from './request-tab.svelte';
-import type { StoredPage, StoredSession } from './session';
+import { isEmptyScratch, type StoredPage, type StoredSession } from './session';
 import { SocketsState } from './socket.svelte';
 import { requestIds } from './tree';
 
 /** A request, or the page of a collection or folder. */
 export type AnyTab = RequestTab | DefaultsTab;
+
+/** How many closed requests can be opened again. */
+const CLOSED_TABS = 20;
 
 export class TabsState {
   /** All tabs as they are shown. */
@@ -26,6 +29,9 @@ export class TabsState {
   /** Results that arrived before their acknowledgement; never rendered, so not reactive. */
   // eslint-disable-next-line svelte/prefer-svelte-reactivity
   readonly #early = new Map<number, RunOutcome>();
+
+  /** Requests the user closed, the last one at the end. */
+  #closed = $state<RequestTab[]>([]);
 
   constructor(api: Api) {
     this.#api = api;
@@ -59,6 +65,14 @@ export class TabsState {
 
   activate(key: string): void {
     this.activeKey = key;
+  }
+
+  /** Shows the tab `by` places further, from the last on to the first. */
+  step(by: 1 | -1): void {
+    const count = this.all.length;
+    const index = this.all.findIndex((tab) => tab.key === this.activeKey);
+    const next = this.all[(index + by + count) % count];
+    if (next) this.activeKey = next.key;
   }
 
   openScratch(): RequestTab {
@@ -99,6 +113,27 @@ export class TabsState {
     if (this.activeKey === key) {
       this.activeKey = (this.all[index] ?? this.all[index - 1])?.key ?? null;
     }
+  }
+
+  /** Closes a tab for the user, who can open it again. */
+  dismiss(key: string): void {
+    const tab = this.all.find((tab) => tab.key === key);
+    this.close(key);
+    if (tab instanceof RequestTab && !isEmptyScratch(tab)) {
+      this.#closed = [...this.#closed, tab].slice(-CLOSED_TABS);
+    }
+  }
+
+  get canReopen(): boolean {
+    return this.#closed.length > 0;
+  }
+
+  /** Opens the request closed last again; one that was never saved with its draft. */
+  async reopen(): Promise<void> {
+    const tab = this.#closed.pop();
+    if (!tab) return;
+    if (tab.saved) await this.openSaved(tab.saved.collectionId, tab.saved.requestId);
+    else this.add(tab);
   }
 
   /** Closes the tabs of a collection that is closed. */

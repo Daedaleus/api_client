@@ -222,6 +222,11 @@ export class EnvironmentTable {
     this.#dropIfEmpty(collection.id);
   }
 
+  /** The collections with changes that are not saved. */
+  get unsaved(): string[] {
+    return Object.keys(this.#edits);
+  }
+
   discard(): void {
     if (this.collection) delete this.#edits[this.collection.id];
     this.error = null;

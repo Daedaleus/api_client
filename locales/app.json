@@ -917,6 +917,8 @@
   "menu.import_curl": { "de": "cURL-Befehl einfügen …", "en": "Paste cURL command …" },
   "menu.more": { "de": "Aktionen für „{name}“", "en": "Actions for “{name}”" },
   "shortcut.new_request": { "de": "Strg+N", "en": "Ctrl+N" },
+  "shortcut.reopen_tab": { "de": "Strg+Umschalt+T", "en": "Ctrl+Shift+T" },
+  "shortcut.close_tab": { "de": "Strg+W", "en": "Ctrl+W" },
   "shortcut.send": { "de": "Strg+Enter", "en": "Ctrl+Enter" },
   "shortcut.environment": { "de": "Strg+E", "en": "Ctrl+E" },
   "shortcut.hint": { "de": "{action} ({keys})", "en": "{action} ({keys})" },
@@ -1226,6 +1228,24 @@
     "en": "Move environment “{name}” to the trash?"
   },
   "dialog.new_environment": { "de": "Neue Umgebung", "en": "New environment" },
+  "quit.title": { "de": "CDog beenden?", "en": "Quit CDog?" },
+  "quit.message": {
+    "de": "Das ist nicht gespeichert und geht verloren:",
+    "en": "This is not saved and will be lost:"
+  },
+  "quit.collection": { "de": "Collection „{name}“", "en": "Collection “{name}”" },
+  "quit.environments": {
+    "de": "Änderungen an den Umgebungen von „{name}“",
+    "en": "Changes to the environments of “{name}”"
+  },
+  "quit.anyway": { "de": "Trotzdem beenden", "en": "Quit anyway" },
+  "tab.actions": { "de": "Aktionen für den Tab", "en": "Tab actions" },
+  "tab.close_others": { "de": "Andere schließen", "en": "Close others" },
+  "tab.close_right": { "de": "Rechts davon schließen", "en": "Close to the right" },
+  "tab.close_all": { "de": "Alle schließen", "en": "Close all" },
+  "tab.reopen": { "de": "Geschlossenen Tab wieder öffnen", "en": "Reopen closed tab" },
+  "layout.sidebar": { "de": "Breite der Seitenleiste", "en": "Width of the sidebar" },
+  "layout.request": { "de": "Höhe des Requests", "en": "Height of the request" },
   "dialog.discard": { "de": "Änderungen verwerfen?", "en": "Discard changes?" },
   "dialog.discard_collection": {
     "de": "Collection verwerfen?",

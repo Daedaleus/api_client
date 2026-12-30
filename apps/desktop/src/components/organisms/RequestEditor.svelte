@@ -389,7 +389,7 @@
   }
 
   .request-editor__panel {
-    max-height: 40vh;
+    max-height: var(--request-panel-height, 40vh);
     overflow-y: auto;
   }
 

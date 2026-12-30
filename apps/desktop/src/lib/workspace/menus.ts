@@ -4,6 +4,7 @@
 import { i18n } from '../i18n/i18n.svelte';
 import { entry, separator, type MenuItem } from '../menu';
 import type { CollectionView, ProjectView, TreeItemView } from '../types';
+import type { AnyTab } from './tabs.svelte';
 import type { Workspace } from './workspace.svelte';
 
 /** "New": requests, collections and imports (opening is a button of its own). */
@@ -35,6 +36,39 @@ export function newMenu(workspace: Workspace): MenuItem[] {
     ]),
     separator,
     entry('read-signalr', i18n.t('menu.read_signalr'), () => workspace.signalr.open()),
+  ];
+}
+
+/** Closing one or several tabs. */
+export function tabMenu(workspace: Workspace, tab: AnyTab): MenuItem[] {
+  const { all } = workspace.tabs;
+  const others = all.filter(({ key }) => key !== tab.key);
+  const right = all.slice(all.findIndex(({ key }) => key === tab.key) + 1);
+  return [
+    entry(
+      'close-tab',
+      i18n.t('tab.close'),
+      () => workspace.closeTab(tab),
+      i18n.t('shortcut.close_tab'),
+    ),
+    ...(others.length > 0
+      ? [entry('close-others', i18n.t('tab.close_others'), () => workspace.closeTabs(others))]
+      : []),
+    ...(right.length > 0
+      ? [entry('close-right', i18n.t('tab.close_right'), () => workspace.closeTabs(right))]
+      : []),
+    entry('close-all', i18n.t('tab.close_all'), () => workspace.closeTabs([...all])),
+    ...(workspace.tabs.canReopen
+      ? [
+          separator,
+          entry(
+            'reopen-tab',
+            i18n.t('tab.reopen'),
+            () => workspace.reopenTab(),
+            i18n.t('shortcut.reopen_tab'),
+          ),
+        ]
+      : []),
   ];
 }
 

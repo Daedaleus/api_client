@@ -148,7 +148,7 @@ page has these sections:
 
 An [imported](import-export.md) collection first lives in a temporary folder
 and is marked *not saved* in the sidebar. It disappears
-when you close it or quit the app. Click *not saved* (or *Save as …* in its
+when you close it or quit the app; the app asks before. Click *not saved* (or *Save as …* in its
 menu) to move it to a folder of your choice.
 
 ## Closing

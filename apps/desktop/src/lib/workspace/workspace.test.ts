@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { FakeApi, OK, changed, memoryStorage, shop } from '../../test/fake-api';
 import type { TreeItemView } from '../types';
+import { tabMenu } from './menus';
 import { Workspace } from './workspace.svelte';
 
 /** A workspace with `Shop` open. */
@@ -231,6 +232,79 @@ describe('Workspace', () => {
     await closing;
     expect(workspace.collections.collections).toHaveLength(0);
     expect(workspace.tabs.tabs).not.toContain(tab);
+  });
+
+  it('asks before quitting only if something would be lost', async () => {
+    const { workspace } = await setup();
+    await workspace.openRequest('c1', 'r2');
+    // A draft is there again at the next start.
+    workspace.tabs.active!.draft.url = 'changed';
+    expect(await workspace.mayQuit()).toBe(true);
+
+    workspace.collections.collections[0]!.temporary = true;
+    const staying = workspace.mayQuit();
+    expect(workspace.dialogs.current).toMatchObject({
+      items: [{ key: 'quit.collection', args: { name: 'Shop' } }],
+    });
+    // Closing the window once more does not ask twice.
+    expect(await workspace.mayQuit()).toBe(false);
+    await answer(workspace, false);
+    expect(await staying).toBe(false);
+
+    const quitting = workspace.mayQuit();
+    await answer(workspace, true);
+    expect(await quitting).toBe(true);
+  });
+
+  it('closes several tabs with one question', async () => {
+    const { workspace } = await setup();
+    const { tabs } = workspace;
+    await workspace.openRequest('c1', 'r2');
+    const first = tabs.active!;
+    const [second, third] = [tabs.openScratch(), tabs.openScratch()];
+    tabs.step(1);
+    expect(tabs.activeKey).toBe(first.key);
+    tabs.step(-1);
+    expect(tabs.activeKey).toBe(third.key);
+
+    const choose = (id: string) => {
+      const item = tabMenu(workspace, second).find((item) => 'id' in item && item.id === id);
+      if (item?.kind === 'entry') item.onSelect?.();
+    };
+    choose('close-right');
+    await vi.waitFor(() => expect(tabs.all.map(({ key }) => key)).toEqual([first.key, second.key]));
+    first.draft.url = 'changed';
+    choose('close-others');
+    await answer(workspace, true);
+    await vi.waitFor(() => expect(tabs.all.map(({ key }) => key)).toEqual([second.key]));
+    choose('close-all');
+    await vi.waitFor(() => expect(tabs.all).toHaveLength(0));
+    tabs.step(1);
+    expect(tabs.activeKey).toBeNull();
+  });
+
+  it('opens closed requests again', async () => {
+    const { api, workspace } = await setup();
+    const { tabs } = workspace;
+    await workspace.closeTab(tabs.openScratch());
+    expect(tabs.canReopen).toBe(false);
+
+    await workspace.openRequest('c1', 'r2');
+    await workspace.closeTab(tabs.active!);
+    const scratch = tabs.openScratch();
+    scratch.draft.url = 'http://localhost/typed';
+    await workspace.closeTab(scratch);
+    await workspace.reopenTab();
+    expect(tabs.active?.draft.url).toBe('http://localhost/typed');
+    await workspace.reopenTab();
+    expect(tabs.active?.isFor('c1', 'r2')).toBe(true);
+    await workspace.reopenTab();
+    expect(tabs.all).toHaveLength(2);
+
+    await workspace.closeTab(tabs.active!);
+    api.queryAnswers.push({ fail: { key: 'error.x', args: {} } });
+    await workspace.reopenTab();
+    expect(workspace.collections.error?.key).toBe('error.x');
   });
 
   it('closes clean tabs without asking', async () => {

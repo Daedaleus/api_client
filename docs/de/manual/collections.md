@@ -149,7 +149,7 @@ Seite hat diese Bereiche:
 
 Eine [importierte](import-export.md) Collection liegt zuerst in einem temporären Ordner
 und ist in der Seitenleiste als *nicht gespeichert* markiert. Sie verschwindet, wenn du
-sie schließt oder die App beendest. Mit einem Klick auf *nicht gespeichert* (oder
+sie schließt oder die App beendest; die App fragt vorher nach. Mit einem Klick auf *nicht gespeichert* (oder
 *Speichern unter …* im Menü) legst du sie in einen Ordner deiner Wahl.
 
 ## Schließen

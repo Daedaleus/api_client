@@ -62,6 +62,11 @@ export interface Api {
   checkVersion(): Promise<string | null>;
   /** Opens one of the app's pages in the user's browser. */
   openPage(page: WebPage): Promise<void>;
+  /**
+   * Calls `mayClose` when the user closes the window, which stays open if it
+   * resolves to `false`; resolves to an unsubscribe function.
+   */
+  onClose(mayClose: () => Promise<boolean>): Promise<() => void>;
   /** Lets the user pick a folder; resolves to its path, or `null` if cancelled. */
   pickFolder(options?: PickOptions): Promise<string | null>;
   /** Lets the user pick a file; resolves to its path, or `null` if cancelled. */

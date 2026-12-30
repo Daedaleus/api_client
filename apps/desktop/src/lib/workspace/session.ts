@@ -104,7 +104,7 @@ function stored(tab: AnyTab): StoredTab {
 }
 
 /** A scratch tab nobody typed into. */
-function isEmptyScratch(tab: AnyTab): boolean {
+export function isEmptyScratch(tab: AnyTab): boolean {
   if (!(tab instanceof RequestTab) || tab.saved) return false;
   const draft = tab.draft;
   return (

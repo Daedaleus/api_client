@@ -44,6 +44,7 @@ import { baseName, dropPlace, foldersAround, locate, moveTargets } from './tree'
 import { TreeDrag } from './drag.svelte';
 import { isSession, sessionOf } from './session';
 import { Folding } from './folding.svelte';
+import { Layout } from '../layout.svelte';
 import { FlowsState } from './flows.svelte';
 import { GrpcMethodsState } from './grpc-methods.svelte';
 import { HistoryState } from './history.svelte';
@@ -96,6 +97,8 @@ export class Workspace {
   readonly scriptAssist: ScriptAssist;
   /** The same for flows, which have their own API. */
   readonly flowAssist: ScriptAssist;
+  /** Sizes of the areas of the window. */
+  readonly layout: Layout;
   /** Collections folded in the sidebar tree. */
   readonly folding: Folding;
   /** Dragging items in the sidebar tree. */
@@ -116,6 +119,8 @@ export class Workspace {
   readonly #storage: KeyValueStorage | null;
   /** The last session's tabs are back: from now on the open tabs are remembered. */
   restored = $state(false);
+  /** The user is asked whether to quit. */
+  #quitting = false;
   /** Collections are being read again. */
   #reloading = false;
   /** Asked for (again) since the last pass began. */
@@ -129,6 +134,7 @@ export class Workspace {
     this.flowAssist = apiAssist(api, 'flow', () => this.flows.scriptNames);
     this.#api = api;
     this.#storage = storage;
+    this.layout = new Layout(storage);
     this.folding = new Folding(storage);
     this.collections = new CollectionsState(api, storage);
     this.tabs = new TabsState(api);
@@ -839,9 +845,54 @@ export class Workspace {
     if (collection) this.collections.apply(collection);
   }
 
-  async closeTab(tab: AnyTab): Promise<void> {
-    if (tab.dirty && !(await this.#confirmDiscard())) return;
-    this.tabs.close(tab.key);
+  closeTab(tab: AnyTab): Promise<void> {
+    return this.closeTabs([tab]);
+  }
+
+  /** Closes tabs; asks once if any of them has unsaved changes. */
+  async closeTabs(tabs: AnyTab[]): Promise<void> {
+    if (tabs.some((tab) => tab.dirty) && !(await this.#confirmDiscard())) return;
+    for (const { key } of tabs) this.tabs.dismiss(key);
+  }
+
+  /** Opens the tab closed last again; its request may be gone by now. */
+  async reopenTab(): Promise<void> {
+    try {
+      await this.tabs.reopen();
+    } catch (error) {
+      this.collections.error = toUserText(error);
+    }
+  }
+
+  /**
+   * Whether the app may be closed: asks if something would be lost. Drafts of
+   * requests and flows would not, they are there again at the next start.
+   */
+  async mayQuit(): Promise<boolean> {
+    // Closing the window again does not ask twice.
+    if (this.#quitting) return false;
+    this.rememberTabs();
+    this.flows.rememberDraft();
+    const lost = [
+      ...this.collections.collections
+        .filter(({ temporary }) => temporary)
+        .map(({ name }) => ({ key: 'quit.collection', args: { name } })),
+      ...this.environmentTable.unsaved.map((id) => ({
+        key: 'quit.environments',
+        args: { name: this.collections.find(id)?.name ?? '' },
+      })),
+    ];
+    if (lost.length === 0) return true;
+    this.#quitting = true;
+    try {
+      return await this.dialogs.confirm(
+        { key: 'quit.title', args: {} },
+        { key: 'quit.message', args: {} },
+        { items: lost, ok: { key: 'quit.anyway', args: {} } },
+      );
+    } finally {
+      this.#quitting = false;
+    }
   }
 
   #confirmDiscard(): Promise<boolean> {

@@ -38,6 +38,60 @@ describe('WorkspacePage', () => {
     expect(within(sidebar).queryByText('Login')).not.toBeInTheDocument();
   });
 
+  it('switches and closes tabs with keyboard and mouse', async () => {
+    await setup();
+    await newTab();
+    await newTab();
+    expect(openTabs()).toHaveLength(2);
+    expect(openTabs()[1]).toHaveAttribute('aria-selected', 'true');
+    await fireEvent.keyDown(window, { key: 'Tab', ctrlKey: true });
+    expect(openTabs()[0]).toHaveAttribute('aria-selected', 'true');
+    await fireEvent(openTabs()[1]!, new MouseEvent('auxclick', { button: 1, bubbles: true }));
+    await waitFor(() => expect(openTabs()).toHaveLength(1));
+    await fireEvent.contextMenu(openTabs()[0]!);
+    expect(screen.getByRole('menuitem', { name: /Close all/ })).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    await fireEvent.keyDown(window, { key: 'w', ctrlKey: true });
+    await waitFor(() =>
+      expect(screen.queryByRole('tablist', { name: 'Open requests' })).not.toBeInTheDocument(),
+    );
+  });
+
+  it('opens a closed request again with Ctrl+Shift+T', async () => {
+    await setup();
+    await newTab();
+    await userEvent.type(screen.getByRole('textbox', { name: 'URL' }), 'http://localhost');
+    await fireEvent.keyDown(window, { key: 'w', ctrlKey: true });
+    await fireEvent.keyDown(window, { key: 'T', ctrlKey: true, shiftKey: true });
+    expect(await screen.findByRole('textbox', { name: 'URL' })).toHaveValue('http://localhost');
+  });
+
+  it('asks before the window closes with an unsaved collection', async () => {
+    const api = new FakeApi();
+    api.answers.push(changed({ ...shop(), temporary: true }));
+    const storage = memoryStorage({ openCollections: JSON.stringify(['C:\\apis\\shop']) });
+    render(WorkspacePage, { api, storage, appearance: testAppearance().appearance });
+    await screen.findByText('Health');
+    const closing = api.close();
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('Collection “Shop”')).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Quit anyway' }));
+    expect(await closing).toBe(true);
+  });
+
+  it('resizes the areas', async () => {
+    await setup();
+    await newTab();
+    const sidebar = screen.getByRole('separator', { name: 'Width of the sidebar' });
+    await fireEvent.keyDown(sidebar, { key: 'End' });
+    expect(sidebar).toHaveAttribute('aria-valuenow', '640');
+    const request = screen.getByRole('separator', { name: 'Height of the request' });
+    await fireEvent.keyDown(request, { key: 'Home' });
+    expect(request).toHaveAttribute('aria-valuenow', '15');
+    await fireEvent.dblClick(request);
+    expect(request).not.toHaveAttribute('aria-valuenow');
+  });
+
   it('folds and renames a collection', async () => {
     const { api } = await setup();
     const sidebar = screen.getByRole('complementary', { name: 'Collections' });

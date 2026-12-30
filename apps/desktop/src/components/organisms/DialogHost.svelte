@@ -101,7 +101,7 @@
           </label>
         {:else}
           <p class="dialog-host__message">{i18n.text(current.message)}</p>
-          {#if current.kind === 'info'}
+          {#if current.items.length > 0}
             <ul class="dialog-host__items">
               {#each current.items as item, index (index)}
                 <li>{i18n.text(item)}</li>
@@ -113,7 +113,9 @@
           {#if current.kind !== 'info'}
             <Button onclick={cancel}>{i18n.t('dialog.cancel')}</Button>
           {/if}
-          <Button type="submit" variant="primary">{i18n.t('dialog.ok')}</Button>
+          <Button type="submit" variant="primary">
+            {current.kind === 'confirm' ? i18n.text(current.ok) : i18n.t('dialog.ok')}
+          </Button>
         </div>
       </form>
     </div>
