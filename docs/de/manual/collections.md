@@ -138,6 +138,30 @@ die Antwort. Bei OAuth 2 mit Anmeldung im Browser hat jede Umgebung ihre eigene
 Anmeldung, der Browser nimmt aber unter Umständen still das Konto, das dort schon
 angemeldet ist. Melde dich dazwischen ab.
 
+## Werte durchprobieren
+
+Was antwortet die API für die IDs 1 bis 200? *Werte durchprobieren …* im Menü eines
+Requests oder der Schalter oben unter *Läufe* sendet einen gespeicherten Request einmal
+pro Wert:
+
+- **Stelle**: wohin die Werte kommen – in eine Pfad-Variable, einen Query-Parameter,
+  einen Wert im JSON-Body, ein Formularfeld, einen Header oder eine Variable, die der
+  Request benutzt. Alles andere bleibt wie gespeichert, auch Skripte und Anmeldung.
+- **Werte**: ein **Zahlenbereich** (`001` behält seine Nullen) oder eine **Liste** mit
+  einem Wert pro Zeile, höchstens 1000. Im JSON-Body bleibt Text Text, und eine Zahl
+  bleibt eine Zahl, wenn der Wert eine ist.
+- **Pause zwischen Requests** ist anfangs 100 ms, damit kein Server überlastet wird.
+  **Anhalten** beendet es nach dem laufenden Request.
+
+Die Tabelle zeigt Status, Größe und Zeit pro Wert. Ab fünf Antworten markiert ein Punkt,
+was anders ist als die übrigen: ein seltenerer Status, eine ungewöhnliche Größe unter
+Antworten mit demselben Status oder eine viel langsamere Antwort. **Nur Auffälliges**
+blendet den Rest aus. Das ist ein Hinweis, kein Urteil – klick auf einen Wert, um seine
+Antwort zu sehen.
+
+Diese Requests kommen nicht in den Verlauf. Requests, die etwas anlegen, ändern oder
+löschen, tun das einmal pro Wert. Teste nur Server, die du testen darfst.
+
 ## Flows: Tests über mehrere Requests
 
 <picture>

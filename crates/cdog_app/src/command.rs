@@ -17,7 +17,8 @@ use crate::view::{
     CookieKeyView, CookieView, EnvironmentDraft, ExampleView, ExpectedAccessView,
     ExpectedStatusView, ExportFormatView, HistoryItemView, KeyDraft, OutgoingRequest, ProjectView,
     RecipientsView, RequestDraft, RunOutcomeView, ScriptsDraft, SettingsView, SnippetLanguageView,
-    TakenFieldView, TransportDraft, UpdateNoteView, VariableDraft, VariableUseView,
+    TakenFieldView, TransportDraft, TryPlaceView, TrySettings, UpdateNoteView, VariableDraft,
+    VariableUseView,
 };
 
 /// Something the user wants the application to do.
@@ -395,6 +396,15 @@ pub enum Command {
         /// What to send, and as whom.
         settings: ComparisonSettings,
     },
+    /// Send a saved request once per value; each result arrives as
+    /// [`crate::AppEvent::ValueTried`], the end as
+    /// [`crate::AppEvent::CollectionRunFinished`].
+    StartTries {
+        /// The collection.
+        collection_id: String,
+        /// What to try, and where.
+        settings: TrySettings,
+    },
     /// Record or forget the statuses expected per role; others stay.
     ExpectAccess {
         /// The collection.
@@ -553,6 +563,13 @@ pub enum CommandAck {
     rename_all_fields = "camelCase"
 )]
 pub enum Query {
+    /// The places of a saved request that can take a tried value.
+    TryPlaces {
+        /// The collection.
+        collection_id: String,
+        /// The request.
+        request_id: String,
+    },
     /// The statuses expected per role of a collection.
     ExpectedAccess {
         /// The collection.
@@ -655,6 +672,11 @@ pub enum Query {
     rename_all_fields = "camelCase"
 )]
 pub enum QueryResult {
+    /// The places that can take a tried value.
+    TryPlaces {
+        /// In the order of the editor.
+        places: Vec<TryPlaceView>,
+    },
     /// The statuses expected per role.
     ExpectedAccess {
         /// All of them.

@@ -31,10 +31,7 @@
   <form class="run-area" onsubmit={submit}>
     <header class="run-area__header">
       <h2 class="run-area__title">{i18n.t('runner.title', { name: runner.shown.name })}</h2>
-      <RunModes
-        comparing={false}
-        onchoose={(comparing) => void workspace.chooseRunMode(comparing)}
-      />
+      <RunModes chosen="run" onchoose={(mode) => void workspace.chooseRunMode(mode)} />
       <CollectionPicker
         collections={workspace.navigation.available}
         chosen={runner.shown.collectionId}

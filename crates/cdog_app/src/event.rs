@@ -54,6 +54,17 @@ pub enum AppEvent {
         /// The response as a tab shows it.
         outcome: RunOutcomeView,
     },
+    /// A value was tried; the result's iteration is its number, from 1.
+    ValueTried {
+        /// The run from [`crate::CommandAck::CollectionRunStarted`].
+        collection_run_id: CollectionRunId,
+        /// This request's sending, e.g. to save its response body.
+        run_id: RunId,
+        /// The result.
+        result: RunResult,
+        /// The response as a tab shows it, long bodies cut off.
+        outcome: RunOutcomeView,
+    },
     /// A flow of a run sent a request.
     FlowRequestSent {
         /// The run from [`crate::CommandAck::CollectionRunStarted`].

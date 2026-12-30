@@ -63,6 +63,7 @@
 //  33. a value is added in the table of environments and saved to its file;
 //      an environment below "Dev" takes over its variables when sending,
 //      two roles get the same requests compared, the statuses are recorded,
+//      several values are tried at a place of a request,
 //  34. a value clicked in a response becomes a test that passes on the next send,
 //  35. a newer version is pointed out and its page opens in the browser,
 // and the program is still running after each send.
@@ -2607,6 +2608,42 @@ check(
   'the expected statuses are in the collection',
 );
 check(driver.running(), 'program still running after comparing roles');
+
+// --- 33c. Trying values --------------------------------------------------------------
+
+await evaluate(goTo('requests'));
+await chooseFromItemMenu('Admin only', 'try');
+await waitFor(
+  `document.querySelectorAll('.tries-area optgroup').length > 0`,
+  'places of the request',
+);
+/** The select of the area whose options include `value`. */
+const choose = (value) =>
+  evaluate(`(() => {
+    const has = (select) => [...select.options].some((option) => option.value === ${JSON.stringify(value)});
+    const select = [...document.querySelectorAll('.tries-area__form select')].find(has);
+    select.value = ${JSON.stringify(value)};
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+  })()`);
+await choose('{"kind":"query","index":0}');
+await choose('list');
+await waitFor(`!!document.querySelector('.tries-area textarea')`, 'list of values');
+await evaluate(setValue('.tries-area textarea', 'guest\nadmin\ncustomer'));
+await evaluate(`document.querySelector('.tries-area [type=submit]').click()`);
+const triedRows = await waitFor(
+  `(() => {
+    const rows = [...document.querySelectorAll('.tries-table__row')];
+    return document.querySelector('.tries-area [type=submit]') && rows.length === 3
+      ? rows.map((row) => row.textContent.replace(/\\s+/g, ' ').trim())
+      : null;
+  })()`,
+  'answers per value',
+);
+check(
+  triedRows[0].includes('403') && triedRows[1].includes('200') && triedRows[2].includes('403'),
+  `every value was tried (${triedRows.join(' | ')})`,
+);
+check(driver.running(), 'program still running after trying values');
 
 // --- 34. A test from a value of the response -----------------------------------------
 

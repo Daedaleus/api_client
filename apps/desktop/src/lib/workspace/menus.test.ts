@@ -36,6 +36,7 @@ function workspace() {
     exportCollection: vi.fn(),
     openRunner: vi.fn(),
     openComparison: vi.fn(),
+    openTries: vi.fn(),
     openFlows: vi.fn(),
   };
 }
@@ -154,6 +155,7 @@ describe('sidebar menus', () => {
     expect(fake.openRunner).toHaveBeenCalledWith('c1', folder.id, folder.name);
     expect(fake.openComparison).toHaveBeenCalledWith('c1', folder.id, folder.name);
     expect(chooseAll(treeItemMenu(ws, 'c1', request))).toEqual([
+      'try',
       'rename',
       'duplicate',
       'move',
@@ -162,6 +164,7 @@ describe('sidebar menus', () => {
       'move-to',
       'delete',
     ]);
+    expect(fake.openTries).toHaveBeenCalledWith('c1', request.id, request.name);
     expect(fake.rename).toHaveBeenCalledWith('c1', request);
     expect(fake.duplicate).toHaveBeenCalledWith('c1', request);
     expect(fake.moveBy).toHaveBeenCalledWith('c1', request, -1);
