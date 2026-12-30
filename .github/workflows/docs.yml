@@ -27,4 +27,8 @@ jobs:
           grep -q '{{baseUrl}}' _site/manual/requests.html
           grep -q '{{baseUrl}}' _site/de/manual/requests.html
           grep -q 'href="[^"]*secrets.html' _site/de/manual/index.html
+          grep -q '<html lang="de">' _site/de/manual/index.html
+          # Our own look, and nothing from other servers.
+          grep -q 'assets/site.css' _site/index.html
+          ! grep -rnE '(src|href)="[^"]*(googleapis|gstatic)' _site --include='*.html'
           ! grep -rn 'raw %}' _site --include='*.html'
