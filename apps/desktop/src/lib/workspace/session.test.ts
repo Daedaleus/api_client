@@ -167,6 +167,33 @@ describe('remembered tabs', () => {
     expect(remembered.tabs).toHaveLength(2);
   });
 
+  it('remembers the pages of collections and folders without secrets', async () => {
+    const api = new FakeApi();
+    api.answers.push(changed(shop()));
+    const storage = memoryStorage({ openCollections: JSON.stringify(['C:\\apis\\shop']) });
+    const workspace = new Workspace(api, storage);
+    await workspace.restore();
+    workspace.defaults.open('c1', 'f1');
+    workspace.defaults.open('c1', 'c1');
+    const { draft } = workspace.tabs.page!;
+    draft.auth = { kind: 'bearer', token: 'plain-token' };
+    draft.variables = [{ name: 'key', value: 's3cret', enabled: true, secret: true }];
+    draft.docs = 'New';
+    workspace.rememberTabs();
+    expect(storage.data.get('openTabs')).not.toMatch(/plain-token|s3cret/);
+
+    api.answers.push(changed(shop()));
+    const next = new Workspace(api, storage);
+    await next.restore();
+    expect(next.tabs.pages.map((page) => [page.name, page.dirty])).toEqual([
+      ['Auth', false],
+      ['Shop', true],
+    ]);
+    expect(next.tabs.page?.draft.docs).toBe('New');
+    const broken = { saved: null, draft: null, page: { collectionId: 'c1' } };
+    expect(isSession({ version: SESSION_VERSION, active: 0, tabs: [broken] })).toBe(false);
+  });
+
   it('has no tab when nothing comes back', async () => {
     const api = new FakeApi();
     api.queryAnswers.push({ fail: new Error('gone') });

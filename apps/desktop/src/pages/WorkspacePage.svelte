@@ -10,7 +10,7 @@
   import FlowArea from '../components/organisms/FlowArea.svelte';
   import RunArea from '../components/organisms/RunArea.svelte';
   import CurlImportDialog from '../components/organisms/CurlImportDialog.svelte';
-  import DefaultsDialog from '../components/organisms/DefaultsDialog.svelte';
+  import DefaultsPage from '../components/organisms/DefaultsPage.svelte';
   import GrpcMethodsPanel from '../components/organisms/GrpcMethodsPanel.svelte';
   import NavigationRail from '../components/organisms/NavigationRail.svelte';
   import QuickSearch from '../components/organisms/QuickSearch.svelte';
@@ -60,7 +60,7 @@
   const REMEMBER_DELAY = 500;
   $effect(() => {
     // Read every tab's draft so typing counts as a change.
-    JSON.stringify(workspace.tabs.tabs.map((tab) => [tab.saved, tab.draft, tab.dirty]));
+    JSON.stringify(workspace.tabs.all.map((tab) => [tab.key, tab.draft, tab.dirty]));
     void workspace.tabs.activeKey;
     const timer = setTimeout(() => workspace.rememberTabs(), REMEMBER_DELAY);
     return () => clearTimeout(timer);
@@ -75,8 +75,8 @@
 
   // The collection chosen for flows and runs moves on with the tab in front.
   $effect(() => {
-    const tab = workspace.tabs.active;
-    untrack(() => workspace.navigation.follow(tab));
+    const { collectionId } = workspace.tabs;
+    untrack(() => workspace.navigation.follow(collectionId));
   });
 
   function keydown(event: KeyboardEvent) {
@@ -95,6 +95,10 @@
           break;
         }
         if (area === 'runs' || area === 'update') return;
+        if (workspace.tabs.page) {
+          void workspace.defaults.save(workspace.tabs.page);
+          break;
+        }
         if (!tab?.saved) return;
         void workspace.save(tab);
         break;
@@ -141,57 +145,71 @@
         <EnvironmentArea {workspace} />
       {:else if workspace.navigation.area === 'update'}
         <UpdateArea update={workspace.sourceUpdate} />
-      {:else if workspace.tabs.active}
+      {:else if workspace.tabs.page || workspace.tabs.active}
+        <!-- One bar for both, so it keeps focus and scroll position. -->
         <TabBar {workspace} />
-        {@const tab = workspace.tabs.active}
-        <div class="workspace-page__request">
-          <div class="workspace-page__editor">
-            <RequestEditor
-              {tab}
+        {#if workspace.tabs.page}
+          {@const page = workspace.tabs.page}
+          {#key page.key}
+            <DefaultsPage
+              {page}
               assist={workspace.scriptAssist}
-              onsend={() => workspace.send(tab)}
-              isGrpc={workspace.isGrpc(tab)}
-              onmethods={() => void workspace.openGrpcMethods(tab)}
-              isSocket={workspace.isSocket(tab)}
-              ondisconnect={() => void workspace.tabs.sockets.close(tab)}
-              onsave={() => workspace.save(tab)}
-              variables={workspace.variablesFor(tab)}
-              variableInfo={workspace.variableInfo(tab)}
-              onpickfile={() => workspace.pickFile()}
-              checksCertificates={workspace.checksCertificates(tab)}
-              oncookies={() => void workspace.openCookies(tab)}
-              oncopycurl={() => workspace.curlFor(tab)}
-              onexamples={() => workspace.examples.load(tab)}
-              ondeleteexample={(index) => workspace.examples.remove(tab, index)}
-              oncopysnippet={(language) => workspace.snippetFor(tab, language)}
+              onsave={() => void workspace.defaults.save(page)}
             />
-            {#if workspace.isSocket(tab)}
-              <SocketPanel
-                connection={tab.socket}
-                bind:body={tab.draft.body}
-                onsend={() => void workspace.send(tab)}
+          {/key}
+        {:else if workspace.tabs.active}
+          {@const tab = workspace.tabs.active}
+          <div class="workspace-page__request">
+            <div class="workspace-page__editor">
+              <RequestEditor
+                {tab}
+                assist={workspace.scriptAssist}
+                onsend={() => workspace.send(tab)}
+                isGrpc={workspace.isGrpc(tab)}
+                onmethods={() => void workspace.openGrpcMethods(tab)}
+                isSocket={workspace.isSocket(tab)}
+                ondisconnect={() => void workspace.tabs.sockets.close(tab)}
+                onsave={() => workspace.save(tab)}
+                variables={workspace.variablesFor(tab)}
+                variableInfo={workspace.variableInfo(tab)}
+                onpickfile={() => workspace.pickFile()}
+                checksCertificates={workspace.checksCertificates(tab)}
+                oncookies={() => void workspace.openCookies(tab)}
+                oncopycurl={() => workspace.curlFor(tab)}
+                onexamples={() => workspace.examples.load(tab)}
+                ondeleteexample={(index) => workspace.examples.remove(tab, index)}
+                oncopysnippet={(language) => workspace.snippetFor(tab, language)}
               />
-            {:else}
-              <ResponseViewer
-                outcome={tab.outcome}
-                sending={tab.sending}
-                onsavebody={tab.outcomeRun === null ? undefined : () => workspace.saveResponse(tab)}
-                onsaveexample={workspace.examples.canSave(tab)
-                  ? () => workspace.examples.saveFrom(tab)
-                  : undefined}
-                onscript={tab.draft.readOnly
-                  ? undefined
-                  : (code) => {
-                      const { scripts } = tab.draft;
-                      scripts.postResponse = withCode(scripts.postResponse, code);
-                    }}
-              />
+              {#if workspace.isSocket(tab)}
+                <SocketPanel
+                  connection={tab.socket}
+                  bind:body={tab.draft.body}
+                  onsend={() => void workspace.send(tab)}
+                />
+              {:else}
+                <ResponseViewer
+                  outcome={tab.outcome}
+                  sending={tab.sending}
+                  onsavebody={tab.outcomeRun === null
+                    ? undefined
+                    : () => workspace.saveResponse(tab)}
+                  onsaveexample={workspace.examples.canSave(tab)
+                    ? () => workspace.examples.saveFrom(tab)
+                    : undefined}
+                  onscript={tab.draft.readOnly
+                    ? undefined
+                    : (code) => {
+                        const { scripts } = tab.draft;
+                        scripts.postResponse = withCode(scripts.postResponse, code);
+                      }}
+                />
+              {/if}
+            </div>
+            {#if workspace.grpcMethods.tab === tab && workspace.isGrpc(tab)}
+              <GrpcMethodsPanel grpc={workspace.grpcMethods} />
             {/if}
           </div>
-          {#if workspace.grpcMethods.tab === tab && workspace.isGrpc(tab)}
-            <GrpcMethodsPanel grpc={workspace.grpcMethods} />
-          {/if}
-        </div>
+        {/if}
       {:else if workspace.restored}
         <!-- Not before the last session's tabs are back: it would only flash. -->
         <StartPage {workspace} />
@@ -210,9 +228,6 @@
   <CurlImportDialog curl={workspace.curl} />
   <QuickSearch {workspace} />
   <SettingsDialog settings={workspace.settings} {appearance} />
-  {#if workspace.defaults.editing}
-    <DefaultsDialog defaults={workspace.defaults} assist={workspace.scriptAssist} />
-  {/if}
   {#if workspace.recipients.editing}
     <RecipientsDialog recipients={workspace.recipients} />
   {/if}

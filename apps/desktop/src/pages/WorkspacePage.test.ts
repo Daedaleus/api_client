@@ -33,8 +33,39 @@ describe('WorkspacePage', () => {
     expect(within(sidebar).getByText('Shop')).toBeInTheDocument();
     expect(within(sidebar).getByText('Login')).toBeInTheDocument();
 
-    await userEvent.click(within(sidebar).getByRole('button', { name: 'Auth' }));
+    const fold = within(sidebar).getByRole('button', { name: 'Fold or unfold “Auth”' });
+    await userEvent.click(fold);
     expect(within(sidebar).queryByText('Login')).not.toBeInTheDocument();
+  });
+
+  it('shows collections and folders as a page, next to the tabs of requests', async () => {
+    const { api } = await setup();
+    const sidebar = screen.getByRole('complementary', { name: 'Collections' });
+    await userEvent.click(screen.getByRole('button', { name: 'GET Health' }));
+    await screen.findByLabelText('Name');
+    await userEvent.click(within(sidebar).getByRole('button', { name: 'Fold or unfold “Auth”' }));
+    await userEvent.click(within(sidebar).getByRole('button', { name: 'Auth' }));
+    // Its page, and what is in it.
+    expect(screen.getByRole('heading', { name: 'Auth' })).toBeInTheDocument();
+    expect(within(sidebar).getByText('Login')).toBeInTheDocument();
+
+    const request = screen.getByRole('tab', { name: 'GET Request r2' });
+    await userEvent.click(within(sidebar).getByRole('button', { name: 'Shop' }));
+    // The bar stays the same one: it keeps focus and scroll position.
+    await userEvent.click(request);
+    expect(screen.getByLabelText('Name')).toBeInTheDocument();
+    expect(request).toHaveFocus();
+    await userEvent.click(within(sidebar).getByRole('button', { name: 'Shop' }));
+    expect(screen.getByRole('heading', { name: 'Shop' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: 'Docs' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    await userEvent.type(screen.getByRole('textbox', { name: /Docs|Documentation/ }), 'Hi');
+    const tab = screen.getByRole('tab', { name: 'Shop unsaved changes' });
+    expect(tab).toHaveAttribute('aria-selected', 'true');
+    api.answers.push(changed({ ...shop(), docs: 'Hi' }));
+    await fireEvent.keyDown(window, { key: 's', ctrlKey: true });
+    await waitFor(() => expect(tab).toHaveAccessibleName('Shop'));
+    expect(api.commands.at(-1)).toMatchObject({ type: 'saveDefaults', itemId: 'c1', docs: 'Hi' });
   });
 
   it('shows the cookies of a request and why they were not kept', async () => {
@@ -234,7 +265,7 @@ describe('WorkspacePage', () => {
 
     // The filter keeps matching requests and their folders, unfolded.
     const sidebar = screen.getByRole('complementary', { name: 'Collections' });
-    await userEvent.click(within(sidebar).getByRole('button', { name: 'Auth' }));
+    await userEvent.click(within(sidebar).getByRole('button', { name: 'Fold or unfold “Auth”' }));
     expect(within(sidebar).queryByText('Login')).not.toBeInTheDocument();
     await userEvent.type(
       within(sidebar).getByRole('searchbox', { name: 'Filter collections' }),
@@ -317,10 +348,8 @@ describe('WorkspacePage', () => {
     const sidebar = screen.getByRole('complementary', { name: 'Collections' });
     await fireEvent.contextMenu(within(sidebar).getByText('Shop'));
     const menu = screen.getByRole('menu', { name: 'Actions for “Shop”' });
-    await userEvent.click(
-      within(menu).getByRole('menuitem', { name: 'Collection variables & auth' }),
-    );
-    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    await userEvent.click(within(menu).getByRole('menuitem', { name: 'Variables, auth and more' }));
+    expect(await screen.findByRole('heading', { name: 'Shop' })).toBeInTheDocument();
   });
 
   it('connects to a WebSocket and shows its messages', async () => {

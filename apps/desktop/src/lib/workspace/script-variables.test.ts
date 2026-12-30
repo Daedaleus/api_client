@@ -15,9 +15,9 @@ it('request scripts can name the variables of where they belong', () => {
   workspace.tabs.active!.draft.variables = [row('ofRequest')];
   expect(variables()).toEqual(['ofRequest']);
 
-  // The dialog of a collection or folder comes first.
+  // The page of a collection or folder comes first.
   workspace.collections.apply({ ...shop(), variables: [row('ofCollection')] });
   workspace.defaults.open('c1', 'c1');
-  workspace.defaults.editing!.variables.push(row('justAdded'));
+  workspace.tabs.page!.draft.variables.push(row('justAdded'));
   expect(variables()).toEqual(['ofCollection', 'justAdded']);
 });

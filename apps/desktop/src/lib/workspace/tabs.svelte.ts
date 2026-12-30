@@ -1,16 +1,21 @@
-// The open editor tabs: opening saved requests, sending, saving, and routing
+// The open tabs – requests, and pages of collections and folders: opening saved requests, sending, saving, and routing
 // run results to the tab that started the run.
 
 import type { Api } from '../api';
 import { toUserText } from '../errors';
 import type { AppEvent, CollectionView, OutgoingRequest, RunOutcome, SendContext } from '../types';
+import { DefaultsTab } from './defaults-tab.svelte';
 import { RequestTab } from './request-tab.svelte';
-import type { StoredSession } from './session';
+import type { StoredPage, StoredSession } from './session';
 import { SocketsState } from './socket.svelte';
 import { requestIds } from './tree';
 
+/** A request, or the page of a collection or folder. */
+export type AnyTab = RequestTab | DefaultsTab;
+
 export class TabsState {
-  tabs = $state<RequestTab[]>([]);
+  /** All tabs as they are shown. */
+  all = $state<AnyTab[]>([]);
   activeKey = $state<string | null>(null);
 
   /** WebSocket connections of the tabs. */
@@ -27,8 +32,29 @@ export class TabsState {
     this.sockets = new SocketsState(api);
   }
 
+  /** The tabs of requests. */
+  get tabs(): RequestTab[] {
+    return this.all.filter((tab) => tab instanceof RequestTab);
+  }
+
+  /** The pages of collections and folders. */
+  get pages(): DefaultsTab[] {
+    return this.all.filter((tab) => tab instanceof DefaultsTab);
+  }
+
+  /** The request in front, if it is one. */
   get active(): RequestTab | null {
     return this.tabs.find((tab) => tab.key === this.activeKey) ?? null;
+  }
+
+  /** The page in front, if it is one. */
+  get page(): DefaultsTab | null {
+    return this.pages.find((page) => page.key === this.activeKey) ?? null;
+  }
+
+  /** The collection that the tab in front belongs to. */
+  get collectionId(): string | null {
+    return this.active?.saved?.collectionId ?? this.page?.place.collectionId ?? null;
   }
 
   activate(key: string): void {
@@ -65,18 +91,19 @@ export class TabsState {
 
   /** Closes a tab. Without any tab the start page is shown. */
   close(key: string): void {
-    const index = this.tabs.findIndex((tab) => tab.key === key);
-    if (index < 0) return;
-    void this.sockets.close(this.tabs[index]!);
-    this.tabs.splice(index, 1);
+    const index = this.all.findIndex((tab) => tab.key === key);
+    const tab = this.all[index];
+    if (!tab) return;
+    if (tab instanceof RequestTab) void this.sockets.close(tab);
+    this.all.splice(index, 1);
     if (this.activeKey === key) {
-      this.activeKey = (this.tabs[index] ?? this.tabs[index - 1])?.key ?? null;
+      this.activeKey = (this.all[index] ?? this.all[index - 1])?.key ?? null;
     }
   }
 
   /** Closes the tabs of a collection that is closed. */
   closeCollection(collectionId: string): void {
-    for (const tab of this.tabs.filter((tab) => tab.isFor(collectionId))) {
+    for (const tab of this.all.filter((tab) => tab.isFor(collectionId))) {
       this.close(tab.key);
     }
   }
@@ -118,9 +145,18 @@ export class TabsState {
    * Opens the tabs of the last session (see `session.ts`): saved requests
    * that still exist, with their unsaved draft, and scratch requests.
    */
-  async restore(session: StoredSession, isOpen: (collectionId: string) => boolean): Promise<void> {
-    const restored: RequestTab[] = [];
+  async restore(
+    session: StoredSession,
+    isOpen: (collectionId: string) => boolean,
+    pageOf: (page: StoredPage) => DefaultsTab | null,
+  ): Promise<void> {
+    const restored: AnyTab[] = [];
     for (const stored of session.tabs) {
+      if (stored.page) {
+        const page = pageOf(stored.page);
+        if (page) restored.push(page);
+        continue;
+      }
       if (stored.saved === null) {
         if (stored.draft) restored.push(new RequestTab(stored.draft, null));
         continue;
@@ -139,13 +175,13 @@ export class TabsState {
       }
     }
     if (restored.length === 0) return;
-    this.tabs = [...this.tabs, ...restored];
+    this.all = [...this.all, ...restored];
     this.activeKey = (restored[session.active] ?? restored[0])!.key;
   }
 
-  /** Opens `tab` (e.g. an imported request) and makes it the active one. */
-  add(tab: RequestTab): void {
-    this.tabs.push(tab);
+  /** Brings `tab` (e.g. an imported request) to the front, opening it if needed. */
+  add(tab: AnyTab): void {
+    if (!this.all.some((open) => open.key === tab.key)) this.all.push(tab);
     this.activeKey = tab.key;
     this.onopened();
   }

@@ -5,7 +5,6 @@
 import type { CollectionView } from '../types';
 import type { CollectionsState } from './collections.svelte';
 import type { ProjectsState } from './projects.svelte';
-import type { RequestTab } from './request-tab.svelte';
 import type { TabsState } from './tabs.svelte';
 
 export type Area = 'requests' | 'flows' | 'runs' | 'environments' | 'history' | 'update';
@@ -40,11 +39,7 @@ export class Navigation {
 
   /** The collection that the areas are about: chosen, else of the active tab, else the first. */
   get current(): CollectionView | undefined {
-    return (
-      this.find(this.chosen) ??
-      this.find(this.#tabs.active?.saved?.collectionId) ??
-      this.available[0]
-    );
+    return this.find(this.chosen) ?? this.find(this.#tabs.collectionId) ?? this.available[0];
   }
 
   /** An area of its own instead of the request tabs is shown. */
@@ -56,8 +51,8 @@ export class Navigation {
     this.#chosen = collectionId;
   }
 
-  /** A tab came to the front: a choice moves on to the tab's. */
-  follow(tab: RequestTab | null | undefined): void {
-    if (this.chosen !== null && tab?.saved) this.#chosen = tab.saved.collectionId;
+  /** A tab of that collection came to the front: a choice moves on to it. */
+  follow(collectionId: string | null): void {
+    if (this.chosen !== null && collectionId !== null) this.#chosen = collectionId;
   }
 }

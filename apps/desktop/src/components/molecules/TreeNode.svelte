@@ -25,7 +25,10 @@
   let folded = $state(false);
   let expanded = $derived(open || !folded);
   let active = $derived(
-    item.kind === 'request' && workspace.tabs.active?.isFor(collectionId, item.id) === true,
+    (item.kind === 'request' ? workspace.tabs.active : workspace.tabs.page)?.isFor(
+      collectionId,
+      item.id,
+    ) === true,
   );
   /** The flow in the editor can send this request. */
   let insertable = $derived(
@@ -59,6 +62,12 @@
     });
   }
 
+  /** Shows the folder's page and what is in it. */
+  function openFolder() {
+    folded = false;
+    workspace.defaults.open(collectionId, item.id);
+  }
+
   /** A click that ends a drag does not open or fold the item. */
   function guard(action: () => void) {
     if (!drag.consumesClick) action();
@@ -85,13 +94,20 @@
       {#if item.kind === 'folder'}
         <button
           type="button"
-          class="tree-node__main"
+          class="tree-node__chevron"
+          class:tree-node__chevron--open={expanded}
+          aria-label={i18n.t('tree.fold', { name: item.name })}
           aria-expanded={expanded}
           onclick={() => guard(() => (folded = !folded))}
         >
-          <span class="tree-node__chevron" class:tree-node__chevron--open={expanded}>
-            <Icon name="chevron" size={12} />
-          </span>
+          <Icon name="chevron" size={12} />
+        </button>
+        <button
+          type="button"
+          class="tree-node__main tree-node__main--folder"
+          aria-current={active ? 'page' : undefined}
+          onclick={() => guard(openFolder)}
+        >
           <span class="tree-node__name">{item.name}</span>
         </button>
       {:else}
@@ -192,9 +208,17 @@
     white-space: nowrap;
   }
 
+  .tree-node__main--folder {
+    padding-left: 0;
+  }
+
   .tree-node__chevron {
     display: inline-flex;
+    padding: 6px;
+    border: 0;
+    background: transparent;
     color: var(--color-muted);
+    cursor: pointer;
     transition: transform 0.1s;
   }
 

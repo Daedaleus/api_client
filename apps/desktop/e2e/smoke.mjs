@@ -568,6 +568,28 @@ async function chooseFromMenu(trigger, ...ids) {
   }
 }
 
+/** Opens the collection's page by a click on its name, as a tab of its own. */
+async function openCollectionPage() {
+  await evaluate(`(() => {
+    window.e2eFront = document.querySelector('.tab-bar__tab--active .tab-bar__select');
+    document.querySelector('.sidebar__collection-name').click();
+  })()`);
+  await waitFor(`!!document.querySelector('.defaults-page')`, 'page of the collection');
+}
+
+/** Saves it, closes its tab and goes back to the tab that was in front. */
+async function saveCollectionPage(what) {
+  const save = `document.querySelector('.defaults-page__header .button')`;
+  await waitFor(`!${save}.disabled`, 'changes to save');
+  await evaluate(`${save}.click()`);
+  await waitFor(`!document.querySelector('.tab-bar__tab--active .tab-bar__dirty')`, what);
+  await evaluate(`(() => {
+    document.querySelector('.tab-bar__tab--active .icon-button').click();
+    window.e2eFront?.click();
+  })()`);
+  await waitFor(`!document.querySelector('.defaults-page')`, 'page of the collection closed');
+}
+
 const setValue = (selector, value, event = 'input') => `(() => {
   const element = document.querySelector(${JSON.stringify(selector)});
   element.value = ${JSON.stringify(value)};
@@ -796,23 +818,21 @@ const echoWith = (part, what) =>
     what,
   );
 
-// Collection variable `path`, through the dialog of the collection header.
-await chooseFromMenu('.sidebar__collection-header .menu-button', 'settings');
-await waitFor(`!!document.querySelector('.defaults-dialog')`, 'collection variables dialog');
-await evaluate(`document.querySelector('.defaults-dialog .rows-editor .button').click()`);
+// Collection variable `path`, on the page of the collection.
+await openCollectionPage();
+await evaluate(`document.querySelector('.defaults-page .rows-editor .button').click()`);
 await waitFor(
-  `document.querySelectorAll('.defaults-dialog .rows-editor__input').length === 2`,
+  `document.querySelectorAll('.defaults-page .rows-editor__input').length === 2`,
   'collection variable row',
 );
 await evaluate(`(() => {
-  const [name, value] = document.querySelectorAll('.defaults-dialog .rows-editor__input');
+  const [name, value] = document.querySelectorAll('.defaults-page .rows-editor__input');
   name.value = 'path';
   name.dispatchEvent(new Event('input', { bubbles: true }));
   value.value = 'from-collection';
   value.dispatchEvent(new Event('input', { bubbles: true }));
-  document.querySelector('.defaults-dialog [type=submit]').click();
 })()`);
-await waitFor(`!document.querySelector('.defaults-dialog')`, 'collection variables saved');
+await saveCollectionPage('collection variables saved');
 const collectionText = readFileSync(path.join(collectionDir, 'collection.toml'), 'utf8');
 check(
   collectionText.includes('[[variables]]') && collectionText.includes('from-collection'),
@@ -859,15 +879,13 @@ check(driver.running(), 'program still running after sending with layered variab
 // --- 9. Authentication ----------------------------------------------------------
 
 // Bearer auth on the collection, the token being the secret of step 6.
-await chooseFromMenu('.sidebar__collection-header .menu-button', 'settings');
-await waitFor(`!!document.querySelector('.defaults-dialog')`, 'collection settings dialog');
-await evaluate(`document.querySelectorAll('.defaults-dialog__section')[1].click()`);
-await waitFor(`!!document.querySelector('.defaults-dialog .auth-editor__select')`, 'auth section');
-await evaluate(setValue('.defaults-dialog .auth-editor__select', 'bearer', 'change'));
-await waitFor(`!!document.querySelector('.defaults-dialog .auth-editor__input')`, 'token field');
-await evaluate(setValue('.defaults-dialog .auth-editor__input', '{{token}}'));
-await evaluate(`document.querySelector('.defaults-dialog [type=submit]').click()`);
-await waitFor(`!document.querySelector('.defaults-dialog')`, 'collection auth saved');
+await openCollectionPage();
+await evaluate(`document.querySelectorAll('.defaults-page__section')[1].click()`);
+await waitFor(`!!document.querySelector('.defaults-page .auth-editor__select')`, 'auth section');
+await evaluate(setValue('.defaults-page .auth-editor__select', 'bearer', 'change'));
+await waitFor(`!!document.querySelector('.defaults-page .auth-editor__input')`, 'token field');
+await evaluate(setValue('.defaults-page .auth-editor__input', '{{token}}'));
+await saveCollectionPage('collection auth saved');
 const withAuth = readFileSync(path.join(collectionDir, 'collection.toml'), 'utf8');
 check(
   withAuth.includes('type = "bearer"') &&
@@ -886,25 +904,23 @@ check(
 check(driver.running(), 'program still running after sending with auth');
 
 // OAuth 2 client credentials on the collection: the token is fetched once.
-await chooseFromMenu('.sidebar__collection-header .menu-button', 'settings');
-await waitFor(`!!document.querySelector('.defaults-dialog')`, 'collection settings dialog');
-await evaluate(`document.querySelectorAll('.defaults-dialog__section')[1].click()`);
-await waitFor(`!!document.querySelector('.defaults-dialog .auth-editor__select')`, 'auth section');
-await evaluate(setValue('.defaults-dialog .auth-editor__select', 'oauth2', 'change'));
+await openCollectionPage();
+await evaluate(`document.querySelectorAll('.defaults-page__section')[1].click()`);
+await waitFor(`!!document.querySelector('.defaults-page .auth-editor__select')`, 'auth section');
+await evaluate(setValue('.defaults-page .auth-editor__select', 'oauth2', 'change'));
 await waitFor(
-  `document.querySelectorAll('.defaults-dialog .auth-editor__input').length === 4`,
+  `document.querySelectorAll('.defaults-page .auth-editor__input').length === 4`,
   'OAuth 2 fields',
 );
 await evaluate(`(() => {
-  const inputs = document.querySelectorAll('.defaults-dialog .auth-editor__input');
+  const inputs = document.querySelectorAll('.defaults-page .auth-editor__input');
   ['{{baseUrl}}/token', 'e2e-client', '{{token}}', 'read'].forEach((value, index) => {
     inputs[index].value = value;
     inputs[index].dispatchEvent(new Event('input', { bubbles: true }));
   });
   return true;
 })()`);
-await evaluate(`document.querySelector('.defaults-dialog [type=submit]').click()`);
-await waitFor(`!document.querySelector('.defaults-dialog')`, 'collection OAuth 2 saved');
+await saveCollectionPage('collection OAuth 2 saved');
 const withOAuth = readFileSync(path.join(collectionDir, 'collection.toml'), 'utf8');
 check(
   withOAuth.includes('type = "oauth2"') &&
@@ -929,25 +945,24 @@ check(
 check(driver.running(), 'program still running after sending with OAuth 2');
 
 // The authorization code: the browser signs in once, with PKCE.
-await chooseFromMenu('.sidebar__collection-header .menu-button', 'settings');
-await waitFor(`!!document.querySelector('.defaults-dialog')`, 'collection settings dialog');
-await evaluate(`document.querySelectorAll('.defaults-dialog__section')[1].click()`);
+await openCollectionPage();
+await evaluate(`document.querySelectorAll('.defaults-page__section')[1].click()`);
 await waitFor(
-  `document.querySelectorAll('.defaults-dialog .auth-editor__select').length === 2`,
+  `document.querySelectorAll('.defaults-page .auth-editor__select').length === 2`,
   'OAuth 2 grant',
 );
 await evaluate(`(() => {
-  const grant = document.querySelectorAll('.defaults-dialog .auth-editor__select')[1];
+  const grant = document.querySelectorAll('.defaults-page .auth-editor__select')[1];
   grant.value = 'authorizationCode';
   grant.dispatchEvent(new Event('change', { bubbles: true }));
   return true;
 })()`);
 await waitFor(
-  `document.querySelectorAll('.defaults-dialog .auth-editor__input').length === 6`,
+  `document.querySelectorAll('.defaults-page .auth-editor__input').length === 6`,
   'sign-in fields',
 );
 await evaluate(`(() => {
-  const inputs = document.querySelectorAll('.defaults-dialog .auth-editor__input');
+  const inputs = document.querySelectorAll('.defaults-page .auth-editor__input');
   // Authorization URL, and no client secret: a public client.
   for (const [index, value] of [[1, '{{baseUrl}}/authorize'], [4, '']]) {
     inputs[index].value = value;
@@ -955,8 +970,7 @@ await evaluate(`(() => {
   }
   return true;
 })()`);
-await evaluate(`document.querySelector('.defaults-dialog [type=submit]').click()`);
-await waitFor(`!document.querySelector('.defaults-dialog')`, 'collection sign-in saved');
+await saveCollectionPage('collection sign-in saved');
 const withSignIn = readFileSync(path.join(collectionDir, 'collection.toml'), 'utf8');
 check(
   withSignIn.includes('grant = "authorization-code"') && !withSignIn.includes('e2e-user-token'),
@@ -1584,23 +1598,21 @@ check(
 
 // --- 17. Collection scripts ---------------------------------------------------------
 
-// A pre-request script of the collection, set in its settings dialog,
+// A pre-request script of the collection, set on its page,
 // runs before the request's own and is saved to collection.toml.
-await chooseFromMenu('.sidebar__collection-header .menu-button', 'settings');
-await waitFor(`!!document.querySelector('.defaults-dialog')`, 'collection settings dialog');
-await evaluate(`document.querySelectorAll('.defaults-dialog__section')[2].click()`);
+await openCollectionPage();
+await evaluate(`document.querySelectorAll('.defaults-page__section')[2].click()`);
 await waitFor(
-  `document.querySelectorAll('.defaults-dialog .cm-content').length === 2`,
+  `document.querySelectorAll('.defaults-page .cm-content').length === 2`,
   'collection script editors',
 );
 await evaluate(`(() => {
-  const content = document.querySelectorAll('.defaults-dialog .cm-content')[0];
+  const content = document.querySelectorAll('.defaults-page .cm-content')[0];
   content.focus();
   document.execCommand('selectAll');
   document.execCommand('insertText', false, "req.setHeader('X-Client', 'from-collection');");
 })()`);
-await evaluate(`document.querySelector('.defaults-dialog [type=submit]').click()`);
-await waitFor(`!document.querySelector('.defaults-dialog')`, 'collection scripts saved');
+await saveCollectionPage('collection scripts saved');
 const collectionToml = readFileSync(path.join(collectionDir, 'collection.toml'), 'utf8');
 check(
   collectionToml.includes('[scripts]') && collectionToml.includes('from-collection'),

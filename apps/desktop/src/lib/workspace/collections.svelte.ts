@@ -40,6 +40,9 @@ export class CollectionsState {
   /** Why the last collection command failed. */
   error = $state<UserText | null>(null);
 
+  /** Called with every tree that is taken over. */
+  onapplied: (collection: CollectionView) => void = () => {};
+
   readonly #api: Api;
   readonly #storage: KeyValueStorage | null;
   /** Collections whose last reload failed: reported once, not on every try. */
@@ -148,6 +151,7 @@ export class CollectionsState {
     else this.collections[index] = collection;
     this.#remember(collection, index < 0);
     this.#persist();
+    this.onapplied(collection);
   }
 
   #storedPaths(): string[] {

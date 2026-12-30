@@ -11,8 +11,8 @@ Scripts are edited in the request's *Scripts* section and saved in the
 request file ([format](format/v1.md#scripts)). What they log appears in the
 *Log* tab of the response.
 
-The collection and every folder can have the same two scripts (*Collection
-variables & auth* or the folder's settings, section *Scripts*), e.g. a
+The collection and every folder can have the same two scripts (click
+it in the tree, section *Scripts*), e.g. a
 login or a common header for all requests in it. Before sending they run
 from the outside in – collection, outer folders, inner folders, then the
 request's own script – and after the response in reverse order. Each sees

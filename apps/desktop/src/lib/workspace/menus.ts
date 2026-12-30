@@ -172,7 +172,7 @@ export function treeItemMenu(
     entry('run', i18n.t('collection.run'), () =>
       workspace.openRunner(collectionId, item.id, item.name),
     ),
-    entry('settings', i18n.t('collection.folder_variables'), () =>
+    entry('settings', i18n.t('collection.variables'), () =>
       workspace.defaults.open(collectionId, item.id),
     ),
     separator,

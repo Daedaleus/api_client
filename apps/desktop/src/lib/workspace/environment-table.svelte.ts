@@ -177,7 +177,7 @@ export class EnvironmentTable {
   set(column: string, name: string, value: string): void {
     const stored = this.#storedVariable(column, name);
     if (value !== '') {
-      const secret = this.#variable(column, name)?.secret ?? this.#secretElsewhere(column, name);
+      const secret = this.#variable(column, name)?.secret ?? this.#secretElsewhere(name);
       this.#change(column, name, { value, secret });
     } else if (!stored || stored.secret) {
       this.#change(column, name, undefined);
@@ -189,7 +189,7 @@ export class EnvironmentTable {
   /** Whether a value can be made a secret or a plain one: a stored secret would lose its value. */
   canToggleSecret(column: string, name: string): boolean {
     const cell = this.cell(column, name);
-    return column !== COLLECTION_COLUMN && cell.state === 'set' && !cell.stored;
+    return cell.state === 'set' && !cell.stored;
   }
 
   toggleSecret(column: string, name: string): void {
@@ -286,9 +286,8 @@ export class EnvironmentTable {
     return this.#variable(column, name)?.enabled === true;
   }
 
-  /** What is a secret in one environment is one in the others. */
-  #secretElsewhere(column: string, name: string): boolean {
-    if (column === COLLECTION_COLUMN) return false;
+  /** What is a secret in one place is one in the others. */
+  #secretElsewhere(name: string): boolean {
     return this.columns.some(({ id }) => this.#variable(id, name)?.secret === true);
   }
 

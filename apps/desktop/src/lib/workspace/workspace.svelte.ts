@@ -39,7 +39,7 @@ import { RecipientsState } from './recipients.svelte';
 import { RunnerState } from './runner.svelte';
 import { SourceUpdate } from './source-update.svelte';
 import type { RequestTab } from './request-tab.svelte';
-import { TabsState } from './tabs.svelte';
+import { type AnyTab, TabsState } from './tabs.svelte';
 import { baseName, dropPlace, foldersAround, locate, moveTargets } from './tree';
 import { TreeDrag } from './drag.svelte';
 import { isSession, sessionOf } from './session';
@@ -132,7 +132,8 @@ export class Workspace {
     this.recipients = new RecipientsState(api, this.collections);
     this.cookies = new CookiesState(api, this.dialogs);
     this.grpcMethods = new GrpcMethodsState(api);
-    this.defaults = new DefaultsState(api, this.collections);
+    this.defaults = new DefaultsState(api, this.collections, this.tabs);
+    this.collections.onapplied = (collection) => this.defaults.refresh(collection);
     this.curl = new CurlState(api, this.tabs);
     this.examples = new ExamplesState(api, this.dialogs);
     this.history = new HistoryState(api, this.tabs, this.dialogs);
@@ -310,7 +311,15 @@ export class Workspace {
     if (problem) this.collections.error = problem;
     const session = readJson(this.#storage, SESSION_KEY, null, isSession);
     if (session) {
-      await this.tabs.restore(session, (id) => this.collections.find(id) !== undefined);
+      await this.tabs.restore(
+        session,
+        (id) => this.collections.find(id) !== undefined,
+        ({ collectionId, itemId, draft }) => {
+          const page = this.defaults.create(collectionId, itemId);
+          if (page && draft) page.draft = draft;
+          return page;
+        },
+      );
     }
     this.restored = true;
   }
@@ -318,7 +327,7 @@ export class Workspace {
   /** Remembers the open tabs for the next start (once the last ones are back). */
   rememberTabs(): void {
     if (!this.restored) return;
-    writeJson(this.#storage, SESSION_KEY, sessionOf(this.tabs.tabs, this.tabs.activeKey));
+    writeJson(this.#storage, SESSION_KEY, sessionOf(this.tabs.all, this.tabs.activeKey));
   }
 
   /** Lets the user pick a file (for bodies); its path or `null`. */
@@ -491,7 +500,7 @@ export class Workspace {
   }
 
   async closeCollection(collectionId: string): Promise<void> {
-    const dirty = this.tabs.tabs.some((tab) => tab.isFor(collectionId) && tab.dirty);
+    const dirty = this.tabs.all.some((tab) => tab.isFor(collectionId) && tab.dirty);
     if (dirty && !(await this.#confirmDiscard())) return;
     const unsaved = this.collections.find(collectionId)?.temporary === true;
     if (
@@ -709,13 +718,13 @@ export class Workspace {
     return scopeInfo(layers);
   }
 
-  /** Names of the variables for the script being edited: of the dialog for folders, else of the active tab. */
+  /** Names of the variables for the script being edited: of the collection or folder, or of the request in front. */
   #scriptVariables(): string[] {
-    const { editing } = this.defaults;
-    if (editing) {
-      const collection = this.collections.find(editing.collectionId);
+    const { page } = this.tabs;
+    if (page) {
+      const collection = this.collections.find(page.place.collectionId);
       const environment = collection && this.environments.of(collection);
-      const lists = [collection?.variables, environment?.variables, editing.variables];
+      const lists = [collection?.variables, environment?.variables, page.draft.variables];
       return [...scopeValues(lists.map((list) => list ?? [])).keys()].filter(Boolean);
     }
     const tab = this.tabs.active;
@@ -807,7 +816,7 @@ export class Workspace {
     if (collection) this.collections.apply(collection);
   }
 
-  async closeTab(tab: RequestTab): Promise<void> {
+  async closeTab(tab: AnyTab): Promise<void> {
     if (tab.dirty && !(await this.#confirmDiscard())) return;
     this.tabs.close(tab.key);
   }
