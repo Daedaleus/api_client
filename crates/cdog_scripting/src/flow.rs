@@ -16,7 +16,7 @@ use serde_json::json;
 use tokio::runtime::Handle;
 
 use crate::engine::{
-    CHAI, Limits, PRELUDE, Watch, XML, describe, run_wrapped, sandbox, script_line,
+    CHAI, Limits, PRELUDE, Watch, XML, define_dynamic, describe, run_wrapped, sandbox, script_line,
 };
 use crate::strip::{Stripped, strip};
 
@@ -157,6 +157,7 @@ fn prepare<H: FlowHost>(
             Ok(())
         })?,
     )?;
+    define_dynamic(ctx)?;
     ctx.eval::<(), _>(CHAI)?;
     ctx.eval::<(), _>(XML)?;
     ctx.eval::<(), _>(PRELUDE)?;

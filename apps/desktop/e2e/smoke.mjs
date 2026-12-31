@@ -2784,6 +2784,19 @@ check(driver.running(), 'program still running after projects');
 // Dynamic values need no definition.
 await pressCtrl('n', 'KeyN');
 await waitFor(`document.querySelector('.url-bar__input')?.value === ''`, 'empty request');
+// Time with a shift, a time zone and a format of its own, suggested while typing.
+await evaluate(setValue('.url-bar__input', `${echoUrl}?at={{$no`));
+await waitFor(
+  `[...document.querySelectorAll('.variable-field__option')].some((o) => /^\\$now\\s*\\d{4}-\\d\\d-\\d\\dT/.test(o.textContent.trim()))`,
+  'the current time suggested with its value',
+);
+await send(`${echoUrl}?at={{$now -1d +2h utc}}&year={{$today Europe/Berlin 'yyyy'}}`);
+await waitFor(
+  `/at=\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d&year=\\d{4}/.test(document.querySelector('.response__panel')?.textContent ?? '')`,
+  'shifted time sent',
+);
+steps.push('the time is filled in with shift, time zone and format');
+
 await send(`${echoUrl}?id={{$uuid}}&at={{$timestamp}}`);
 await waitFor(
   `/id=[0-9a-f]{8}-[0-9a-f-]{27}&at=\\d{10}/.test(document.querySelector('.response__panel')?.textContent ?? '')`,

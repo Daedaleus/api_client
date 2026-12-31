@@ -218,6 +218,15 @@ pub(crate) fn run_wrapped(ctx: &Ctx<'_>, javascript: &str, then: &str) -> Result
     Ok(())
 }
 
+/// Gives the prelude `__dynamic`, the one thing a script reaches outside the
+/// engine: clock, time zones and random numbers, nothing else.
+pub(crate) fn define_dynamic(ctx: &Ctx<'_>) -> rquickjs::Result<()> {
+    let dynamic = Function::new(ctx.clone(), |name: String| {
+        cdog_app::dynamic_value(name.trim())
+    })?;
+    ctx.globals().set("__dynamic", dynamic)
+}
+
 fn execute(ctx: &Ctx<'_>, job: &ScriptJob, javascript: &str) -> Result<ScriptOutcome, Failure> {
     let input = json!({
         "request": {
@@ -242,6 +251,7 @@ fn execute(ctx: &Ctx<'_>, job: &ScriptJob, javascript: &str) -> Result<ScriptOut
     ctx.globals()
         .set("__input", input.to_string())
         .map_err(thrown)?;
+    define_dynamic(ctx).map_err(thrown)?;
     ctx.eval::<(), _>(CHAI).map_err(thrown)?;
     ctx.eval::<(), _>(XML).map_err(thrown)?;
     ctx.eval::<(), _>(PRELUDE).map_err(thrown)?;

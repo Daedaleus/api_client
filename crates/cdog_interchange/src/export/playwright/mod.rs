@@ -8,6 +8,7 @@
 //! - `runtime.ts`: copied into the file; sends a request the way the client
 //!   does (variables, path variables, auth, scripts with `req`, `res`,
 //!   `env`, `test` and `expect`).
+//! - `values.ts`: copied into the file; time and random values.
 //!
 //! Secret values are never written: a secret becomes
 //! `process.env.NAME`, and the names are listed for a `.env.example`. What
@@ -29,6 +30,10 @@ use code::{Secrets, literal};
 
 /// The runtime part of every exported file.
 const RUNTIME: &str = include_str!("runtime.ts");
+
+/// Dynamic values (`{{$now +2h}}`), after [`RUNTIME`]; the frontend previews
+/// them with the same code.
+const VALUES: &str = include_str!("values.ts");
 
 /// The runtime part for flows, after [`RUNTIME`].
 const FLOW_RUNTIME: &str = include_str!("flows.ts");
@@ -200,6 +205,9 @@ impl Writer {
              import path from 'node:path';\n\n",
         );
         self.text.push_str(RUNTIME);
+        self.text.push('\n');
+        self.text
+            .push_str(&VALUES.replace("export function", "function"));
         self.text.push_str("\n// --- The collection ----------------------------------------------------------\n\n");
     }
 

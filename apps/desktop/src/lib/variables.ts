@@ -3,6 +3,7 @@
 // follows the same rules – names trimmed, unclosed `{{` kept, values not
 // resolved again, the later enabled row wins – only to show what will be sent.
 
+import { dynamicValue } from '../../../../crates/cdog_interchange/src/export/playwright/values';
 import type { VariableDraft } from './types';
 
 const PLACEHOLDER = /\{\{([^}]*)\}\}/g;
@@ -60,18 +61,34 @@ export function preview(text: string, values: ReadonlyMap<string, string>): Prev
   return { text: filled, missing };
 }
 
+// The preview is made by the code the Playwright export uses.
+export { dynamicValue };
+
 /** Where a variable's value comes from (the strongest place that has it). */
 export type VariableSource = 'dynamic' | 'collection' | 'environment' | 'folder' | 'request';
 
 /**
  * Values made anew for every request (cdog_domain::dynamic); variables of the
- * same name win. Other clients' names for `$uuid` work, but are not suggested.
+ * same name win. These are described by what they are …
  */
-export const DYNAMIC_VALUES = ['$uuid', '$timestamp', '$isoTimestamp', '$randomInt'] as const;
-const DYNAMIC_ALIASES = ['$guid', '$randomUUID'];
+const RANDOM_VALUES = ['$uuid', '$randomInt', '$randomString', '$randomEmail'];
+/** … and these, which show what can be written, by what they give now. */
+const MOMENTS = [
+  '$now',
+  '$now +1h',
+  '$now -1d',
+  '$now utc',
+  '$now iso',
+  '$now Europe/Berlin',
+  "$now 'dd.MM.yyyy HH:mm'",
+  '$today',
+  '$today +1d',
+  '$timestamp',
+  '$timestampMs',
+  '$isoTimestamp',
+];
 
-const isDynamic = (name: string) =>
-  DYNAMIC_ALIASES.includes(name) || DYNAMIC_VALUES.some((value) => value === name);
+const isDynamic = (name: string) => dynamicValue(name) !== undefined;
 
 /** A variable as the editor suggests and explains it. */
 export interface VariableInfo {
@@ -98,10 +115,10 @@ export function withDynamicValues(
   variables: ReadonlyMap<string, VariableInfo>,
   describe: (name: string) => string,
 ): Map<string, VariableInfo> {
-  const dynamic = DYNAMIC_VALUES.map((name): [string, VariableInfo] => [
-    name,
-    { value: describe(name), source: 'dynamic' },
-  ]);
+  const dynamic = [
+    ...MOMENTS.map((name) => [name, dynamicValue(name) ?? ''] as const),
+    ...RANDOM_VALUES.map((name) => [name, describe(name)] as const),
+  ].map(([name, value]): [string, VariableInfo] => [name, { value, source: 'dynamic' }]);
   return new Map([...dynamic, ...variables]);
 }
 
@@ -159,8 +176,10 @@ export function placeholdersIn(
   for (const match of text.matchAll(PLACEHOLDER)) {
     const name = match[1]!.trim();
     if (found.some((entry) => entry.name === name)) continue;
-    const alias = DYNAMIC_ALIASES.includes(name) ? variables.get('$uuid') : undefined;
-    found.push({ name, info: variables.get(name) ?? alias ?? null });
+    const made = variables.has(name) ? undefined : dynamicValue(name);
+    const info: VariableInfo | null =
+      made === undefined ? null : { value: made, source: 'dynamic' };
+    found.push({ name, info: variables.get(name) ?? info });
   }
   return found;
 }

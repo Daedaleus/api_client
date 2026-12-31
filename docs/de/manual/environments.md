@@ -33,13 +33,43 @@ Sie musst du nicht festlegen, bei jedem Einsetzen entstehen sie neu:
 | Du schreibst | Gesendet wird |
 |---|---|
 | `{{$uuid}}` | eine zufällige UUID (auch als `{{$guid}}` und `{{$randomUUID}}`) |
-| `{{$timestamp}}` | Sekunden seit 1970, z. B. `1798635905` |
+| `{{$now}}` | Datum und Uhrzeit von jetzt, z. B. `2026-12-30T14:05:05` |
+| `{{$today}}` | das heutige Datum, z. B. `2026-12-30` |
+| `{{$timestamp}}` | Sekunden seit 1970, z. B. `1798635905` (`{{$timestampMs}}`: Millisekunden) |
 | `{{$isoTimestamp}}` | Datum und Uhrzeit in UTC, z. B. `2026-12-30T13:05:05.007Z` |
-| `{{$randomInt}}` | eine ganze Zahl von 0 bis 1000 |
+| `{{$randomInt}}` | eine ganze Zahl von 0 bis 1000; `{{$randomInt 1 6}}`: von 1 bis 6 |
+| `{{$randomString}}` | 16 Kleinbuchstaben und Ziffern; `{{$randomString 8}}`: 8 davon |
+| `{{$randomEmail}}` | eine zufällige Adresse bei `example.com` |
 
 Steht `{{$uuid}}` zweimal in einem Request, sind es zwei verschiedene Werte. Brauchst du
 denselben Wert mehrmals, setz im Skript vor dem Senden eine Variable:
 `env.set('orderId', …)`. Eine eigene Variable mit demselben Namen hat Vorrang.
+
+#### Zeit: früher, später, anderswo, in anderer Form
+
+Nach `$now` und `$today` kannst du, durch Leerzeichen getrennt und in beliebiger Reihenfolge,
+schreiben:
+
+| Was | Beispiel | Gesendet wird |
+|---|---|---|
+| Versatz | `{{$now +2h}}`, `{{$now -1d +30m}}` | `2026-12-30T16:05:05`, `2026-12-29T14:35:05` |
+| Zeitzone | `{{$now utc}}`, `{{$now America/New_York}}` | `2026-12-30T13:05:05`, `2026-12-30T08:05:05` |
+| `iso`: mit Abstand zu UTC | `{{$now iso}}` | `2026-12-30T14:05:05+01:00` |
+| Format in einfachen Anführungszeichen | `{{$now 'dd.MM.yyyy HH:mm'}}` | `30.12.2026 14:05` |
+| Alles zusammen | `{{$now +1d utc 'yyyy-MM-ddTHH:mm:ssZ'}}` | `2026-12-31T13:05:05Z` |
+
+- **Einheiten:** `s`, `m` (Minuten), `h`, `d` (Tage), `w` (Wochen), `mo` (Monate), `y` (Jahre).
+  Ab Tagen bleibt die Uhrzeit gleich, auch wenn die Sommerzeit beginnt oder endet.
+- **Format:** `yyyy`, `yy`, `MM`, `dd`, `HH`, `mm`, `ss`, `SSS` (Millisekunden) und `XXX`
+  (Abstand zu UTC). Alles andere bleibt, wie du es schreibst.
+- **Zeitzone:** Ohne Angabe gilt die des Rechners. Auf einem Build-Server ist das meist UTC,
+  nenn die Zone also, wenn es darauf ankommt.
+- **`$today`** beginnt um Mitternacht: `{{$today +8h 'yyyy-MM-ddTHH:mm:ss'}}` ist heute 8 Uhr.
+- `$timestamp`, `$timestampMs` und `$isoTimestamp` lassen sich auch verschieben:
+  `{{$timestamp -1h}}`.
+- In einer URL bedeutet `+` für viele Server ein Leerzeichen. Nimm dort `utc` statt `iso`.
+
+In [Skripten](../scripting.md) heißt dasselbe `cdog.now('+2h utc')`, `cdog.uuid()` usw.
 
 ### Welcher Wert gilt
 

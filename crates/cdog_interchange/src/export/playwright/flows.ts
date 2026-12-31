@@ -125,5 +125,6 @@ const flowApi = {
   env: scriptEnv(() => Object.assign({}, collection.variables, environment.variables)),
   log,
   console: { ...console, log },
+  cdog,
   expect,
 };

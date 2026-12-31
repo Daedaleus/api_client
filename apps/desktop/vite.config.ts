@@ -10,8 +10,8 @@ export default defineConfig({
   server: {
     port: 5173,
     strictPort: true,
-    // The translation file lives at the repository root (shared with Rust).
-    fs: { allow: ['.', '../../locales'] },
+    // Shared with Rust: the translation file and the preview of dynamic values.
+    fs: { allow: ['.', '../../locales', '../../crates/cdog_interchange/src/export/playwright'] },
   },
   build: {
     target: 'es2022',

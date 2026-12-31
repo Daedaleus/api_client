@@ -134,7 +134,7 @@ pub(super) fn commented(text: &str) -> String {
 /// Playwright cannot wait for. It would break the whole file.
 pub(super) fn flow(source: &str) -> Option<String> {
     let function = format!(
-        "({{ test, step, send, dataFile, env, log, console, expect }}: typeof flowApi) => {{\n{}\n}}",
+        "({{ test, step, send, dataFile, env, cdog, log, console, expect }}: typeof flowApi) => {{\n{}\n}}",
         source.trim_end()
     );
     let allocator = Allocator::default();
@@ -159,7 +159,7 @@ pub(super) fn script(item: &str, text: &str, left_out: &mut Vec<Skipped>) -> Str
         );
     }
     format!(
-        "async ({{ req, res, env, log, console, test, expect }}) => {{\n{}\n}}",
+        "async ({{ req, res, env, cdog, log, console, test, expect }}) => {{\n{}\n}}",
         text.trim_end()
     )
 }

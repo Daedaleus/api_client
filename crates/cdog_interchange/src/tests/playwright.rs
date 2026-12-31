@@ -322,7 +322,7 @@ fn scripts_become_functions_of_the_script_api() {
     let exported = to_playwright(&sample(), None, &[]);
     let spec = &exported.spec;
     assert!(spec.contains(
-        "before: async ({ req, res, env, log, console, test, expect }) => {\nreq.setHeader('X-Trace', '1');\n}"
+        "before: async ({ req, res, env, cdog, log, console, test, expect }) => {\nreq.setHeader('X-Trace', '1');\n}"
     ));
     assert!(spec.contains("expect(res.status).toBe(200);"));
     assert!(

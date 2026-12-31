@@ -32,13 +32,41 @@ These need no definition; they are made anew each time they are filled in:
 | Write | Sends |
 |---|---|
 | `{{$uuid}}` | a random UUID (also as `{{$guid}}` and `{{$randomUUID}}`) |
-| `{{$timestamp}}` | seconds since 1970, e.g. `1798635905` |
+| `{{$now}}` | the current date and time, e.g. `2026-12-30T14:05:05` |
+| `{{$today}}` | today's date, e.g. `2026-12-30` |
+| `{{$timestamp}}` | seconds since 1970, e.g. `1798635905` (`{{$timestampMs}}`: milliseconds) |
 | `{{$isoTimestamp}}` | date and time in UTC, e.g. `2026-12-30T13:05:05.007Z` |
-| `{{$randomInt}}` | a whole number from 0 to 1000 |
+| `{{$randomInt}}` | a whole number from 0 to 1000; `{{$randomInt 1 6}}`: from 1 to 6 |
+| `{{$randomString}}` | 16 lower-case letters and digits; `{{$randomString 8}}`: 8 of them |
+| `{{$randomEmail}}` | a random address at `example.com` |
 
 Used twice in a request, `{{$uuid}}` gives two different values. To use one
 value several times, set a variable in the script before sending:
 `env.set('orderId', …)`. A variable of your own with the same name wins.
+
+#### Time: earlier, later, elsewhere, in another form
+
+After `$now` and `$today` you can write, separated by spaces and in any order:
+
+| What | Example | Sends |
+|---|---|---|
+| Shifts | `{{$now +2h}}`, `{{$now -1d +30m}}` | `2026-12-30T16:05:05`, `2026-12-29T14:35:05` |
+| A time zone | `{{$now utc}}`, `{{$now America/New_York}}` | `2026-12-30T13:05:05`, `2026-12-30T08:05:05` |
+| `iso`: with the distance to UTC | `{{$now iso}}` | `2026-12-30T14:05:05+01:00` |
+| A format in single quotes | `{{$now 'dd.MM.yyyy HH:mm'}}` | `30.12.2026 14:05` |
+| All together | `{{$now +1d utc 'yyyy-MM-ddTHH:mm:ssZ'}}` | `2026-12-31T13:05:05Z` |
+
+- **Units:** `s`, `m` (minutes), `h`, `d`, `w`, `mo` (months), `y`. Days and longer keep the
+  time of day when summer time starts or ends.
+- **Format:** `yyyy`, `yy`, `MM`, `dd`, `HH`, `mm`, `ss`, `SSS` (milliseconds) and `XXX`
+  (distance to UTC). Everything else stays as you write it.
+- **Time zone:** without one it is the computer's. On a build server that is usually UTC, so
+  name the zone if it matters.
+- **`$today`** starts at midnight: `{{$today +8h 'yyyy-MM-ddTHH:mm:ss'}}` is 8 o'clock today.
+- `$timestamp`, `$timestampMs` and `$isoTimestamp` can be shifted, too: `{{$timestamp -1h}}`.
+- In a URL, `+` means a space to many servers. Use `utc` there instead of `iso`.
+
+In [scripts](../scripting.md) the same is `cdog.now('+2h utc')`, `cdog.uuid()` and so on.
 
 ### Which value wins
 
