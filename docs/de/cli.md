@@ -32,7 +32,7 @@ curl -fsSL https://github.com/Daedaleus/api_client/releases/latest/download/clid
 ./clidog-linux-x64/clidog run ./my-api --env Staging
 ```
 
-Soll jeder Lauf dieselbe Version nehmen, ersetze `latest/download` durch `download/v0.8.0`.
+Soll jeder Lauf dieselbe Version nehmen, ersetze `latest/download` durch `download/v0.9.0`.
 macOS blockiert ein mit dem Browser geladenes Programm; mit `curl` wie oben geladen startet
 es. Aus dem Quellcode baust du es mit `cargo build --release -p cdog_cli`.
 

@@ -34,7 +34,7 @@ curl -fsSL https://github.com/Daedaleus/api_client/releases/latest/download/clid
 ```
 
 For the same result every time, use a fixed version: replace `latest/download`
-with `download/v0.8.0`. macOS blocks a program downloaded with the browser;
+with `download/v0.9.0`. macOS blocks a program downloaded with the browser;
 downloaded with `curl` as above it runs. From source:
 `cargo build --release -p cdog_cli`.
 
