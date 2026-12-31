@@ -37,7 +37,7 @@ const ANSWERS = {
     {
       id: 'ord_4711',
       status: 'confirmed',
-      customer: { name: 'Ada', loyaltyPoints: 128 },
+      recipient: { name: 'Ada', loyaltyPoints: 128 },
       items: [
         { tea: 'Sencha', grams: 100, price: 9.5 },
         { tea: 'Genmaicha', grams: 250, price: 22.0 },

@@ -10,12 +10,12 @@ import ComparisonArea from './ComparisonArea.svelte';
 
 const NOTHING: ExpectedAccessView = { beforeId: null, statuses: [] };
 
-/** `Shop` with the roles `Dev / Customer` (e2) and `Dev / Guest` (e3). */
+/** `Shop` with the roles `Dev / User` (e2) and `Dev / Guest` (e3). */
 function shopWithRoles() {
   const collection = shop();
   const [dev] = collection.environments;
   const role = (id: string, name: string) => ({ ...dev!, id, name, parentId: 'e1', variables: [] });
-  collection.environments.push(role('e2', 'Customer'), role('e3', 'Guest'));
+  collection.environments.push(role('e2', 'User'), role('e3', 'Guest'));
   return collection;
 }
 
@@ -79,7 +79,7 @@ describe('ComparisonArea', () => {
   it('sends with the roles of the chosen stage and shows who gets what', async () => {
     const { api, workspace } = await setup();
     // The chosen environment is a role, so its stage's roles are preselected.
-    expect(await screen.findByRole('checkbox', { name: 'Dev / Customer' })).toBeChecked();
+    expect(await screen.findByRole('checkbox', { name: 'Dev / User' })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'Dev / Guest' })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'Dev' })).not.toBeChecked();
     await userEvent.click(screen.getByRole('checkbox', { name: 'Dev / Guest' }));
@@ -185,7 +185,7 @@ describe('ComparisonArea', () => {
       statuses: [{ requestId: 'r2', environmentId: 'e3', status: 403 }],
     });
     expect(await screen.findByRole('checkbox', { name: 'Dev / Guest' })).toBeChecked();
-    expect(screen.getByRole('checkbox', { name: 'Dev / Customer' })).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Dev / User' })).not.toBeChecked();
     expect(screen.getByLabelText('Send first, e.g. a login')).toHaveValue('r1');
     await start(api, 2);
     api.answers.push({ type: 'collectionRunCancelled' });
@@ -213,7 +213,7 @@ describe('ComparisonArea', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Compare' }));
     expect(screen.getByRole('alert')).toHaveTextContent('Pause: a whole number');
     await userEvent.clear(delay);
-    for (const name of ['Dev / Customer', 'Dev / Guest']) {
+    for (const name of ['Dev / User', 'Dev / Guest']) {
       await userEvent.click(screen.getByRole('checkbox', { name }));
     }
     await userEvent.click(screen.getByRole('button', { name: 'Compare' }));

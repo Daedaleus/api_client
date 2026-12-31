@@ -33,7 +33,7 @@ Files from a newer version of the format are shown read-only.
 
 ## Projects: collections that belong together
 
-A project groups collections, e.g. all APIs of one customer. Choose it at the
+A project groups collections, e.g. all APIs of one product. Choose it at the
 top left: the app opens its collections and shows only them. *No project (all
 collections)* shows everything that is open.
 
@@ -114,7 +114,7 @@ sends that request again with the data of its iteration. The same runs work in C
 Who may do what? *Compare roles …* in the menu of a collection or folder, or
 the switch at the top of *Runs*, sends the same requests with several
 [environments](environments.md#stages-and-roles-sub-environments), e.g.
-*DEV / Customer* and *DEV / Guest*. The table has a row per request and a
+*DEV / User* and *DEV / Guest*. The table has a row per request and a
 column per role, with the status and size of each answer; requests whose roles
 got different statuses are marked.
 

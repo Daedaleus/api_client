@@ -171,7 +171,7 @@ pub enum EnvironmentTreeError {
     Ambiguous {
         /// The name asked for.
         name: String,
-        /// Their full names (`DEV/Customer`).
+        /// Their full names (`DEV/User`).
         paths: Vec<String>,
     },
     /// An environment would belong to itself, or to one that is gone.

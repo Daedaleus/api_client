@@ -10,7 +10,7 @@ url = "{{baseUrl}}/orders"
 type = "json"
 content = '''
 {
-  "customer": "Ada",
+  "recipient": "Ada",
   "items": [
     { "tea": "Sencha", "grams": 100 },
     { "tea": "Genmaicha", "grams": 250 }

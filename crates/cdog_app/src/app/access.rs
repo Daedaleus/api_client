@@ -1,5 +1,5 @@
 //! Comparing roles: the same requests sent with one environment after the
-//! other (`DEV/Customer`, `DEV/Guest`), and checking the status each role
+//! other (`DEV/User`, `DEV/Guest`), and checking the status each role
 //! is expected to get.
 //!
 //! Every role starts from nothing: cookies and variables that scripts set

@@ -75,7 +75,7 @@ describe('EnvironmentArea', () => {
     const view = collection();
     view.environments.push({
       id: 'e3',
-      name: 'Customer',
+      name: 'User',
       parentId: 'e2',
       color: null,
       readOnly: false,
@@ -87,7 +87,7 @@ describe('EnvironmentArea', () => {
         { name: 'user', requestIds: ['r1'] },
       ];
     });
-    expect(table.columns.map(({ name }) => name)).toEqual(['', 'Dev', 'Prod', 'Prod / Customer']);
+    expect(table.columns.map(({ name }) => name)).toEqual(['', 'Dev', 'Prod', 'Prod / User']);
     expect(table.columns.at(-1)?.color).toBe('red');
     expect(table.cell('e3', 'shopId').state).toBe('inherited');
     // Prod passes on what it has; the role below has the user.
@@ -111,12 +111,12 @@ describe('EnvironmentArea', () => {
     expect(dialog.title).toEqual({ key: 'dialog.new_sub_environment', args: { name: 'Prod' } });
     const created = collection();
     api.answers.push(changed(created, 'e2'));
-    dialog.answer('Customer');
+    dialog.answer('User');
     await waitFor(() =>
       expect(api.commands.at(-1)).toEqual({
         type: 'createEnvironment',
         collectionId: 'c1',
-        name: 'Customer',
+        name: 'User',
         parentId: 'e2',
       }),
     );

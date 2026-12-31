@@ -34,7 +34,7 @@ lesbar.
 
 ## Projekte: Collections, die zusammengehören
 
-Ein Projekt fasst Collections zusammen, z. B. alle APIs eines Kunden. Wähle es oben
+Ein Projekt fasst Collections zusammen, z. B. alle APIs eines Produkts. Wähle es oben
 links: Die App öffnet seine Collections und zeigt nur diese. *Kein Projekt (alle
 Collections)* zeigt alles, was offen ist.
 
@@ -114,7 +114,7 @@ CI mit der [Kommandozeile](../cli.md).
 
 Wer darf was? *Rollen vergleichen …* im Menü einer Collection oder eines Ordners oder
 der Schalter oben unter *Läufe* sendet dieselben Requests mit mehreren
-[Umgebungen](environments.md#stages-und-rollen-unter-umgebungen), z. B. *DEV / Kunde*
+[Umgebungen](environments.md#stages-und-rollen-unter-umgebungen), z. B. *DEV / User*
 und *DEV / Gast*. Die Tabelle hat eine Zeile pro Request und eine Spalte pro Rolle, mit
 Status und Größe jeder Antwort. Requests, bei denen die Rollen unterschiedliche Status
 bekamen, sind markiert.

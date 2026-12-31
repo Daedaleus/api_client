@@ -8,7 +8,7 @@ before = "0193a8f2-7c1e-7b40-9d3a-5f2c8e1b4a01"
 id = "0193a8f2-7c1e-7b40-9d3a-5f2c8e1b4a77"
 name = "Orders/List"
 expect = [
-  { environment = "0193a8f2-7c1e-7b40-9d3a-5f2c8e1b4a02", name = "DEV/Customer", status = 200 },
+  { environment = "0193a8f2-7c1e-7b40-9d3a-5f2c8e1b4a02", name = "DEV/User", status = 200 },
   { environment = "0193a8f2-7c1e-7b40-9d3a-5f2c8e1b4a03", name = "DEV/Guest", status = 403 },
 ]
 "#;

@@ -2523,27 +2523,27 @@ await evaluate(`(() => {
   [...head.querySelectorAll('.icon-button')].at(-1).click();
 })()`);
 await waitFor(`!!document.querySelector('.dialog-host input')`, 'name of the sub-environment');
-await evaluate(setValue('.dialog-host input', 'Customer'));
+await evaluate(setValue('.dialog-host input', 'User'));
 await evaluate(`document.querySelector('.dialog-host [type=submit]').click()`);
 const chosenEnvironment = await waitFor(
   `(() => {
     const select = document.querySelector('.environment-picker__select');
     const text = select?.selectedOptions[0]?.text ?? '';
-    return text.includes('Customer') ? text : null;
+    return text.includes('User') ? text : null;
   })()`,
   'sub-environment chosen',
 );
-check(chosenEnvironment === 'Dev / Customer', 'the picker shows the full name');
-const customerFile = path.join(collectionDir, 'environments', 'customer.toml');
+check(chosenEnvironment === 'Dev / User', 'the picker shows the full name');
+const userFile = path.join(collectionDir, 'environments', 'user.toml');
 const devId = /^id = "([^"]+)"/m.exec(readFileSync(devFile, 'utf8'))[1];
 check(
-  readFileSync(customerFile, 'utf8').includes(`parent = "${devId}"`),
+  readFileSync(userFile, 'utf8').includes(`parent = "${devId}"`),
   'the file names the environment it belongs to',
 );
 
 // --- 33b. Comparing roles ------------------------------------------------------------
 
-// "Dev" may read /admin, its customer may not. Both are sent from a folder of
+// "Dev" may read /admin, its user may not. Both are sent from a folder of
 // their own; the recorded statuses end up in a file for the team.
 const rolesFolder = path.join(collectionDir, 'roles');
 mkdirSync(rolesFolder);
@@ -2565,7 +2565,7 @@ const addRole = (file, role) =>
     `${readFileSync(file, 'utf8')}\n[[variables]]\nname = "role"\nvalue = "${role}"\n`,
   );
 addRole(devFile, 'admin');
-addRole(customerFile, 'customer');
+addRole(userFile, 'user');
 await evaluate(goTo('requests'));
 await chooseFromMenu(
   '.sidebar__collection[aria-label="Shop API"] .sidebar__collection-header .menu-button',
@@ -2604,7 +2604,7 @@ await waitFor(
 );
 const accessFile = readFileSync(path.join(collectionDir, '.access.toml'), 'utf8');
 check(
-  accessFile.includes('name = "Dev/Customer", status = 403'),
+  accessFile.includes('name = "Dev/User", status = 403'),
   'the expected statuses are in the collection',
 );
 check(driver.running(), 'program still running after comparing roles');
@@ -2628,7 +2628,7 @@ const choose = (value) =>
 await choose('{"kind":"query","index":0}');
 await choose('list');
 await waitFor(`!!document.querySelector('.tries-area textarea')`, 'list of values');
-await evaluate(setValue('.tries-area textarea', 'guest\nadmin\ncustomer'));
+await evaluate(setValue('.tries-area textarea', 'guest\nadmin\nuser'));
 await evaluate(`document.querySelector('.tries-area [type=submit]').click()`);
 const triedRows = await waitFor(
   `(() => {
