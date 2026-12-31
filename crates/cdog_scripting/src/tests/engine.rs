@@ -428,3 +428,33 @@ fn bruno_scripts_run_unchanged() {
     assert_eq!(outcome.logs, ["true object 12"]);
     assert_eq!(outcome.variables, [pair("token", "t0k")]);
 }
+
+#[test]
+fn time_and_random_values_are_made_for_scripts() {
+    let source = r#"
+        const now = cdog.now();
+        log(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/.test(now), cdog.now("+1d utc 'yyyy'").length);
+        log(cdog.today().length, cdog.today("'HH:mm'"));
+        log(cdog.uuid().length, cdog.randomInt(4, 4), cdog.randomString(5).length);
+        log(cdog.randomEmail().endsWith('@example.com'), cdog.randomInt() <= 1000);
+        log(pm.variables.replaceIn('{{user}} {{$randomInt 7 7}} {{$nothing}}'));
+        log(typeof __dynamic);
+    "#;
+    let outcome = run_default(&job(ScriptPhase::PreRequest, source)).unwrap();
+    assert_eq!(
+        outcome.logs,
+        [
+            "true 4",
+            "10 00:00",
+            "36 4 5",
+            "true true",
+            "alice 7 {{$nothing}}",
+            "undefined"
+        ]
+    );
+    let error = run_default(&job(ScriptPhase::PreRequest, "cdog.now('+2x')")).unwrap_err();
+    assert!(
+        matches!(&error, ScriptError::Thrown { message, .. } if message.contains("\"$now +2x\" is not a dynamic value")),
+        "{error:?}"
+    );
+}

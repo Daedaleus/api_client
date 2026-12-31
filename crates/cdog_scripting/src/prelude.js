@@ -1,6 +1,6 @@
 // Implements `api/shared-api.d.ts` and `api/script-api.d.ts` in plain JavaScript. The host passes the
-// input as JSON in `__input` and reads the result with `__output()` – no
-// host functions, so a script can reach nothing but this API.
+// input as JSON in `__input` and reads the result with `__output()`. Its only
+// function is `__dynamic` (time and random values), so a script can reach nothing but this API.
 (() => {
   const input = JSON.parse(globalThis.__input);
   delete globalThis.__input;
@@ -10,6 +10,8 @@
   delete globalThis.__chai;
   const parseXml = globalThis.__parseXml;
   delete globalThis.__parseXml;
+  const dynamic = globalThis.__dynamic;
+  delete globalThis.__dynamic;
   const logs = [];
   const set = [];
 
@@ -71,6 +73,24 @@
   const define = (name, value) =>
     Object.defineProperty(globalThis, name, { value, writable: false, configurable: false });
   define('env', env);
+
+  /** The value `{{$name …}}` stands for. */
+  const make = (...parts) => {
+    const name = parts.map(String).join(' ').trim();
+    const value = dynamic(name);
+    if (typeof value !== 'string') throw new TypeError(`"${name}" is not a dynamic value`);
+    return value;
+  };
+  define('cdog', {
+    now: (how = '') => make('$now', how),
+    today: (how = '') => make('$today', how),
+    uuid: () => make('$uuid'),
+    randomInt: (min = 0, max = 1000) => Number(make('$randomInt', min, max)),
+    randomString: (length = 16) => make('$randomString', length),
+    randomEmail: () => make('$randomEmail'),
+  });
+  /** For `compat.js`: a dynamic value by its name, if there is one. */
+  if (!input.flow) define('__dynamicValue', dynamic);
   define('log', log);
   define('console', { log, info: log, warn: log, error: log, debug: log });
 

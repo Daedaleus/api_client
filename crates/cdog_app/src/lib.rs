@@ -48,4 +48,5 @@ pub use ports::{
     BrowserLogin, CollectionStore, HttpSender, LoginError, PendingLogin, ScriptAssist,
     ScriptRunner, StoreError, TransportError,
 };
+pub use resolve::dynamic_value;
 pub use text::UserText;

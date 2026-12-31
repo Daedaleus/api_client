@@ -48,22 +48,21 @@ function fill(text: string, values: Layer): string {
   return text.replace(/\{\{\s*([^{}]+?)\s*\}\}/g, (whole, name: string) => values[name] ?? dynamicValue(name) ?? whole);
 }
 
-/** `{{$uuid}}` and the like: made anew every time. */
-function dynamicValue(name: string): string | undefined {
-  switch (name) {
-    case '$uuid':
-    case '$guid':
-    case '$randomUUID':
-      return crypto.randomUUID();
-    case '$timestamp':
-      return String(Math.floor(Date.now() / 1000));
-    case '$isoTimestamp':
-      return new Date().toISOString();
-    case '$randomInt':
-      return String(Math.floor(Math.random() * 1001));
-    default:
-      return undefined;
-  }
+/** `cdog` of scripts: time and random values. */
+const cdog = {
+  now: (how = '') => made('$now', how),
+  today: (how = '') => made('$today', how),
+  uuid: () => made('$uuid'),
+  randomInt: (min = 0, max = 1000) => Number(made('$randomInt', min, max)),
+  randomString: (length = 16) => made('$randomString', length),
+  randomEmail: () => made('$randomEmail'),
+};
+
+function made(...parts: unknown[]): string {
+  const name = parts.join(' ').trim();
+  const value = dynamicValue(name);
+  if (value === undefined) throw new TypeError(`"${name}" is not a dynamic value`);
+  return value;
 }
 
 function fillPath(url: string, params: [string, string][], values: Layer): string {
@@ -124,7 +123,7 @@ async function perform(request: APIRequestContext, call: Call, strongest: Layer 
     removeHeader: (name: string) => void headers.delete(name.toLowerCase()),
     headers: () => Object.fromEntries([...headers.values()]),
   };
-  const api = { req, env, log, console: { ...console, log }, test: check, expect };
+  const api = { req, env, cdog, log, console: { ...console, log }, test: check, expect };
 
   for (const scope of call.scopes) await scope.before?.(api);
 

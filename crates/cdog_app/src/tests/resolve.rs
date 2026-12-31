@@ -410,3 +410,13 @@ fn dynamic_values_are_new_every_time() {
     assert_ne!(ids[0], ids[1]);
     assert_eq!(ids[0].len(), 36);
 }
+
+#[test]
+fn moments_are_filled_in_everywhere_in_a_url() {
+    let url = "http://localhost/{{$today Europe/Berlin}}?at={{$now +2h utc}}&z=1";
+    let request = simple("GET", url).unwrap();
+    let day = request.url.path().trim_start_matches('/');
+    assert_eq!((day.len(), day.matches('-').count()), (10, 2), "{day}");
+    let at = &request.url.query_pairs().next().unwrap().1;
+    assert_eq!((at.len(), &at[10..11]), (19, "T"), "{at}");
+}

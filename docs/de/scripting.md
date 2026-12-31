@@ -45,6 +45,7 @@ und
 | `req` | Der Request: `method`, `url`, `body` (JSON oder Text, sonst `null`), `getHeader`, `setHeader`, `removeHeader`, `headers()`. Vor dem Senden wirken Änderungen; danach ist es der Request, wie er gesendet wurde. |
 | `res` | Die Antwort (erst danach): `status`, `timeMs`, `getHeader`, `headers()`, `text()`, `json()`, `xml()` ([XML](#xml-und-soap)). |
 | `env` | Variablen: `get` und `has` sehen jede Variable, die für den Request gilt; `set` setzt eine. |
+| `cdog` | Zeit und Zufallswerte wie bei [`{{$now}}`](manual/environments.md#dynamische-werte): `now('+2h utc')`, `today("-1d 'dd.MM.yyyy'")`, `uuid()`, `randomInt(1, 6)`, `randomString(8)`, `randomEmail()`. |
 | `log(...)` / `console.log(...)` | Eine Zeile im Log; Werte, die kein Text sind, als JSON. |
 | `test(name, check)` | Ein benannter Test, siehe unten. |
 | `expect(value)` | Prüfungen in einem Test, z. B. `expect(res.status).toBe(200)`. |

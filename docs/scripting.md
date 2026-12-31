@@ -46,6 +46,7 @@ The complete API with all types is
 | `req` | The request: `method`, `url`, `body` (JSON or text, else `null`), `getHeader`, `setHeader`, `removeHeader`, `headers()`. Before sending changes take effect; afterwards it is the request as sent. |
 | `res` | The response (only after it): `status`, `timeMs`, `getHeader`, `headers()`, `text()`, `json()`, `xml()` ([XML](#xml-and-soap)). |
 | `env` | Variables: `get`, `has` see every variable that applies to the request; `set` sets one. |
+| `cdog` | Time and random values as in [`{{$now}}`](manual/environments.md#dynamic-values): `now('+2h utc')`, `today("-1d 'dd.MM.yyyy'")`, `uuid()`, `randomInt(1, 6)`, `randomString(8)`, `randomEmail()`. |
 | `log(...)` / `console.log(...)` | A line in the log; values other than strings as JSON. |
 | `test(name, check)` | A named test; see below. |
 | `expect(value)` | Checks inside a test, e.g. `expect(res.status).toBe(200)`. |

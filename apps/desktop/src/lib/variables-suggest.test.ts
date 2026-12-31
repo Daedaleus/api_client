@@ -8,6 +8,7 @@ import {
   suggestionAt,
   suggestionsFor,
   type VariableInfo,
+  withDynamicValues,
 } from './variables';
 
 const row = (name: string, value: string, secret = false) => ({
@@ -68,6 +69,17 @@ describe('variable suggestions', () => {
     expect(suggestionsFor(known, 'u')).toEqual(['user', '$uuid']);
     expect(suggestionsFor(known, '$')).toEqual(['$uuid']);
     expect(placeholdersIn('{{$guid}}', known)[0]?.info?.source).toBe('dynamic');
+    expect(placeholdersIn("{{$now +1d 'yyyy'}} {{$now +1x}}", known)).toEqual([
+      {
+        name: "$now +1d 'yyyy'",
+        info: { value: expect.stringMatching(/^\d{4}$/), source: 'dynamic' },
+      },
+      { name: '$now +1x', info: null },
+    ]);
+    const all = withDynamicValues(new Map(), (name) => `about ${name}`);
+    expect(suggestionsFor(all, '$now +')).toEqual(['$now +1h']);
+    expect(all.get('$today')?.value).toMatch(/^\d{4}-\d\d-\d\d$/);
+    expect(all.get('$randomEmail')?.value).toBe('about $randomEmail');
     expect(preview('{{$guid}} {{$timestamp}} {{$other}}', new Map())).toEqual({
       text: '{{$guid}} {{$timestamp}} {{$other}}',
       missing: ['$other'],

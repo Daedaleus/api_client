@@ -2,7 +2,6 @@
 
 use std::collections::HashMap;
 use std::path::Path;
-use std::time::{SystemTime, UNIX_EPOCH};
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD as BASE64;
@@ -14,6 +13,7 @@ use cdog_domain::exchange::{Header, ResolvedRequest};
 use cdog_domain::params::{PathParam, fill_path_params};
 use cdog_domain::protocol::{HttpMethod, auth_scheme, grpc, header, is_token, signalr};
 use cdog_domain::transport::EffectiveTransport;
+use jiff::ZonedDateTime;
 use url::Url;
 
 use crate::error::AppError;
@@ -93,19 +93,20 @@ pub(crate) fn fill_in(
     text: &str,
     variables: &HashMap<&str, &str>,
 ) -> Result<String, UnresolvedVariable> {
-    dynamic::fill(text, |name| variables.get(name).copied(), new_value)
+    dynamic::fill(text, |name| variables.get(name).copied(), make)
 }
 
-/// A dynamic value for this moment.
-fn new_value(value: DynamicValue) -> String {
-    let now = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |elapsed| {
-            i64::try_from(elapsed.as_millis()).unwrap_or(i64::MAX)
-        });
-    let mut random = [0; 16];
-    getrandom::fill(&mut random).expect("the operating system's random source works");
-    value.value(now, random)
+/// The dynamic value called `name` (e.g. `$now +2h`) for this moment, for
+/// scripts; `None` if there is none.
+#[must_use]
+pub fn dynamic_value(name: &str) -> Option<String> {
+    make(&DynamicValue::named(name)?)
+}
+
+fn make(value: &DynamicValue) -> Option<String> {
+    value.value(&ZonedDateTime::now(), |bytes| {
+        getrandom::fill(bytes).expect("the operating system's random source works");
+    })
 }
 
 /// Validates method, URL and headers as entered and prepares the body.

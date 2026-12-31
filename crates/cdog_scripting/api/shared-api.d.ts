@@ -59,6 +59,32 @@ interface ScriptVariables {
 
 declare const env: ScriptVariables;
 
+/** Time and random values – the same as `{{$now}}`, `{{$uuid}}` … in a request. */
+interface ScriptValues {
+  /**
+   * The current date and time, e.g. `"2026-12-31T14:05:05"`. In `how`, separated by spaces:
+   *
+   * - shifts: `+2h`, `-1d` (`s`, `m`, `h`, `d`, `w`, `mo` for months, `y`)
+   * - a time zone: `utc`, `Europe/Berlin` … (else the computer's)
+   * - a format: `iso` (with the distance to UTC) or a pattern in single quotes
+   *
+   * @example cdog.now("+2h utc 'dd.MM.yyyy HH:mm'")
+   */
+  now(how?: string): string;
+  /** Today's date, e.g. `"2026-12-31"`; with a pattern that has a time, midnight. `how` as for `now`. */
+  today(how?: string): string;
+  /** A random UUID. */
+  uuid(): string;
+  /** A random whole number from `min` (0) to `max` (1000), both included. */
+  randomInt(min?: number, max?: number): number;
+  /** Random lower-case letters and digits, 16 if no `length` is given. */
+  randomString(length?: number): string;
+  /** A random address at `example.com`. */
+  randomEmail(): string;
+}
+
+declare const cdog: ScriptValues;
+
 /** Writes a line to the script log; values other than strings as JSON. */
 declare function log(...values: unknown[]): void;
 

@@ -7,9 +7,12 @@
     throw new Error(`${name} is not supported`);
   };
   const text = (value) => (typeof value === 'string' ? value : JSON.stringify(value));
-  /** `{{name}}` filled in from the variables (unknown ones stay). */
+  /** `{{name}}` filled in from the variables or a dynamic value (unknown ones stay). */
   const replaceIn = (template) =>
-    String(template).replace(/\{\{\s*([^{}]+?)\s*\}\}/g, (whole, name) => env.get(name) ?? whole);
+    String(template).replace(
+      /\{\{\s*([^{}]+?)\s*\}\}/g,
+      (whole, name) => env.get(name) ?? __dynamicValue(name) ?? whole,
+    );
 
   /** One variable scope of Postman; all of them are the same variables here. */
   const scope = {
