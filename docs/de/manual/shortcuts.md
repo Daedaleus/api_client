@@ -2,6 +2,8 @@
 
 [English](../../manual/shortcuts.md)
 
+<!-- {% raw %} -->
+
 Auf dem Mac nimmst du **Cmd** statt **Strg**.
 
 | Tasten | Aktion |
@@ -15,7 +17,7 @@ Auf dem Mac nimmst du **Cmd** statt **Strg**.
 | **Strg+E** | Zur Auswahl der Umgebung |
 | **Strg+K** | Einen Request in allen offenen Collections suchen |
 | **Strg+F** | Im Body der Antwort suchen |
-| **Strg+Leertaste** | Vorschläge im Skript- und Flow-Editor und in XML-Bodys |
+| **Strg+Leertaste** | Vorschläge im Skript- und Flow-Editor und im Body (nach `{{` und in XML) |
 | **Esc** | Dialog oder Menü schließen |
 
 Auch Menüs, Dialoge und der Baum lassen sich mit der Tastatur bedienen: **Tab**
@@ -29,3 +31,5 @@ Ein Rechtsklick auf einen Tab schließt die anderen, die rechts davon oder alle.
 Zieh an der Linie neben der Seitenleiste oder an der zwischen Request und Antwort. Die
 App merkt sich die Größen, ein Doppelklick auf die Linie setzt sie zurück. Mit der
 Tastatur wählst du die Linie aus und nimmst die Pfeiltasten.
+
+<!-- {% endraw %} -->

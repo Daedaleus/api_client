@@ -21,9 +21,10 @@ Rechner.
 2. [Requests](requests.md) – URL, Parameter und Pfadvariablen, Header, Bodys,
    Auth, Einstellungen.
 3. [Collections](collections.md) – Collections und Ordner auf der Festplatte,
-   sortieren, was Ordner vererben, nicht gespeicherte Importe.
+   sortieren, ausführen, Rollen vergleichen, Werte durchprobieren, Flows, was
+   Ordner vererben.
 4. [Variablen, Umgebungen und Secrets](environments.md) – `{{variablen}}`,
-   welcher Wert gilt, Umgebungen, verschlüsselte Secrets im Team.
+   eingebaute Werte wie Zeit und UUID, welcher Wert gilt, Umgebungen, verschlüsselte Secrets im Team.
 5. [Secrets einfach erklärt](secrets.md) – öffentliche und private Schlüssel,
    Schritt für Schritt.
 6. [Skripte und Tests](../scripting.md) – TypeScript vor dem Request und nach

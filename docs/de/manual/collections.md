@@ -195,8 +195,8 @@ laufen sie über die [Kommandozeile](../cli.md#flows).
 ## Was Ordner und Collection vererben
 
 Klick auf den Namen einer Collection oder eines Ordners, um ihre Seite als Tab zu
-öffnen, neben den Tabs der Requests. (Der Pfeil davor klappt nur auf und zu.) Ungespeicherte Änderungen zeigt ein Punkt im Tab, **Strg+S** speichert sie. Die
-Seite hat diese Bereiche:
+öffnen, neben den Tabs der Requests. (Der Pfeil davor klappt nur auf und zu.) Ungespeicherte Änderungen zeigt ein Punkt im Tab,
+**Strg+S** speichert sie. Die Seite hat diese Bereiche:
 
 - **Variablen** für alle Requests darin.
 - **Auth:** Requests mit *Erben* nehmen die Auth des innersten Ordners, sonst die der
@@ -212,8 +212,9 @@ Seite hat diese Bereiche:
 
 Eine [importierte](import-export.md) Collection liegt zuerst in einem temporären Ordner
 und ist in der Seitenleiste als *nicht gespeichert* markiert. Sie verschwindet, wenn du
-sie schließt oder die App beendest; die App fragt vorher nach. Mit einem Klick auf *nicht gespeichert* (oder
-*Speichern unter …* im Menü) legst du sie in einen Ordner deiner Wahl.
+sie schließt oder die App beendest; die App fragt vorher nach. Mit einem Klick auf
+*nicht gespeichert* (oder *Speichern unter …* im Menü) legst du sie in einen Ordner
+deiner Wahl.
 
 ## Schließen
 

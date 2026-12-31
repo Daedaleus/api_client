@@ -10,10 +10,19 @@ Write `{{name}}` in the URL, params, headers, body or auth fields; it is
 replaced when the request is sent. An unknown variable stops the request
 with a message naming it – nothing half-filled is sent.
 
-Typing `{{` in the URL, a header, parameter or path variable value suggests
-the variables that apply, with their value and where it comes from; arrows
-and **Enter** or **Tab** complete the name. Hovering a field shows the
-values of the variables in it, and unknown variables are underlined in red.
+Typing `{{` suggests the variables that apply, with their value and where it
+comes from; arrows and **Enter** complete the name. This works in the URL,
+params, headers, body and auth.
+
+**What is in a variable?** Point at the field, or in the body at the variable
+itself: a popup names its value and where it comes from, e.g. *environment
+“Dev”*. Secrets stay hidden. If the app does not know a variable, it says so
+there, and the field is underlined in red.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/variables-dark.webp">
+  <img src="../images/variables-light.webp" alt="The mouse rests on the URL of a request; a small popup shows baseUrl with its value and the environment Staging it comes from">
+</picture>
 
 Variables can be defined in several places:
 
@@ -27,7 +36,9 @@ Variables can be defined in several places:
 
 ### Dynamic values
 
-These need no definition; they are made anew each time they are filled in:
+These need no definition; they are made anew each time they are filled in. The
+app lists them under *Built-in values* wherever you edit variables; a click
+copies one.
 
 | Write | Sends |
 |---|---|

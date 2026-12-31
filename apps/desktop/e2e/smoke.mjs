@@ -2797,6 +2797,65 @@ await waitFor(
 );
 steps.push('the time is filled in with shift, time zone and format');
 
+// The mouse on a field or on a variable in the body shows its value.
+await evaluate(setValue('.url-bar__input', `${echoUrl}?at={{$today}}&x={{nobody}}`));
+await evaluate(
+  `document.querySelector('.url-bar__input').dispatchEvent(new PointerEvent('pointerenter'))`,
+);
+const popup = await waitFor(
+  `document.querySelector('.variable-popup')?.textContent ?? null`,
+  'popup with the variables of the URL',
+);
+check(/\$today.*\d{4}-\d\d-\d\d.*nobody/s.test(popup), 'the popup names value and variable');
+await evaluate(
+  `document.querySelector('.url-bar__input').dispatchEvent(new PointerEvent('pointerleave'))`,
+);
+await waitFor(`!document.querySelector('.variable-popup')`, 'popup gone');
+await evaluate(`[...document.querySelectorAll('.request-editor__section')]
+  .find((section) => section.textContent.trim().startsWith('Body')).click()`);
+await waitFor(`!!document.querySelector('input[name=body-kind][value=json]')`, 'body section');
+await evaluate(`document.querySelector('input[name=body-kind][value=json]').click()`);
+await waitFor(`!!document.querySelector('.body-editor .cm-content')`, 'body editor');
+await evaluate(`(() => {
+  document.querySelector('.body-editor .cm-content').focus();
+  document.execCommand('insertText', false, '{"day": "{{$toda');
+})()`);
+await waitFor(
+  `document.querySelector('.cm-tooltip-autocomplete')?.textContent.includes('$today')`,
+  'variables suggested in the body',
+);
+await evaluate(`(() => {
+  const content = document.querySelector('.body-editor .cm-content');
+  content.focus();
+  document.execCommand('selectAll');
+  document.execCommand('insertText', false, '{"day": "{{$today}}"}');
+})()`);
+await waitFor(`!!document.querySelector('.body-editor .cm-variable')`, 'variable in the body');
+await evaluate(`(() => {
+  const variable = document.querySelector('.body-editor .cm-variable');
+  const { left, top, width, height } = variable.getBoundingClientRect();
+  const at = { clientX: left + width / 2, clientY: top + height / 2, bubbles: true };
+  variable.dispatchEvent(new MouseEvent('mousemove', at));
+})()`);
+await waitFor(
+  `/\\$today.*\\d{4}-\\d\\d-\\d\\d/.test(document.querySelector('.cm-variable-info')?.textContent ?? '')`,
+  'value of the variable in the body',
+);
+steps.push('the mouse shows what a variable stands for');
+
+// The list of the built-in values where variables are edited.
+await evaluate(`[...document.querySelectorAll('.request-editor__section')]
+  .find((section) => /^Variable/.test(section.textContent.trim())).click()`);
+await waitFor(`!!document.querySelector('.built-in summary')`, 'built-in values');
+await evaluate(`document.querySelector('.built-in summary').click()`);
+await waitFor(
+  `document.querySelectorAll('.built-in__item').length > 5`,
+  'built-in values with what they give now',
+);
+steps.push('the built-in values are listed');
+await pressCtrl('n', 'KeyN');
+await waitFor(`document.querySelector('.url-bar__input')?.value === ''`, 'empty request');
+
 await send(`${echoUrl}?id={{$uuid}}&at={{$timestamp}}`);
 await waitFor(
   `/id=[0-9a-f]{8}-[0-9a-f-]{27}&at=\\d{10}/.test(document.querySelector('.response__panel')?.textContent ?? '')`,

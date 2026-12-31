@@ -17,6 +17,8 @@
   import type { ScriptAssist } from '../../lib/script-assist';
   import type { SnippetLanguage } from '../../lib/types';
   import { hasPlaceholders, preview, type VariableInfo } from '../../lib/variables';
+  import { provideVariables } from '../../lib/variable-context';
+  import BuiltInValues from '../molecules/BuiltInValues.svelte';
   import type { RequestTab } from '../../lib/workspace/request-tab.svelte';
 
   interface Props {
@@ -48,6 +50,8 @@
     oncookies?: (() => void) | undefined;
     /** Lets the user pick a file for the body. */
     onpickfile?: () => Promise<string | null>;
+    /** Opens the manual's page about variables. */
+    onmanual?: (() => void) | undefined;
     /** Checker and completion for the scripts. */
     assist?: ScriptAssist | undefined;
   }
@@ -69,8 +73,15 @@
     ondeleteexample,
     oncopysnippet,
     oncookies,
+    onmanual,
     assist,
   }: Props = $props();
+
+  provideVariables({
+    get variables() {
+      return variableInfo;
+    },
+  });
 
   let copied = $state(false);
   let snippetCopied = $state(false);
@@ -303,6 +314,7 @@
     {:else}
       <p class="request-editor__note">{i18n.t('editor.variables_hint')}</p>
       <RowsEditor bind:rows={tab.draft.variables} labels={VARIABLE_LABELS} />
+      <BuiltInValues {onmanual} />
     {/if}
   </div>
 </div>

@@ -40,6 +40,7 @@ fn every_page_belongs_to_the_project() {
         WebPage::Repository,
         WebPage::Manual,
         WebPage::Secrets,
+        WebPage::Variables,
         WebPage::LatestRelease,
         WebPage::Issues,
         WebPage::License,

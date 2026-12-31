@@ -198,6 +198,16 @@ async function takeScreenshots({ evaluate, screenshot }) {
     await send();
     await shoot('request');
 
+    // The mouse rests on the URL.
+    await evaluate(
+      `document.querySelector('.url-bar__input').dispatchEvent(new PointerEvent('pointerenter'))`,
+    );
+    await waitFor(`!!document.querySelector('.variable-popup')`);
+    await shoot('variables');
+    await evaluate(
+      `document.querySelector('.url-bar__input').dispatchEvent(new PointerEvent('pointerleave'))`,
+    );
+
     await area('flows');
     await click(`document.querySelector('.flow-area__flow')`);
     await waitFor(`!!document.querySelector('.flow-area .cm-content')`);

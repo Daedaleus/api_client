@@ -36,6 +36,22 @@ const frame = EditorView.theme({
     backgroundColor: 'var(--color-raised)',
     color: 'var(--color-text)',
   },
+  '.cm-variable-info': {
+    display: 'grid',
+    gridTemplateColumns: 'auto 1fr',
+    gap: '0 12px',
+    maxWidth: '480px',
+    padding: '6px 12px',
+  },
+  '.cm-variable-info__name': { fontWeight: '600' },
+  '.cm-variable-info__source': { color: 'var(--color-muted)', textAlign: 'right' },
+  '.cm-variable-info__value': {
+    gridColumn: '1 / -1',
+    gridRow: '2',
+    maxHeight: '8em',
+    overflow: 'hidden',
+    overflowWrap: 'anywhere',
+  },
   '.cm-tooltip.cm-tooltip-autocomplete > ul > li': { padding: '2px 8px' },
   '.cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected]': {
     backgroundColor: 'var(--color-accent)',

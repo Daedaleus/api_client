@@ -61,7 +61,7 @@ kann also nicht im Git landen.
 
 ```ts
 const order = res.xml().find('/Envelope/Body/PlaceOrderResponse');
-test('has a price', () => expect(order?.find('price')?.text).toBe('4.20'));
+test('hat einen Preis', () => expect(order?.find('price')?.text).toBe('4.20'));
 env.set('orderId', order?.attribute('id') ?? '');
 log(res.xml().findAll('//item').length, 'items');
 ```
@@ -201,7 +201,7 @@ test.each(dataFile('users.csv'))('meldet $name an', { retries: 1 }, async (user)
   scheitert.
 - Die eigenen Skripte des Requests laufen wie immer. Ihre `test(…)`-Ergebnisse entscheiden nicht,
   ob der Flow besteht.
-- `env`, `log`, `console` und `expect` funktionieren wie in Skripten. Mit `env.set` gesetzte
+- `env`, `cdog`, `log`, `console` und `expect` funktionieren wie in Skripten. Mit `env.set` gesetzte
   Variablen gelten auch in den Skripten der Requests und in den folgenden Flows.
 - `req`, `res` und die Funktionen aus Postman und Bruno (`pm`, `bru`) gibt es in Flows nicht.
 - Eine Flow-Datei darf 5 Minuten dauern und 64 MB Speicher benutzen.

@@ -2,6 +2,7 @@
   // All environments of a collection on one page: the table of values, what
   // is missing, who can read the secrets and which value wins.
   import Button from '../atoms/Button.svelte';
+  import BuiltInValues from '../molecules/BuiltInValues.svelte';
   import CollectionPicker from '../molecules/CollectionPicker.svelte';
   import Icon from '../atoms/Icon.svelte';
   import LinkButton from '../atoms/LinkButton.svelte';
@@ -123,6 +124,8 @@
     {:else}
       <p class="environment-area__note">{i18n.t('env.no_variables')}</p>
     {/if}
+
+    <BuiltInValues onmanual={() => void workspace.explainVariables()} />
 
     <div class="environment-area__more">
       <section class="environment-area__section">

@@ -70,6 +70,7 @@
 
 <script lang="ts">
   import { i18n } from '../../lib/i18n/i18n.svelte';
+  import VariableField from './VariableField.svelte';
 
   interface Props {
     auth: AuthDraft;
@@ -118,67 +119,78 @@
   {:else if auth.kind === 'basic'}
     <label class="auth-editor__field">
       <span class="auth-editor__label">{i18n.t('auth.username')}</span>
-      <input class="auth-editor__input" type="text" spellcheck="false" bind:value={auth.username} />
+      <VariableField
+        class="auth-editor__input"
+        label={i18n.t('auth.username')}
+        bind:value={auth.username}
+      />
     </label>
     <label class="auth-editor__field">
       <span class="auth-editor__label">{i18n.t('auth.password')}</span>
-      <input class="auth-editor__input" type="text" spellcheck="false" bind:value={auth.password} />
+      <VariableField
+        class="auth-editor__input"
+        label={i18n.t('auth.password')}
+        bind:value={auth.password}
+      />
     </label>
   {:else if auth.kind === 'digest'}
     <label class="auth-editor__field">
       <span class="auth-editor__label">{i18n.t('auth.username')}</span>
-      <input class="auth-editor__input" type="text" spellcheck="false" bind:value={auth.username} />
+      <VariableField
+        class="auth-editor__input"
+        label={i18n.t('auth.username')}
+        bind:value={auth.username}
+      />
     </label>
     <label class="auth-editor__field">
       <span class="auth-editor__label">{i18n.t('auth.password')}</span>
-      <input class="auth-editor__input" type="text" spellcheck="false" bind:value={auth.password} />
+      <VariableField
+        class="auth-editor__input"
+        label={i18n.t('auth.password')}
+        bind:value={auth.password}
+      />
     </label>
     <p class="auth-editor__note">{i18n.t('auth.digest_note')}</p>
   {:else if auth.kind === 'awsSigV4'}
     <label class="auth-editor__field">
       <span class="auth-editor__label">{i18n.t('auth.aws_access_key')}</span>
-      <input
+      <VariableField
         class="auth-editor__input"
-        type="text"
-        spellcheck="false"
+        label={i18n.t('auth.aws_access_key')}
         bind:value={auth.accessKeyId}
       />
     </label>
     <label class="auth-editor__field">
       <span class="auth-editor__label">{i18n.t('auth.aws_secret_key')}</span>
-      <input
+      <VariableField
         class="auth-editor__input"
-        type="text"
-        spellcheck="false"
+        label={i18n.t('auth.aws_secret_key')}
         bind:value={auth.secretAccessKey}
       />
     </label>
     <label class="auth-editor__field">
       <span class="auth-editor__label">{i18n.t('auth.aws_session_token')}</span>
-      <input
+      <VariableField
         class="auth-editor__input"
-        type="text"
-        spellcheck="false"
+        label={i18n.t('auth.aws_session_token')}
         placeholder={i18n.t('auth.optional')}
         bind:value={auth.sessionToken}
       />
     </label>
     <label class="auth-editor__field">
       <span class="auth-editor__label">{i18n.t('auth.aws_region')}</span>
-      <input
+      <VariableField
         class="auth-editor__input"
-        type="text"
-        spellcheck="false"
+        label={i18n.t('auth.aws_region')}
         placeholder="eu-central-1"
         bind:value={auth.region}
       />
     </label>
     <label class="auth-editor__field">
       <span class="auth-editor__label">{i18n.t('auth.aws_service')}</span>
-      <input
+      <VariableField
         class="auth-editor__input"
-        type="text"
-        spellcheck="false"
+        label={i18n.t('auth.aws_service')}
         placeholder={i18n.t('auth.aws_service_placeholder')}
         bind:value={auth.service}
       />
@@ -187,16 +199,28 @@
   {:else if auth.kind === 'bearer'}
     <label class="auth-editor__field">
       <span class="auth-editor__label">{i18n.t('auth.token')}</span>
-      <input class="auth-editor__input" type="text" spellcheck="false" bind:value={auth.token} />
+      <VariableField
+        class="auth-editor__input"
+        label={i18n.t('auth.token')}
+        bind:value={auth.token}
+      />
     </label>
   {:else if auth.kind === 'apiKey'}
     <label class="auth-editor__field">
       <span class="auth-editor__label">{i18n.t('auth.key_name')}</span>
-      <input class="auth-editor__input" type="text" spellcheck="false" bind:value={auth.name} />
+      <VariableField
+        class="auth-editor__input"
+        label={i18n.t('auth.key_name')}
+        bind:value={auth.name}
+      />
     </label>
     <label class="auth-editor__field">
       <span class="auth-editor__label">{i18n.t('auth.key_value')}</span>
-      <input class="auth-editor__input" type="text" spellcheck="false" bind:value={auth.value} />
+      <VariableField
+        class="auth-editor__input"
+        label={i18n.t('auth.key_value')}
+        bind:value={auth.value}
+      />
     </label>
     <label class="auth-editor__field">
       <span class="auth-editor__label">{i18n.t('auth.key_placement')}</span>
@@ -216,24 +240,26 @@
     </label>
     <label class="auth-editor__field">
       <span class="auth-editor__label">{i18n.t('auth.token_url')}</span>
-      <input class="auth-editor__input" type="text" spellcheck="false" bind:value={auth.tokenUrl} />
+      <VariableField
+        class="auth-editor__input"
+        label={i18n.t('auth.token_url')}
+        bind:value={auth.tokenUrl}
+      />
     </label>
     {#if auth.grant === 'authorizationCode'}
       <label class="auth-editor__field">
         <span class="auth-editor__label">{i18n.t('auth.auth_url')}</span>
-        <input
+        <VariableField
           class="auth-editor__input"
-          type="text"
-          spellcheck="false"
+          label={i18n.t('auth.auth_url')}
           bind:value={auth.authUrl}
         />
       </label>
       <label class="auth-editor__field">
         <span class="auth-editor__label">{i18n.t('auth.redirect_url')}</span>
-        <input
+        <VariableField
           class="auth-editor__input"
-          type="text"
-          spellcheck="false"
+          label={i18n.t('auth.redirect_url')}
           placeholder={i18n.t('auth.redirect_placeholder')}
           bind:value={auth.redirectUrl}
         />
@@ -241,39 +267,44 @@
     {:else if auth.grant === 'password'}
       <label class="auth-editor__field">
         <span class="auth-editor__label">{i18n.t('auth.username')}</span>
-        <input
+        <VariableField
           class="auth-editor__input"
-          type="text"
-          spellcheck="false"
+          label={i18n.t('auth.username')}
           bind:value={auth.username}
         />
       </label>
       <label class="auth-editor__field">
         <span class="auth-editor__label">{i18n.t('auth.password')}</span>
-        <input
+        <VariableField
           class="auth-editor__input"
-          type="text"
-          spellcheck="false"
+          label={i18n.t('auth.password')}
           bind:value={auth.password}
         />
       </label>
     {/if}
     <label class="auth-editor__field">
       <span class="auth-editor__label">{i18n.t('auth.client_id')}</span>
-      <input class="auth-editor__input" type="text" spellcheck="false" bind:value={auth.clientId} />
+      <VariableField
+        class="auth-editor__input"
+        label={i18n.t('auth.client_id')}
+        bind:value={auth.clientId}
+      />
     </label>
     <label class="auth-editor__field">
       <span class="auth-editor__label">{i18n.t('auth.client_secret')}</span>
-      <input
+      <VariableField
         class="auth-editor__input"
-        type="text"
-        spellcheck="false"
+        label={i18n.t('auth.client_secret')}
         bind:value={auth.clientSecret}
       />
     </label>
     <label class="auth-editor__field">
       <span class="auth-editor__label">{i18n.t('auth.scope')}</span>
-      <input class="auth-editor__input" type="text" spellcheck="false" bind:value={auth.scope} />
+      <VariableField
+        class="auth-editor__input"
+        label={i18n.t('auth.scope')}
+        bind:value={auth.scope}
+      />
     </label>
     <p class="auth-editor__note">
       {i18n.t(auth.grant === 'authorizationCode' ? 'auth.oauth2_sign_in_note' : 'auth.oauth2_note')}
@@ -304,7 +335,8 @@
     font-size: var(--font-size-s);
   }
 
-  .auth-editor__input,
+  /* The inputs live in VariableField; the class is passed down. */
+  .auth-editor :global(.auth-editor__input),
   .auth-editor__select {
     height: 30px;
     padding: 0 var(--space-s);
@@ -314,7 +346,7 @@
     color: var(--color-text);
   }
 
-  .auth-editor__input {
+  .auth-editor :global(.auth-editor__input) {
     font-family: var(--font-mono);
   }
 

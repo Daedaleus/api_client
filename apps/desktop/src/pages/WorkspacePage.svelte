@@ -207,6 +207,8 @@
             <DefaultsPage
               {page}
               assist={workspace.scriptAssist}
+              variableInfo={workspace.pageVariableInfo(page)}
+              onmanual={() => void workspace.explainVariables()}
               onsave={() => void workspace.defaults.save(page)}
             />
           {/key}
@@ -233,6 +235,7 @@
                   onsave={() => workspace.save(tab)}
                   variables={workspace.variablesFor(tab)}
                   variableInfo={workspace.variableInfo(tab)}
+                  onmanual={() => void workspace.explainVariables()}
                   onpickfile={() => workspace.pickFile()}
                   checksCertificates={workspace.checksCertificates(tab)}
                   oncookies={() => void workspace.openCookies(tab)}

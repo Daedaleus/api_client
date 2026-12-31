@@ -3503,6 +3503,8 @@ export type WebPage =
 "manual" | 
 /**  The manual's introduction to secrets. */
 "secrets" | 
+/**  The manual's page about variables. */
+"variables" | 
 /**  The newest release with its downloads. */
 "latestRelease" | 
 /**  Reporting a bug or an idea. */
