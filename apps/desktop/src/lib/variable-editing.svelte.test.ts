@@ -14,8 +14,9 @@ const known = new Map<string, VariableInfo>([
 
 /** Completes `text` at `|` with the first suggestion. */
 function completed(text: string) {
-  const caret = text.indexOf('|');
-  const state = EditorState.create({ doc: text.replace('|', '') });
+  const [before, behind] = text.split('|') as [string, string];
+  const caret = before.length;
+  const state = EditorState.create({ doc: before + behind });
   const view = new EditorView({ state });
   const result = completeVariables(new CompletionContext(state, caret, false), () => known);
   const option = result?.options[0];
