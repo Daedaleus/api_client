@@ -103,27 +103,27 @@ shares the collection sees the same one.
 
 ### Stages and roles: sub-environments
 
-An environment can belong to another one, e.g. *DEV* with *Participant* and
-*Customer*. The inner one takes over all variables, secrets and the colour of
+An environment can belong to another one, e.g. *DEV* with *Admin* and
+*User*. The inner one takes over all variables, secrets and the colour of
 the outer one and adds or overrides its own. So the server address is set once
 in *DEV*, and each role only has its login:
 
 | | `baseUrl` | `user` |
 |---|---|---|
 | DEV | `https://dev.example.com` | |
-| DEV / Participant | *inherited* | `paula` |
-| DEV / Customer | *inherited* | `carl` |
+| DEV / Admin | *inherited* | `alice` |
+| DEV / User | *inherited* | `bob` |
 
 Create one with the **+** in the column of the outer environment, or choose
 **Belongs to** in *Edit environment*. The picker shows the full name. An
 environment others belong to can only be deleted once they are gone or moved.
-On the command line, use `--env DEV/Customer`.
+On the command line, use `--env DEV/User`.
 
 ### All environments side by side
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/environments-dark.webp">
-  <img src="../images/environments-light.webp" alt="The variables of a collection as rows; columns for the collection, Production, Staging and its sub-environment Customer">
+  <img src="../images/environments-light.webp" alt="The variables of a collection as rows; columns for the collection, Production, Staging and its sub-environment User">
 </picture>
 
 *Environment* in the navigation shows every variable of the collection as a

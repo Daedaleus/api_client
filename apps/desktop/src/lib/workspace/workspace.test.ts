@@ -386,7 +386,7 @@ describe('Workspace', () => {
     const tree = shop();
     tree.environments.push({
       id: 'e2',
-      name: 'Customer',
+      name: 'User',
       parentId: 'e1',
       color: null,
       variables: [{ name: 'user', value: 'carl', enabled: true, secret: false }],
@@ -403,7 +403,7 @@ describe('Workspace', () => {
       where: 'Dev',
     });
     await workspace.send(tab);
-    expect(tab.environment).toBe('Dev / Customer');
+    expect(tab.environment).toBe('Dev / User');
   });
 
   it('knows the variables of the page of a collection or folder, as typed', async () => {

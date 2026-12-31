@@ -1,5 +1,5 @@
 //! Environments below other environments: a stage (`DEV`) with one
-//! environment per role (`DEV/Customer`). The inner one has the variables of
+//! environment per role (`DEV/User`). The inner one has the variables of
 //! the outer ones and overrides them.
 //!
 //! Files are edited by hand and merged by git, so a parent may be missing or
@@ -30,7 +30,7 @@ pub fn layers(environments: &[Environment], id: ItemId) -> Vec<&Environment> {
     chain
 }
 
-/// The names from the outermost environment to `id`, e.g. `DEV/Customer`.
+/// The names from the outermost environment to `id`, e.g. `DEV/User`.
 #[must_use]
 pub fn path(environments: &[Environment], id: ItemId) -> String {
     let names: Vec<&str> = layers(environments, id)
@@ -49,7 +49,7 @@ pub enum NotFound {
     Ambiguous(Vec<String>),
 }
 
-/// The environment with the path `wanted` (`DEV/Customer`), or with this
+/// The environment with the path `wanted` (`DEV/User`), or with this
 /// name if only one has it: picking one of several could mean the wrong
 /// server.
 ///

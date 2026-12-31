@@ -271,15 +271,15 @@ async fn a_sub_environment_takes_over_and_overrides_variables() {
         collection_id: fixture.collection.clone(),
         environment: stage,
     });
-    let customer = below(
+    let user = below(
         &fixture,
         &fixture.dev,
-        "Customer",
+        "User",
         variable("user", "carl", false),
     );
     let url = "{{baseUrl}}/{{user}}?key={{key}}";
     assert_eq!(
-        sent_url(&fixture, url, &customer).await,
+        sent_url(&fixture, url, &user).await,
         "https://dev.example.com/carl?key=st4ge"
     );
     assert_eq!(
@@ -291,10 +291,10 @@ async fn a_sub_environment_takes_over_and_overrides_variables() {
 #[tokio::test]
 async fn sub_environments_protect_what_they_belong_to() {
     let fixture = Fixture::new();
-    let customer = below(
+    let user = below(
         &fixture,
         &fixture.dev,
-        "Customer",
+        "User",
         variable("user", "carl", false),
     );
     let delete = |id: &str| {
@@ -311,19 +311,19 @@ async fn sub_environments_protect_what_they_belong_to() {
     let error = fixture.fail(Command::SaveEnvironment {
         collection_id: fixture.collection.clone(),
         environment: EnvironmentDraft {
-            parent_id: Some(customer.clone()),
+            parent_id: Some(user.clone()),
             ..dev(&fixture)
         },
     });
     assert_eq!(error.user_text().key, keys::ENVIRONMENT_CYCLE);
 
-    delete(&customer).unwrap();
+    delete(&user).unwrap();
     delete(&fixture.dev).unwrap();
     assert_eq!(
         fixture.fail(Command::CreateEnvironment {
             collection_id: fixture.collection.clone(),
-            name: "Customer".into(),
-            parent_id: Some(customer),
+            name: "User".into(),
+            parent_id: Some(user),
         }),
         AppError::UnknownItem
     );

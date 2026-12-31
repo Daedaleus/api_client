@@ -112,18 +112,18 @@ async fn only_runs_a_folder_or_request() {
         }));
         fixture.run(Command::CreateEnvironment {
             collection_id: fixture.collection.clone(),
-            name: "Customer".into(),
+            name: "User".into(),
             parent_id: created,
         });
     }
     let error = fixture
         .app
-        .run(&fixture.collection, &plan(Some("Customer"), None))
+        .run(&fixture.collection, &plan(Some("User"), None))
         .await
         .unwrap_err();
     assert_eq!(error.user_text().key, keys::AMBIGUOUS_ENVIRONMENT);
-    assert_eq!(error.user_text().args["paths"], "INT/Customer, QA/Customer");
-    let chosen = plan(Some("QA/Customer"), Some("Auth"));
+    assert_eq!(error.user_text().args["paths"], "INT/User, QA/User");
+    let chosen = plan(Some("QA/User"), Some("Auth"));
     let report = fixture.app.run(&fixture.collection, &chosen).await;
     assert_eq!(report.unwrap().results.len(), 1);
     let error = fixture

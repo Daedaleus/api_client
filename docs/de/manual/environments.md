@@ -103,27 +103,27 @@ also dieselbe.
 
 ### Stages und Rollen: Unter-Umgebungen
 
-Eine Umgebung kann zu einer anderen gehören, z. B. *DEV* mit *Teilnehmer* und
-*Kunde*. Die innere übernimmt alle Variablen, Secrets und die Farbe der äußeren und
+Eine Umgebung kann zu einer anderen gehören, z. B. *DEV* mit *Admin* und
+*User*. Die innere übernimmt alle Variablen, Secrets und die Farbe der äußeren und
 ergänzt oder überschreibt sie. Die Server-Adresse steht also nur einmal in *DEV*, und
 jede Rolle hat nur ihre Zugangsdaten:
 
 | | `baseUrl` | `user` |
 |---|---|---|
 | DEV | `https://dev.example.com` | |
-| DEV / Teilnehmer | *geerbt* | `paula` |
-| DEV / Kunde | *geerbt* | `carl` |
+| DEV / Admin | *geerbt* | `alice` |
+| DEV / User | *geerbt* | `bob` |
 
 Leg sie mit dem **+** in der Spalte der äußeren Umgebung an, oder wähle **Gehört zu**
 unter *Umgebung bearbeiten*. Die Auswahl zeigt den vollen Namen. Eine Umgebung mit
 Unter-Umgebungen lässt sich erst löschen, wenn diese gelöscht oder umgehängt sind. Auf
-der Kommandozeile heißt es `--env DEV/Kunde`.
+der Kommandozeile heißt es `--env DEV/User`.
 
 ### Alle Umgebungen nebeneinander
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../../images/environments-dark.de.webp">
-  <img src="../../images/environments-light.de.webp" alt="Die Variablen einer Collection als Zeilen; Spalten für die Collection, Production, Staging und deren Unter-Umgebung Customer">
+  <img src="../../images/environments-light.de.webp" alt="Die Variablen einer Collection als Zeilen; Spalten für die Collection, Production, Staging und deren Unter-Umgebung User">
 </picture>
 
 *Umgebung* in der Navigation zeigt jede Variable der Collection als Zeile, mit einer

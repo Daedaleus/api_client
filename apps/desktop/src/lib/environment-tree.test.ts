@@ -18,20 +18,20 @@ function environment(
 }
 
 const STAGES = [
-  environment('customer', 'dev'),
+  environment('user', 'dev'),
   environment('int'),
   environment('dev', null, 'green'),
-  environment('admin', 'customer', 'red'),
+  environment('admin', 'user', 'red'),
 ];
 
 describe('environments below others', () => {
   it('are layered from the outermost one on', () => {
     expect(environmentLayers(STAGES, 'admin').map(({ id }) => id)).toEqual([
       'dev',
-      'customer',
+      'user',
       'admin',
     ]);
-    expect(environmentPath(STAGES, 'customer')).toBe('DEV / CUSTOMER');
+    expect(environmentPath(STAGES, 'user')).toBe('DEV / USER');
     expect(environmentLayers(STAGES, null)).toEqual([]);
     expect(environmentLayers(STAGES, 'gone')).toEqual([]);
   });
@@ -40,19 +40,19 @@ describe('environments below others', () => {
     expect(environmentTree(STAGES).map(({ path }) => path)).toEqual([
       'INT',
       'DEV',
-      'DEV / CUSTOMER',
-      'DEV / CUSTOMER / ADMIN',
+      'DEV / USER',
+      'DEV / USER / ADMIN',
     ]);
   });
 
   it('take over the colour', () => {
-    expect(environmentColor(STAGES, 'customer')).toBe('green');
+    expect(environmentColor(STAGES, 'user')).toBe('green');
     expect(environmentColor(STAGES, 'admin')).toBe('red');
     expect(environmentColor(STAGES, 'int')).toBeNull();
   });
 
   it('cannot belong to themselves or their own', () => {
-    const ids = possibleParents(STAGES, 'customer').map((node) => node.environment.id);
+    const ids = possibleParents(STAGES, 'user').map((node) => node.environment.id);
     expect(ids).toEqual(['int', 'dev']);
   });
 

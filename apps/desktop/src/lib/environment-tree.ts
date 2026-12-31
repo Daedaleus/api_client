@@ -10,7 +10,7 @@ const SEPARATOR = ' / ';
 
 export interface EnvironmentNode {
   environment: EnvironmentDraft;
-  /** The names from the outermost environment on, e.g. `DEV / Customer`. */
+  /** The names from the outermost environment on, e.g. `DEV / User`. */
   path: string;
 }
 

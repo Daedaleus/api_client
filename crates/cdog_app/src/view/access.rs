@@ -54,7 +54,7 @@ pub struct ExpectedAccessView {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AccessResult {
-    /// The environment by its path of names (`DEV/Customer`).
+    /// The environment by its path of names (`DEV/User`).
     pub environment: String,
     /// The status it should have; `None` for a request sent first.
     pub expected: Option<u16>,

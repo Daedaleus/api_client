@@ -17,7 +17,7 @@ fn collection(dir: &Path, server: &str) -> std::path::PathBuf {
     cdog_storage::create::create_request(&root, &orders).unwrap();
     let mut dev = Environment::new("Dev");
     dev.variables.push(Variable::plain("baseUrl", server));
-    dev.variables.push(Variable::plain("role", "customer"));
+    dev.variables.push(Variable::plain("role", "user"));
     let mut guest = Environment::new("Guest");
     guest.parent = Some(dev.id);
     guest.variables.push(Variable::plain("role", "guest"));
@@ -50,7 +50,7 @@ fn check(args: &AccessArgs) -> (Outcome, String, String) {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_role_that_may_too_much_fails_the_check() {
     let server = MockServer::start().await;
-    for role in ["customer", "guest"] {
+    for role in ["user", "guest"] {
         Mock::given(path("/orders"))
             .and(query_param("as", role))
             .respond_with(ResponseTemplate::new(200))

@@ -47,7 +47,7 @@ clidog run ./my-api --env Staging --data users.csv --delay 200 --bail
 
 | Option | Bedeutung |
 |---|---|
-| `--env <name>` | Die Umgebung nach ihrem Namen. Gehört sie zu einer anderen, ist das der volle Name `DEV/Kunde`; der kurze reicht, wenn nur eine so heißt. |
+| `--env <name>` | Die Umgebung nach ihrem Namen. Gehört sie zu einer anderen, ist das der volle Name `DEV/User`; der kurze reicht, wenn nur eine so heißt. |
 | `--only <pfad>` | Nur der Ordner oder Request an diesem Pfad aus Namen, z. B. `Auth` oder `Auth/Login`. |
 | `--format text\|json\|junit` | Text für Menschen (Standard), JSON für Programme, JUnit-XML für CI-Systeme. Alles geht auf die Standardausgabe. |
 | `--allow-error-status` | Ein Status ab 400 zählt nicht als Fehlschlag. |
@@ -109,7 +109,7 @@ clidog flows ./my-api --env Staging --only order --format junit > report.xml
 
 | Option | Bedeutung |
 |---|---|
-| `--env <name>` | Die Umgebung nach ihrem Namen. Gehört sie zu einer anderen, ist das der volle Name `DEV/Kunde`; der kurze reicht, wenn nur eine so heißt. |
+| `--env <name>` | Die Umgebung nach ihrem Namen. Gehört sie zu einer anderen, ist das der volle Name `DEV/User`; der kurze reicht, wenn nur eine so heißt. |
 | `--only <name>` | Nur dieser Flow, z. B. `order` für `flows/order.flow.ts`. |
 | `--retries <n>` | Einen gescheiterten Test bis zu `n`-mal wiederholen (0 bis 10). Eigene `retries` eines Tests gelten vor. |
 | `--format text\|json\|junit` | Wie oben. JUnit hat eine Suite pro Flow und einen Testfall pro Test. |

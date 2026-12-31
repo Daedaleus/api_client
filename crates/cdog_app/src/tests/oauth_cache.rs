@@ -158,7 +158,7 @@ async fn signs_in_in_the_browser_and_exchanges_the_code() {
 #[tokio::test]
 async fn every_environment_signs_in_on_its_own() {
     let http = FakeHttpSender::new()
-        .reply(token(r#"{"access_token":"customer"}"#))
+        .reply(token(r#"{"access_token":"user"}"#))
         .reply(token(r#"{"access_token":"guest"}"#));
     let login = FakeBrowserLogin::new()
         .answer(LoginAnswer::Approve("one".into()))
@@ -168,7 +168,7 @@ async fn every_environment_signs_in_on_its_own() {
         role: Some(id.into()),
         ..code_flow()
     };
-    for expected in ["customer", "guest", "customer"] {
+    for expected in ["user", "guest", "user"] {
         let client = role(expected);
         let found = get(&cache, &http, &login, &client).await.unwrap();
         assert_eq!(found, expected);
