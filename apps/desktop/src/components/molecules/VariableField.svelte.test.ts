@@ -7,7 +7,7 @@ import type { VariableInfo } from '../../lib/variables';
 import VariableField from './VariableField.svelte';
 
 const variables = new Map<string, VariableInfo>([
-  ['baseUrl', { value: 'http://localhost:8080', source: 'environment' }],
+  ['baseUrl', { value: 'http://localhost:8080', source: 'environment', where: 'Dev' }],
   ['token', { value: '••••••', source: 'environment' }],
   ['userId', { value: '42', source: 'request' }],
 ]);
@@ -56,9 +56,25 @@ describe('VariableField', () => {
     expect(state.value).toBe('{{userId}}/{{baseUrl}}');
   });
 
-  it('explains its variables and marks unknown ones', () => {
+  it('explains its variables and marks unknown ones', async () => {
     const { field } = setup('{{baseUrl}}/users/{{nope}}');
-    expect(field.title).toBe('baseUrl = http://localhost:8080 (environment)\nnope: unknown');
+    expect(field).toHaveAccessibleDescription(
+      /^baseUrl: http:\/\/localhost:8080 \(environment “Dev”\)\s+nope: unknown \(not defined anywhere\)$/,
+    );
     expect(field).toHaveClass('variable-field__input--unknown');
+
+    // The same in a popup while the mouse rests on the field.
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    await userEvent.hover(field);
+    const popup = await screen.findByRole('tooltip');
+    expect(popup).toHaveTextContent(/baseUrl environment “Dev” http:\/\/localhost:8080/);
+    expect(popup).toHaveTextContent(/nope not defined anywhere unknown/);
+    await userEvent.unhover(field);
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    // Not while typing, when the suggestions are in its place.
+    await userEvent.hover(field);
+    await screen.findByRole('tooltip');
+    await userEvent.type(field, 'x');
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
   });
 });

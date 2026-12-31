@@ -19,13 +19,9 @@ import type {
   VariableDraft,
 } from '../types';
 import { apiAssist, type ScriptAssist } from '../script-assist';
-import {
-  scopeInfo,
-  scopeValues,
-  withDynamicValues,
-  type VariableInfo,
-  type VariableSource,
-} from '../variables';
+import { scopeInfo, scopeValues, type VariableInfo, type VariableLayer } from '../variables';
+import { withBuiltIn } from '../variable-text';
+import type { DefaultsTab } from './defaults-tab.svelte';
 import type { Comparable } from '../compare';
 import { formatClock } from '../format';
 import { CollectionsState } from './collections.svelte';
@@ -845,21 +841,45 @@ export class Workspace {
 
   /** The variables of a tab's request with where each comes from (see `variablesFor`). */
   variableInfo(tab: RequestTab): Map<string, VariableInfo> {
-    const layers: { source: VariableSource; variables: VariableDraft[] }[] = [];
-    const collection = this.collectionOf(tab);
-    if (collection && tab.saved) {
-      layers.push({ source: 'collection', variables: collection.variables });
-      for (const { variables } of this.environments.layers(collection)) {
-        layers.push({ source: 'environment', variables });
-      }
-      for (const folder of foldersAround(collection, tab.saved.requestId)) {
-        layers.push({ source: 'folder', variables: folder.variables });
-      }
+    const collection = tab.saved ? this.collectionOf(tab) : undefined;
+    const around = collection && tab.saved ? this.#layers(collection, tab.saved.requestId) : [];
+    const own: VariableLayer = { source: 'request', variables: tab.draft.variables };
+    return withBuiltIn(scopeInfo([...around, own]));
+  }
+
+  /** The variables of a collection's or folder's page, likewise. */
+  pageVariableInfo(page: DefaultsTab): Map<string, VariableInfo> {
+    const { variables } = page.draft;
+    const collection = this.collections.find(page.place.collectionId);
+    if (!collection) return withBuiltIn(scopeInfo([{ source: 'collection', variables }]));
+    const layers = this.#layers(collection, page.place.itemId);
+    if (page.isCollection) layers[0] = { source: 'collection', variables };
+    else layers.push({ source: 'folder', where: page.name, variables });
+    return withBuiltIn(scopeInfo(layers));
+  }
+
+  /** The variables around the item `id`: collection, environment, folders. */
+  #layers(collection: CollectionView, id: string): VariableLayer[] {
+    return [
+      { source: 'collection', variables: collection.variables },
+      ...this.environments
+        .layers(collection)
+        .map(({ name, variables }) => ({ source: 'environment' as const, where: name, variables })),
+      ...foldersAround(collection, id).map(({ name, variables }) => ({
+        source: 'folder' as const,
+        where: name,
+        variables,
+      })),
+    ];
+  }
+
+  /** Opens the manual's page about variables. */
+  async explainVariables(): Promise<void> {
+    try {
+      await this.#api.openPage('variables');
+    } catch (error) {
+      this.collections.error = toUserText(error);
     }
-    layers.push({ source: 'request', variables: tab.draft.variables });
-    return withDynamicValues(scopeInfo(layers), (name) =>
-      i18n.t(`variables.dynamic_${name.slice(1)}`),
-    );
   }
 
   /** Names of the variables for the script being edited: of the collection or folder, or of the request in front. */

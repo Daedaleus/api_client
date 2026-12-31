@@ -712,8 +712,8 @@
     "en": "No own variables."
   },
   "editor.variables_hint": {
-    "de": "Gelten nur für diesen Request und überschreiben Ordner, Umgebung und Collection.",
-    "en": "Apply to this request only and override folders, environment and collection."
+    "de": "Verwende sie mit {{name}} in URL, Headern, Body und Auth. Diese hier gelten nur für diesen Request und überschreiben Ordner, Umgebung und Collection.",
+    "en": "Use them with {{name}} in the URL, headers, body and auth. These here apply to this request only and override folders, environment and collection."
   },
   "collection.variables": {
     "de": "Variablen, Auth und mehr",
@@ -1141,8 +1141,8 @@
     "en": "These scripts run for every request in it: before sending from the outside in (collection, folders, request), after the response in reverse order."
   },
   "scripts.hint": {
-    "de": "TypeScript oder JavaScript. Verfügbar sind req, res (nach der Response), env, log sowie test und expect für Tests. Mit env.set gesetzte Variablen gelten für die folgenden Requests der Collection, bis sie geschlossen wird, und werden nie gespeichert.",
-    "en": "TypeScript or JavaScript. Available are req, res (after the response), env, log, and test and expect for tests. Variables set with env.set apply to the following requests of the collection until it is closed, and are never saved."
+    "de": "TypeScript oder JavaScript. Verfügbar sind req, res (nach der Response), env, cdog (Zeit und Zufallswerte), log sowie test und expect für Tests. Mit env.set gesetzte Variablen gelten für die folgenden Requests der Collection, bis sie geschlossen wird, und werden nie gespeichert.",
+    "en": "TypeScript or JavaScript. Available are req, res (after the response), env, cdog (time and random values), log, and test and expect for tests. Variables set with env.set apply to the following requests of the collection until it is closed, and are never saved."
   },
   "scripts.pre_request": { "de": "Vor dem Request", "en": "Before the request" },
   "scripts.post_response": { "de": "Nach der Response", "en": "After the response" },
@@ -1180,6 +1180,10 @@
   "editor.body_none": { "de": "Keiner", "en": "None" },
   "editor.body_json": { "de": "JSON", "en": "JSON" },
   "editor.body_text": { "de": "Text", "en": "Text" },
+  "editor.body_variables_hint": {
+    "de": "Tippe {{ für Variablen und eingebaute Werte. Zeig auf eine Variable, um ihren Wert zu sehen.",
+    "en": "Type {{ for variables and built-in values. Point at a variable to see its value."
+  },
   "editor.body_none_note": {
     "de": "Dieser Request sendet keinen Body.",
     "en": "This request sends no body."
@@ -1223,8 +1227,8 @@
   "variables.title": { "de": "Variablen", "en": "Variables" },
   "variables.heading": { "de": "Umgebungen von „{name}“", "en": "Environments of “{name}”" },
   "variables.intro": {
-    "de": "Alle Werte nebeneinander. Leere Felder erben von der Collection.",
-    "en": "All values side by side. Empty fields inherit from the collection."
+    "de": "Alle Werte nebeneinander, in Requests zu verwenden mit {{name}}. Leere Felder erben von der Collection.",
+    "en": "All values side by side, used in requests with {{name}}. Empty fields inherit from the collection."
   },
   "variables.new": { "de": "Neue Variable", "en": "New variable" },
   "variables.discard": { "de": "Verwerfen", "en": "Discard" },
@@ -1412,7 +1416,10 @@
     "de": "Dein eigener Schlüssel fehlt – danach kannst du die Secrets nicht mehr entschlüsseln.",
     "en": "Your own key is missing – afterwards you cannot decrypt the secrets any more."
   },
-  "env.no_variables": { "de": "Keine Variablen.", "en": "No variables." },
+  "env.no_variables": {
+    "de": "Noch keine Variablen. Leg zum Beispiel baseUrl an und schreib dann {{baseUrl}} in deine Requests.",
+    "en": "No variables yet. Create baseUrl, for example, and write {{baseUrl}} in your requests."
+  },
   "env.add_variable": { "de": "Variable hinzufügen", "en": "Add variable" },
   "env.remove_variable": {
     "de": "Variable entfernen",
@@ -1446,6 +1453,19 @@
   "variables.source_folder": { "de": "Ordner", "en": "folder" },
   "variables.source_request": { "de": "Request", "en": "request" },
   "variables.unknown": { "de": "unbekannt", "en": "unknown" },
+  "variables.unknown_hint": { "de": "nirgends festgelegt", "en": "not defined anywhere" },
+  "variables.source_named": { "de": "{kind} „{name}“", "en": "{kind} “{name}”" },
+  "variables.built_in": {
+    "de": "Eingebaute Werte: Zeit, UUID, Zufall",
+    "en": "Built-in values: time, UUID, random"
+  },
+  "variables.built_in_note": {
+    "de": "Gehen überall, ohne sie anzulegen, und entstehen bei jedem Senden neu. Klicken kopiert.",
+    "en": "Work everywhere without defining them and are made anew each time you send. Click to copy."
+  },
+  "variables.copy": { "de": "Kopieren", "en": "Copy" },
+  "variables.copied": { "de": "kopiert", "en": "copied" },
+  "variables.manual": { "de": "Mehr dazu im Handbuch", "en": "More about it in the manual" },
   "variables.suggestions": { "de": "Variablen", "en": "Variables" },
   "editor.variables_missing": {
     "de": "Unbekannte Variablen: {names}",

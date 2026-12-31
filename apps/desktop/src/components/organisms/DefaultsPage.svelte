@@ -9,16 +9,29 @@
   import TransportFields from '../molecules/TransportFields.svelte';
   import { i18n } from '../../lib/i18n/i18n.svelte';
   import type { ScriptAssist } from '../../lib/script-assist';
+  import { provideVariables } from '../../lib/variable-context';
+  import type { VariableInfo } from '../../lib/variables';
+  import BuiltInValues from '../molecules/BuiltInValues.svelte';
   import { DEFAULTS_SECTIONS, type DefaultsTab } from '../../lib/workspace/defaults-tab.svelte';
 
   interface Props {
     page: DefaultsTab;
     onsave: () => void;
+    /** The variables that apply here, for the fields. */
+    variableInfo?: ReadonlyMap<string, VariableInfo>;
+    /** Opens the manual's page about variables. */
+    onmanual?: (() => void) | undefined;
     /** Checker and completion for the scripts. */
     assist?: ScriptAssist | undefined;
   }
 
-  let { page, onsave, assist }: Props = $props();
+  let { page, onsave, variableInfo = new Map(), onmanual, assist }: Props = $props();
+
+  provideVariables({
+    get variables() {
+      return variableInfo;
+    },
+  });
 
   const LABELS: RowLabels = {
     enabled: 'env.variable_enabled',
@@ -66,6 +79,7 @@
         {i18n.t(page.isCollection ? 'variables.hint_collection' : 'variables.hint_folder')}
       </p>
       <RowsEditor bind:rows={page.draft.variables} labels={LABELS} />
+      <BuiltInValues {onmanual} />
     {:else if page.section === 'auth'}
       <AuthEditor bind:auth={page.draft.auth} root={page.isCollection} />
     {:else if page.section === 'scripts'}

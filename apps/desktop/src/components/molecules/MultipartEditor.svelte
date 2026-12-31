@@ -3,6 +3,7 @@
   import IconButton from '../atoms/IconButton.svelte';
   import { i18n } from '../../lib/i18n/i18n.svelte';
   import type { MultipartFieldDraft } from '../../lib/types';
+  import VariableField from './VariableField.svelte';
 
   interface Props {
     fields: MultipartFieldDraft[];
@@ -64,11 +65,9 @@
             </td>
             <td>
               <span class="multipart-editor__value">
-                <input
+                <VariableField
                   class="multipart-editor__input"
-                  type="text"
-                  spellcheck="false"
-                  aria-label={i18n.t('editor.field_value')}
+                  label={i18n.t('editor.field_value')}
                   placeholder={field.file ? i18n.t('editor.file_placeholder') : ''}
                   bind:value={field.value}
                 />
@@ -130,7 +129,8 @@
     gap: var(--space-xs);
   }
 
-  .multipart-editor__input {
+  /* Also the inputs inside VariableField (class passed down). */
+  .multipart-editor :global(.multipart-editor__input) {
     width: 100%;
     height: 30px;
     padding: 0 var(--space-s);
@@ -140,7 +140,7 @@
     font-family: var(--font-mono);
   }
 
-  .multipart-editor__row--disabled .multipart-editor__input {
+  .multipart-editor__row--disabled :global(.multipart-editor__input) {
     color: var(--color-muted);
     text-decoration: line-through;
   }

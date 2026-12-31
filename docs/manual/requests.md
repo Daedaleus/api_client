@@ -136,7 +136,8 @@ authentication, cookies and exporting as cURL or code do not work for gRPC.
 | File | The contents of a file, as they are. |
 
 JSON and text bodies have syntax colours; a text body is recognised as XML,
-HTML or JSON by how it starts. `{{variables}}` stand out in their own colour.
+HTML or JSON by how it starts. `{{variables}}` stand out in their own colour; `{{` suggests them, and pointing at
+one shows its value ([more](environments.md#variables)).
 XML is checked while you type; after `<` the editor suggests the elements the text
 already has, after `</` the end tag.
 

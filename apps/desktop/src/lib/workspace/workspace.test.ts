@@ -398,9 +398,35 @@ describe('Workspace', () => {
     workspace.environments.choose('c1', 'e2');
     expect(workspace.variablesFor(tab).get('user')).toBe('carl');
     expect(workspace.variablesFor(tab).get('baseUrl')).toBe('http://localhost:8080');
-    expect(workspace.variableInfo(tab).get('baseUrl')?.source).toBe('environment');
+    expect(workspace.variableInfo(tab).get('baseUrl')).toMatchObject({
+      source: 'environment',
+      where: 'Dev',
+    });
     await workspace.send(tab);
     expect(tab.environment).toBe('Dev / Customer');
+  });
+
+  it('knows the variables of the page of a collection or folder, as typed', async () => {
+    const { api, workspace } = await setup();
+    const own = (value: string) => [{ name: 'host', value, enabled: true, secret: false }];
+
+    workspace.defaults.open('c1', 'c1');
+    workspace.tabs.page!.draft.variables = own('typed');
+    let info = workspace.pageVariableInfo(workspace.tabs.page!);
+    expect(info.get('host')).toEqual({ value: 'typed', source: 'collection' });
+    expect(info.has('$uuid')).toBe(true);
+
+    workspace.defaults.open('c1', 'f1');
+    const page = workspace.tabs.page!;
+    page.draft.variables = own('stronger');
+    info = workspace.pageVariableInfo(page);
+    expect(info.get('host')).toEqual({ value: 'stronger', source: 'folder', where: page.name });
+
+    await workspace.explainVariables();
+    expect(api.opened).toEqual(['variables']);
+    api.openPage = () => Promise.reject(new Error('no browser'));
+    await workspace.explainVariables();
+    expect(workspace.collections.error).not.toBeNull();
   });
 
   it('creates an environment, chooses it and opens it in the editor', async () => {

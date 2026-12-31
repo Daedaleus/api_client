@@ -50,6 +50,8 @@ early development, but usable.
 - **Variables and environments:** `{{variable}}` in every field, all environments
   side by side in a table, a colour for each, e.g. red for production, and
   sub-environments, e.g. the roles *Customer* and *Admin* of `DEV`
+- **Built-in values** for the current time (shifted, in any time zone and format), UUIDs
+  and random data
 - **Encrypted secrets**, shared safely through git with your team and CI, for age and
   SSH keys
   ([how it works](https://daedaleus.github.io/api_client/manual/secrets.html))

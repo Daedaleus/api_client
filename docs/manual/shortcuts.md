@@ -2,6 +2,8 @@
 
 [Deutsch](../de/manual/shortcuts.md)
 
+<!-- {% raw %} -->
+
 On macOS use **Cmd** instead of **Ctrl**.
 
 | Keys | Action |
@@ -15,7 +17,7 @@ On macOS use **Cmd** instead of **Ctrl**.
 | **Ctrl+E** | Go to the environment picker |
 | **Ctrl+K** | Find a request in all open collections |
 | **Ctrl+F** | Search in the response body |
-| **Ctrl+Space** | Suggestions in the script and flow editor and in XML bodies |
+| **Ctrl+Space** | Suggestions in the script and flow editor and in the body (after `{{` and in XML) |
 | **Esc** | Close a dialog or menu |
 
 Menus, dialogs and the tree work with the keyboard too: **Tab** moves
@@ -28,3 +30,5 @@ A right click on a tab closes the others, those to its right or all.
 Drag the line beside the sidebar or the one between request and response. The
 app remembers the sizes; a double click on the line resets them. With the
 keyboard, focus the line and use the arrow keys.
+
+<!-- {% endraw %} -->

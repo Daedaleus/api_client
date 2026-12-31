@@ -27,7 +27,8 @@
 - **Tabs (oben):** Jeder offene Request hat einen Tab. Ein Punkt heißt: Es gibt
   ungespeicherte Änderungen.
 - **Editor:** Methode und URL, darunter die Bereiche *Params*, *Headers*, *Body*,
-  *Auth*, *Variablen*, *Einstellungen* und *Skripte*.
+  *Auth*, *Variablen*, *Einstellungen*, *Skripte* und *Docs*, bei gespeicherten
+  Requests auch *Beispiele*.
 - **Antwort (unter dem Editor):** Status, Zeit, Größe sowie Body, Headers, Log
   der Skripte und Testergebnisse.
 
@@ -106,10 +107,16 @@ einen Tab tippst, werden so nicht gemerkt (`{{variablen}}` schon). Leg sie als
 - **Log** und **Tests** erscheinen, wenn [Skripte](../scripting.md) etwas
   protokolliert oder Tests ausgeführt haben. Der Tab zeigt, wie viele Tests
   bestanden sind.
+- **Schema** erscheint bei Requests aus einer OpenAPI-Beschreibung und sagt, ob die
+  Antwort [zu ihr passt](import-export.md#antworten-prüfen).
+- **Vergleichen** zeigt, was sich [gegenüber einer früheren
+  Antwort](requests.md#antworten-vergleichen) geändert hat, und *Als Beispiel
+  speichern* [hebt eine Antwort auf](requests.md#beispiele).
 - **Request fehlgeschlagen** heißt, dass es keine Antwort gab, z. B. weil der
   Server nicht erreichbar war. Die Meldung nennt den Grund.
 
 Enthält eine URL `{{variablen}}`, zeigt die Zeile darunter, wohin wirklich gesendet
-wird. Unbekannte Variablen stehen dabei.
+wird. Unbekannte Variablen stehen dabei. Zeigst du mit der Maus auf ein Feld, siehst du
+[jede Variable darin mit Wert und Herkunft](environments.md#variablen).
 
 <!-- {% endraw %} -->

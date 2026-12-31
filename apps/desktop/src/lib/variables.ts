@@ -95,16 +95,24 @@ export interface VariableInfo {
   /** The value; secrets masked. */
   value: string;
   source: VariableSource;
+  /** Name of the environment or folder it comes from. */
+  where?: string;
+}
+
+/** The variables of one place. */
+export interface VariableLayer {
+  source: VariableSource;
+  /** Its name, for environments and folders. */
+  where?: string;
+  variables: readonly VariableDraft[];
 }
 
 /** The variables of several lists with where they come from, weakest first; stronger lists win. */
-export function scopeInfo(
-  layers: readonly { source: VariableSource; variables: readonly VariableDraft[] }[],
-): Map<string, VariableInfo> {
+export function scopeInfo(layers: readonly VariableLayer[]): Map<string, VariableInfo> {
   const info = new Map<string, VariableInfo>();
-  for (const layer of layers) {
-    for (const [name, value] of variableValues(layer.variables)) {
-      if (name !== '') info.set(name, { value, source: layer.source });
+  for (const { source, where, variables } of layers) {
+    for (const [name, value] of variableValues(variables)) {
+      if (name !== '') info.set(name, { value, source, ...(where ? { where } : {}) });
     }
   }
   return info;
@@ -176,10 +184,32 @@ export function placeholdersIn(
   for (const match of text.matchAll(PLACEHOLDER)) {
     const name = match[1]!.trim();
     if (found.some((entry) => entry.name === name)) continue;
-    const made = variables.has(name) ? undefined : dynamicValue(name);
-    const info: VariableInfo | null =
-      made === undefined ? null : { value: made, source: 'dynamic' };
-    found.push({ name, info: variables.get(name) ?? info });
+    found.push({ name, info: infoOf(name, variables) });
   }
   return found;
+}
+
+/** What `{{name}}` stands for: a variable, else a built-in value. */
+function infoOf(name: string, variables: ReadonlyMap<string, VariableInfo>): VariableInfo | null {
+  const own = variables.get(name);
+  if (own) return own;
+  const value = dynamicValue(name);
+  return value === undefined ? null : { value, source: 'dynamic' };
+}
+
+/** The placeholder of `text` around `position`, and where it is. */
+export function placeholderAt(
+  text: string,
+  position: number,
+  variables: ReadonlyMap<string, VariableInfo>,
+): { name: string; info: VariableInfo | null; from: number; to: number } | null {
+  for (const match of text.matchAll(PLACEHOLDER)) {
+    const from = match.index;
+    const to = from + match[0].length;
+    if (from > position) return null;
+    if (position > to) continue;
+    const name = match[1]!.trim();
+    return { name, info: infoOf(name, variables), from, to };
+  }
+  return null;
 }

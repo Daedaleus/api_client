@@ -6,6 +6,8 @@
 
   import { editing, replaceText, variableMarks } from '../../lib/code-editing';
   import { type CodeLanguage, languageSupport } from '../../lib/code-language';
+  import { useVariables } from '../../lib/variable-context';
+  import { completeVariables, variableHover } from '../../lib/variable-editing';
   import { completeXml } from '../../lib/xml-text';
 
   interface Props {
@@ -20,6 +22,7 @@
 
   let { value = $bindable(), label, language, invalid = false }: Props = $props();
 
+  const help = useVariables();
   let host = $state<HTMLDivElement>();
   let view: EditorView | undefined;
   const parser = new Compartment();
@@ -44,8 +47,12 @@
           parser.of(languageSupport(language)),
           validity.of(validityOf(invalid)),
           variableMarks,
+          variableHover(() => help.variables),
           autocompletion({
-            override: [(context) => (language === 'xml' ? completeXml(context) : null)],
+            override: [
+              (context) => completeVariables(context, () => help.variables),
+              (context) => (language === 'xml' ? completeXml(context) : null),
+            ],
           }),
           size,
         ],

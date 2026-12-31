@@ -25,7 +25,8 @@
 - **Tabs (top):** every open request has a tab. A dot marks unsaved
   changes.
 - **Editor:** method and URL, below them the sections *Params*, *Headers*,
-  *Body*, *Auth*, *Variables*, *Settings* and *Scripts*.
+  *Body*, *Auth*, *Variables*, *Settings*, *Scripts* and *Docs*, for saved
+  requests also *Examples*.
 - **Response (below the editor):** status, time, size, and the body,
   headers, script log and test results.
 
@@ -101,10 +102,16 @@ tab are not kept that way (`{{variables}}` are); put them into
 - **Headers** as received.
 - **Log** and **Tests** appear when [scripts](../scripting.md) wrote to the log
   or ran tests; the tab shows how many tests passed.
+- **Schema** appears for requests from an OpenAPI description and says whether the
+  response [fits it](import-export.md#checking-responses).
+- **Compare** shows what changed [since an earlier
+  response](requests.md#comparing-responses), and *Save as example*
+  [keeps a response](requests.md#examples).
 - **Request failed** means there was no response (e.g. the server could not
   be reached); the message says why.
 
 When a URL contains `{{variables}}`, the line *Sent to:* below it shows the
-URL as it will be sent, and unknown variables are listed.
+URL as it will be sent, and unknown variables are listed. Point at a field to see
+[every variable in it with its value and origin](environments.md#variables).
 
 <!-- {% endraw %} -->

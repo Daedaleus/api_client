@@ -32,6 +32,8 @@ pub enum WebPage {
     Manual,
     /// The manual's introduction to secrets.
     Secrets,
+    /// The manual's page about variables.
+    Variables,
     /// The newest release with its downloads.
     LatestRelease,
     /// Reporting a bug or an idea.
@@ -70,6 +72,9 @@ impl WebPage {
             Self::Manual => return address(WEBSITE, language.folder()),
             Self::Secrets => {
                 return address(WEBSITE, &format!("{}secrets.html", language.folder()));
+            }
+            Self::Variables => {
+                return address(WEBSITE, &format!("{}environments.html", language.folder()));
             }
             Self::LatestRelease => return latest_release(),
             Self::Issues => "/issues/new/choose",

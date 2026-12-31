@@ -10,11 +10,19 @@ Schreib `{{name}}` in URL, Parameter, Header, Body oder Auth-Felder; beim Senden
 es ersetzt. Eine unbekannte Variable stoppt den Request mit einer Meldung, die sie
 nennt. Halb Ausgefülltes wird nie gesendet.
 
-Tippst du `{{` in die URL oder den Wert eines Headers, Parameters oder einer
-Pfadvariable, schlägt die App die passenden Variablen vor, mit Wert und Herkunft;
-Pfeiltasten und **Enter** oder **Tab** übernehmen den Namen. Zeigst du mit der Maus auf
-ein Feld, siehst du die Werte der Variablen darin. Unbekannte Variablen sind rot
+Tippst du `{{`, schlägt die App die passenden Variablen vor, mit Wert und Herkunft;
+Pfeiltasten und **Enter** übernehmen den Namen. Das geht in URL, Parametern, Headern,
+Body und Auth.
+
+**Was steckt in einer Variable?** Zeig mit der Maus auf das Feld, im Body auf die Variable
+selbst: Ein Fenster nennt ihren Wert und woher er kommt, z. B. *Umgebung „Dev“*. Secrets
+bleiben verdeckt. Kennt die App eine Variable nicht, steht das dort, und das Feld ist rot
 unterstrichen.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../images/variables-dark.de.webp">
+  <img src="../../images/variables-light.de.webp" alt="Die Maus steht auf der URL eines Requests; ein kleines Fenster zeigt baseUrl mit Wert und der Umgebung Staging, aus der er kommt">
+</picture>
 
 Variablen kannst du an mehreren Stellen festlegen:
 
@@ -28,7 +36,8 @@ Variablen kannst du an mehreren Stellen festlegen:
 
 ### Dynamische Werte
 
-Sie musst du nicht festlegen, bei jedem Einsetzen entstehen sie neu:
+Sie musst du nicht festlegen, bei jedem Einsetzen entstehen sie neu. In der App findest du
+sie unter *Eingebaute Werte*, überall, wo du Variablen bearbeitest; ein Klick kopiert sie.
 
 | Du schreibst | Gesendet wird |
 |---|---|

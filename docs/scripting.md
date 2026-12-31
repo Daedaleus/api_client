@@ -211,7 +211,7 @@ test.each(dataFile('users.csv'))('signs in $name', { retries: 1 }, async (user) 
   scripts fails.
 - The request's own scripts run as always. Their `test(…)` results do not
   decide whether the flow passes.
-- `env`, `log`, `console` and `expect` work as in scripts. Variables set with
+- `env`, `cdog`, `log`, `console` and `expect` work as in scripts. Variables set with
   `env.set` are shared with the scripts of the requests and the following
   flows.
 - `req`, `res` and the `pm`/`bru` compatibility do not exist in flows.

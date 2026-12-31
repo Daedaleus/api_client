@@ -8,6 +8,7 @@
   import RowsEditor, { type RowLabels } from './RowsEditor.svelte';
   import { i18n } from '../../lib/i18n/i18n.svelte';
   import type { BodyDraft } from '../../lib/types';
+  import { useVariables } from '../../lib/variable-context';
   import { xmlProblem } from '../../lib/xml-text';
 
   interface Props {
@@ -17,6 +18,8 @@
   }
 
   let { body = $bindable(), onpickfile }: Props = $props();
+
+  const help = useVariables();
 
   const FIELD_LABELS: RowLabels = {
     enabled: 'editor.field_enabled',
@@ -69,7 +72,7 @@
   {#if body.kind === 'none'}
     <p class="body-editor__note">{i18n.t('editor.body_none_note')}</p>
   {:else if body.kind === 'form'}
-    <RowsEditor bind:rows={body.fields} labels={FIELD_LABELS} textMode />
+    <RowsEditor bind:rows={body.fields} labels={FIELD_LABELS} variables={help.variables} textMode />
   {:else if body.kind === 'multipart'}
     <MultipartEditor bind:fields={body.fields} {onpickfile} />
   {:else if body.kind === 'graphql'}
@@ -104,6 +107,8 @@
           detail: problem,
         })}
       </p>
+    {:else}
+      <p class="body-editor__hint">{i18n.t('editor.body_variables_hint')}</p>
     {/if}
   {/if}
 </div>
@@ -173,6 +178,12 @@
   .body-editor__note {
     margin: 0;
     color: var(--color-muted);
+  }
+
+  .body-editor__hint {
+    margin: 0;
+    color: var(--color-muted);
+    font-size: var(--font-size-s);
   }
 
   .body-editor__problem {

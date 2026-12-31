@@ -19,9 +19,10 @@ code. No account, no cloud: everything stays on your machine.
 2. [Requests](requests.md) – URL, params and path variables, headers,
    bodies, auth, settings.
 3. [Collections](collections.md) – collections and folders on disk,
-   organising them, what folders pass on, unsaved imports.
+   organising them, running them, comparing roles, trying values, flows, what
+   folders pass on.
 4. [Variables, environments and secrets](environments.md) – `{{variables}}`,
-   which value wins, environments, encrypted secrets for a team.
+   built-in values such as time and UUID, which value wins, environments, encrypted secrets for a team.
 5. [Secrets explained](secrets.md) – public and private keys, step by step.
 6. [Scripts and tests](../scripting.md) – TypeScript before the request and
    after the response, tests, scripts from Postman and Bruno.

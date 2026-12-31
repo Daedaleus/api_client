@@ -1,5 +1,7 @@
 <script lang="ts">
   import { i18n } from '../../lib/i18n/i18n.svelte';
+  import { useVariables } from '../../lib/variable-context';
+  import { describeSource, describeVariable } from '../../lib/variable-text';
   import {
     complete,
     placeholdersIn,
@@ -8,11 +10,12 @@
     type Suggestion,
     type VariableInfo,
   } from '../../lib/variables';
+  import VariablePopup from './VariablePopup.svelte';
 
   interface Props {
     value: string;
-    /** The variables that apply, for suggestions after `{{` and the tooltip. */
-    variables: ReadonlyMap<string, VariableInfo>;
+    /** The variables that apply, for suggestions and the popup; else those provided around. */
+    variables?: ReadonlyMap<string, VariableInfo>;
     /** CSS class of the input (the caller's design). */
     class?: string;
     label: string;
@@ -22,9 +25,10 @@
     invalid?: boolean;
   }
 
+  const provided = useVariables();
   let {
     value = $bindable(),
-    variables,
+    variables = provided.variables,
     class: className = '',
     label,
     placeholder = '',
@@ -35,24 +39,42 @@
   let input = $state<HTMLInputElement | null>(null);
   let open = $state<Suggestion | null>(null);
   let selected = $state(0);
+  /** Milliseconds the mouse rests on the field before the popup. */
+  const HOVER_DELAY = 300;
   const listId = `variable-field-${Math.random().toString(36).slice(2)}`;
 
   let names = $derived(open ? suggestionsFor(variables, open.typed) : []);
   let placeholders = $derived(placeholdersIn(value, variables));
   let unknown = $derived(placeholders.some((entry) => entry.info === null));
 
-  /** The variables of the field and their values, for the tooltip. */
-  let tooltip = $derived(
+  /** The popup's text for screen readers. */
+  let description = $derived(
     placeholders
-      .map(({ name, info }) =>
-        info
-          ? `${name} = ${info.value} (${i18n.t(`variables.source_${info.source}`)})`
-          : `${name}: ${i18n.t('variables.unknown')}`,
-      )
+      .map(({ name, info }) => {
+        const [, content, source] = describeVariable(name, info);
+        return `${name}: ${content} (${source})`;
+      })
       .join('\n'),
   );
 
+  /** Where the field is while its popup is shown. */
+  let hovered = $state<DOMRect | null>(null);
+  let waiting: ReturnType<typeof setTimeout> | undefined;
+
+  function enter() {
+    clearTimeout(waiting);
+    waiting = setTimeout(() => (hovered = input?.getBoundingClientRect() ?? null), HOVER_DELAY);
+  }
+
+  function leave() {
+    clearTimeout(waiting);
+    hovered = null;
+  }
+
+  $effect(() => () => clearTimeout(waiting));
+
   function update() {
+    leave();
     if (!input) return;
     open = suggestionAt(value, input.selectionStart ?? value.length);
     selected = 0;
@@ -106,13 +128,16 @@
     aria-expanded={names.length > 0}
     aria-controls={listId}
     aria-activedescendant={names.length > 0 ? `${listId}-${selected}` : undefined}
-    title={tooltip || undefined}
+    aria-describedby={description ? `${listId}-info` : undefined}
     {placeholder}
     bind:value
     bind:this={input}
     oninput={update}
     onkeydown={keydown}
     onblur={() => (open = null)}
+    onpointerenter={enter}
+    onpointerleave={leave}
+    onpointerdown={leave}
   />
   {#if names.length > 0}
     <ul
@@ -138,11 +163,16 @@
           <span class="variable-field__name">{name}</span>
           {#if info}
             <span class="variable-field__value">{info.value}</span>
-            <span class="variable-field__source">{i18n.t(`variables.source_${info.source}`)}</span>
+            <span class="variable-field__source">{describeSource(info)}</span>
           {/if}
         </li>
       {/each}
     </ul>
+  {:else if hovered && placeholders.length > 0}
+    <VariablePopup variables={placeholders} field={hovered} />
+  {/if}
+  {#if description}
+    <span id="{listId}-info" hidden>{description}</span>
   {/if}
 </span>
 

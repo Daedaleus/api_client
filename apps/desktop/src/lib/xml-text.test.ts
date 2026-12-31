@@ -78,9 +78,11 @@ describe('completeXml', () => {
     const clock = vi.spyOn(Date, 'now').mockImplementation(() => (now += 1000));
     const doc = `<all>${'<a>1</a>'.repeat(200)}<`;
     const state = EditorState.create({ doc, extensions: xml() });
-    clock.mockRestore();
     expect(syntaxTree(state).length).toBeLessThan(doc.length);
+    // From here on it stands still, so a busy computer cannot use up the time.
+    clock.mockImplementation(() => now);
     const result = completeXml(new CompletionContext(state, doc.length, false));
+    clock.mockRestore();
     expect(result?.options.map(({ label }) => label)).toEqual(['all', 'a']);
   });
 
